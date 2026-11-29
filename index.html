@@ -197,7 +197,7 @@ function airStep(dt) {
   aw += (120 * (aCmd - al) - 19 * aw) * dt; al = clamp(al + aw * dt, -0.6, 0.6); p.aw = aw;
   const f = aero(V, al), h = p.y - surfaceUnder(), ge = 1 + 0.1 * clamp(1 - Math.max(0, h) / 8, 0, 1);   // 땅(갑판)에 가까우면 지면 효과로 양력이 조금 늘어난다
   const th = gam + al, ux = vf / V, uy = vy / V, aL = f.aL * ge;
-  p.lk = (p.lk || LIGHT) + (LIGHT * (p.gear || G.auto || p === WP ? 1 : 1 + (DIVE_K - 1) * clamp(-p.in, 0, 1)) - (p.lk || LIGHT)) * Math.min(1, dt * 8);   // ▼를 누르는 만큼 더 가볍게 (직접 조종할 때만: 바퀴를 내린 착함 접근·자동조종은 그대로)
+  p.lk = (p.lk || LIGHT) + (LIGHT * (G.auto || p === WP ? 1 : 1 + (DIVE_K - 1) * clamp(-p.in, 0, 1)) - (p.lk || LIGHT)) * Math.min(1, dt * 8);   // ▼를 누르는 만큼 더 가볍게: 항모 근처(바퀴를 내렸을 때)든 어디서든 똑같이 (자동조종·동료기만 그대로)
   const exL = p.stalled ? 0 : (p.lk - 1) * (aL - GRAV * Math.cos(gam));   // 가벼운 만큼 남는 힘이 더 크게 경로를 휜다
   vf += (f.aT * Math.cos(th) - f.aD * ux - (aL + exL) * uy) * dt;
   vy += (f.aT * Math.sin(th) - f.aD * uy + (aL + exL) * ux - GRAV) * dt;

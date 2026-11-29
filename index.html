@@ -22,7 +22,8 @@
 'use strict';
 // ───────── 상수 (단위: m, m/s) ─────────
 const W = 960, H = 540, KT = 1.944;
-const GRAV = 9.8, KL = 0.004375, KD0 = 0.000276, AMAX = 6.5, PWR = 2500;
+const SPD = 1.5, TOL = 2;   // 비행 속도 배수(예전의 1.5배), 이착륙 속도 배수(예전의 2배)
+const GRAV = 9.8, KL = 0.004375 / (SPD * SPD), KD0 = 0.000276 / (SPD * SPD), AMAX = 6.5, PWR = 2500 * SPD;   // 같은 힘을 1.5배 속도에서 낸다
 const CL_FLAP = 0.15, DRAG_GEAR = 3.5;   // 바퀴(와 플랩)를 내리면 양력이 늘어 낮은 속도에서도 날 수 있지만, 항력이 크게 늘어 속도가 빨리 줄어든다
 const CL_MAX = 1.17, CL_BASE = 0.35;   // 실속 속도 약 85노트 (그 아래에서는 날개가 양력을 못 낸다)
 const SHIP_V = 11;                 // 갑판 맞바람 30노트
@@ -30,11 +31,12 @@ let DECK_Y = 20, shipBob = 0; const DECK_Y0 = 20, DECK_L = 520, WH = 3.2, CS = D
 const ZONE_B = 240, ZONE_A = 85, ZONE_L = ZONE_B - ZONE_A;   // 어레스팅 와이어 구역: 와이어 3개 (예전 4개에서 선미 쪽 하나를 줄여 함 중앙 쪽으로 좁혔다)
 const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
+const PITCH_K = 1.1;   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
 const TURN_T = 1.6;   // 선회에 걸리는 시간(초): 가벼워져서 예전(3.2초)의 절반
-const HOOK_BACK = 7.5, CRUISE_KT = 270, SLOW_KT = 180, APP_KT = 120;   // 후크 끝 위치, 손을 뗐을 때 순항 속도, 항모 근처 접근 속도
-const MIN_KT = 150;   // 날고 있을 때(바퀴를 올린 상태) 속도는 이 아래로 떨어지지 않는다. 방향 전환 중에도 마찬가지
-const TAKEOFF_KT = 138, ROTATE_KT = 132, TURN_KT = 100;   // 이륙과 선회에 필요한 최소 속도
-const LAND_KT = 160, LAND_SINK = 7.5, LAND_PITCH = 0.22, LAND_PITCH_HI = 0.30, LAND_PITCH_LO = -0.12;   // 착함 허용 한계: 속도, 가라앉는 속도, 기울기
+const HOOK_BACK = 7.5, CRUISE_KT = 270 * SPD, SLOW_KT = 180 * SPD, APP_KT = 120 * TOL;   // 후크 끝 위치, 손을 뗐을 때 순항 속도, 항모 근처 접근 속도
+const MIN_KT = 150 * SPD;   // 날고 있을 때(바퀴를 올린 상태) 속도는 이 아래로 떨어지지 않는다. 방향 전환 중에도 마찬가지
+const TAKEOFF_KT = 138 * TOL, ROTATE_KT = 132 * TOL, TURN_KT = 100 * SPD;   // 이륙과 선회에 필요한 최소 속도
+const LAND_KT = 160 * TOL, LAND_SINK = 7.5 * TOL, LAND_PITCH = 0.22, LAND_PITCH_HI = 0.30, LAND_PITCH_LO = -0.12;   // 착함 허용 한계: 속도, 가라앉는 속도, 기울기
 const MAX_ALT = 600;   // 최고 고도: 나도 적기도 이 위로는 못 올라간다
 const CEIL = 500;   // 지도에서 고도를 그리는 기준(m). 실제 고도 제한은 없고 높이 올라가면 실속한다
 const SINK_T = 18, SINK_DEPTH = 74;   // 항모가 가라앉는 데 걸리는 시간(초), 마지막에 함교 꼭대기까지 잠기는 깊이
@@ -126,7 +128,7 @@ function liftLoss() {   // 속도가 느릴수록 양력이 모자란다: 실속
 }
 function surfaceUnder() { const xr = p.x - ship.x; return xr > -10 && xr < DECK_L + 10 ? DECK_Y + WH : Math.max(0, gh(p.x)); }
 // ───────── 공중제비(루프): 속도가 충분할 때 ▲를 계속 누르면 원을 그리며 한 바퀴. 꼭대기(뒤집힌 상태)에서 날아가는 쪽 방향키나 ▼를 누르면 반 바퀴 굴러 바로 서서 반대로 날아간다 (이멜만 턴) ─────────
-const LOOP_KT = 135, LOOP_G = 4.6 * LIGHT, LOOP_TOP = 450;   // 루프: 최소 속도, 당기는 g, 꼭대기 한계 높이(공기가 희박해지기 전)
+const LOOP_KT = 135 * SPD, LOOP_G = 4.6 * LIGHT, LOOP_TOP = 450;   // 루프: 최소 속도, 당기는 g, 꼭대기 한계 높이(공기가 희박해지기 전)
 function loopTry(V, gam) {   // 기수가 약 57도를 넘게 들렸고 속도·높이가 충분하면 루프를 시작한다
   if (p.loop || p.stalled || p.gear || p.in < 0.6 || gam < 0.8 || V * KT < LOOP_KT) return false;
   const R = Math.min(clamp(V * V / (GRAV * LOOP_G), 40, 170), (LOOP_TOP - p.y) / (1 + Math.cos(gam))), s0 = p.s;   // 남은 높이에 맞춰 루프 크기를 줄인다
@@ -138,7 +140,7 @@ function loopTry(V, gam) {   // 기수가 약 57도를 넘게 들렸고 속도·
 }
 function loopStep(dt) {
   const L = p.loop, s0 = L.s, thrA = (p.fuel > 0 ? p.thr : 0) * airDen() * Math.min(AMAX, PWR / Math.max(L.v, 1)) * 0.9;
-  L.v = clamp(L.v + (-GRAV * Math.sin(L.ph) + thrA - KD0 * L.v * L.v * 1.6) * dt, 38, 230);   // 올라가며 느려지고 내려오며 빨라진다
+  L.v = clamp(L.v + (-GRAV * Math.sin(L.ph) + thrA - KD0 * L.v * L.v * 1.6) * dt, 38 * SPD, 230 * SPD);   // 올라가며 느려지고 내려오며 빨라진다
   const Rt = clamp(L.v * L.v / (GRAV * LOOP_G), 32, L.Rmax); L.R += (Rt - L.R) * Math.min(1, dt * 0.8);   // 느린 꼭대기에서는 조금 더 좁게 돈다
   L.ph += L.v / L.R * dt;
   const nx = L.cx + s0 * L.R * Math.sin(L.ph), ny = L.cy - L.R * Math.cos(L.ph);
@@ -186,9 +188,9 @@ function airStep(dt) {
   if (p.gh === undefined || p.gh === null) p.gh = gam;
   if (Math.abs(p.in) > 0.05) p.gh = gam;
   else if (p.turnPend) p.gh = 0;
-  else if (p.gear && p.neutral && G.t - p.liftT > 6) p.gh = Math.max(-0.055, p.gh - 0.15 * dt);
+  else if (p.gear && p.neutral && G.t - p.liftT > 6) p.gh = Math.max(-0.055 / TOL, p.gh - 0.15 * dt);   // 착함 속도가 2배라 경사는 절반: 내려오는 속도는 예전과 같다
   // 조종은 '몇 g로 당기는가'로 한다: 경로가 휘는 만큼 양력이 필요하고, 느릴수록 낼 수 있는 g가 작아진다 (속도가 모자라면 아무리 당겨도 안 올라간다)
-  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + (p.in > 0 ? p.in * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
+  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + PITCH_K * (p.in > 0 ? p.in * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
   nCmd = Math.max(-0.6, nCmd);
   let aCmd = clamp(((nCmd * GRAV / (q * df)) - cl0) / 5, (-cm * 0.8 - cl0) / 5, as * 0.96);   // 그 g를 내는 데 필요한 받음각 (실속 받음각 아래로 제한)
   if (p.stalled) aCmd = -0.14;
@@ -246,7 +248,7 @@ function deckStep(dt) {
   p.rollT = fwdK ? (p.rollT || 0) + dt : 0;
   const cl0 = CL_BASE + CL_FLAP, cm = CL_MAX + CL_FLAP;
   {
-    let acc = 20 * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng')) * (has('burner') ? 1.15 : 1) * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
+    let acc = 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng')) * (has('burner') ? 1.15 : 1) * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
     if (!fwdK) acc = -4;    // 키를 놓으면 천천히 선다
     if (backK) acc = -12;   // 반대 키: 브레이크
     const sp = Math.max(0, p.vr * d + acc * dt); p.vr = sp * d;
@@ -264,7 +266,7 @@ function deckStep(dt) {
   const aLg = KL * V * V * clamp(5 * Math.max(0, p.pit) + cl0, 0, cm) * 1.08;   // 지금 자세에서 날개가 내는 양력
   if (p.xr > 0 && p.xr < DECK_L && Math.sign(Vm) === d && aLg >= GRAV * 1.03 && p.pit > 0.1) { liftOff(0.4); return; }
   if (p.xr > DECK_L + 1 || p.xr < -1) {   // 갑판 끝: 속도가 충분하면 뱃머리에서 조금 가라앉았다가 떠오르고, 모자라면 떨어진다
-    if (Math.sign(Vm) === d && Vkt >= 112) { p.pit = Math.max(p.pit, 0.12); liftOff(Vkt >= TAKEOFF_KT ? 0.2 : -1.6); }
+    if (Math.sign(Vm) === d && Vkt >= 112 * TOL) { p.pit = Math.max(p.pit, 0.12); liftOff(Vkt >= TAKEOFF_KT ? 0.2 : -1.6); }
     else { p.mode = 'air'; p.a = 0.035; p.vy = -2; p.off = true; p.offWhy = 'Not enough takeoff speed, dropped off the end of the deck.'; }
   }
 }
@@ -338,7 +340,7 @@ function godBounce() {   // 무적: 땅·바다·배에 부딪히면 부서지�
 // 갑판에서 착함 실패: 아주 빠르거나 아주 세게 부딪히면 폭발, 아니면 미끄러지며 부서지고 연기만 난다
 function deckFail(why) {
   if (CHEAT.god && p !== WP && p.mode === 'air') { godBounce(); return; }
-  if (kts() > LAND_KT + 30 || p.vy < -LAND_SINK * 2) return crash(why);
+  if (kts() > LAND_KT + 30 * TOL || p.vy < -LAND_SINK * 2) return crash(why);
   G.lives--; if (G.m) G.m.crashes++; p.crashWhy = why;
   p.mode = 'dslide'; p.xr = p.x - ship.x; p.vr = p.vx - ship.v; p.y = DECK_Y + WH; p.vy = 0; p.turn = 0; p.slT = 0; p.gear = false; p.hook = false;
   p.wreckTilt = (Math.random() < 0.5 ? -1 : 1) * 0.12; sfx('thump'); sfx('hit');
@@ -625,8 +627,8 @@ function finish() {
   let grade, note;
   const wn = p.wx === null ? 0 : (p.ld > 0 ? WIRES.indexOf(p.wx) + 1 : WIRES.length - WIRES.indexOf(p.wx));
   if (wn === 0) { grade = 'brown'; note = 'Stopped on wheel brakes alone, no wire.'; }
-  else if (td.sink < 5.2 && td.kt < 142 && td.pitch > -0.06 && td.pitch < 0.2) { grade = 'green'; note = wn + '-wire. Smooth and level. Perfect!'; }
-  else if (td.sink < 6.6) { grade = 'yellow'; note = td.kt >= 142 ? 'A little fast.' : (td.pitch <= -0.06 || td.pitch >= 0.2) ? 'A little tilted.' : 'A little hard.'; }
+  else if (td.sink < 5.2 * TOL && td.kt < 142 * TOL && td.pitch > -0.06 && td.pitch < 0.2) { grade = 'green'; note = wn + '-wire. Smooth and level. Perfect!'; }
+  else if (td.sink < 6.6 * TOL) { grade = 'yellow'; note = td.kt >= 142 * TOL ? 'A little fast.' : (td.pitch <= -0.06 || td.pitch >= 0.2) ? 'A little tilted.' : 'A little hard.'; }
   else { grade = 'brown'; note = wn + '-wire. Thump! But down safely.'; }
   G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
   // 착함 성적과 상관없이 체력은 줄지 않는다 (예전에는 거칠게 내리면 깎였다)
@@ -3997,22 +3999,25 @@ function autoDeck(D, dt, K) {   // 갑판·엘리베이터 위
 }
 function autoLand(D, dt, K) {   // 항모로 돌아가 착함: 멀리서 3도쯤 미끄러지듯 내려와 와이어 앞에 닿는다. 지나치면 다시 돌아온다
   D.rearm = true;
-  const dir = p.s > 0 ? 1 : -1, touchXr = dir > 0 ? 80 : 290, dx = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
+  const dir = p.s > 0 ? 1 : -1, touchXr = dir > 0 ? 60 : 310, dx = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
   let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * 45));
   let l = 0, r = 0, gd;
   const xr0 = p.x - ship.x, inZone = dir > 0 ? xr0 > -20 && xr0 < 200 : xr0 < DECK_L + 20 && xr0 > 125;   // 와이어 구역 안: 아직 내려앉을 수 있다
   if (dx < 0 && inZone && p.y - deckH < 15) gd = -0.06;
   else if (dx < 0) {   // 항모가 뒤에 있다: 충분히 멀어진 뒤 돌아선다
-    if (-dx > 1300 && p.turn <= 0 && kts() > TURN_KT + 5 && p.y - ground > 60) { if (dir > 0) l = 1; else r = 1; }
+    if (-dx > 1300 * TOL && p.turn <= 0 && kts() > TURN_KT + 5 && p.y - ground > 60) { if (dir > 0) l = 1; else r = 1; }   // 착함 속도가 2배라 거리도 2배로 잡는다
     gd = clamp((150 - p.y) * 0.01, -0.1, 0.15);
   } else {
-    const yd = dx > 1700 ? 150 : Math.min(150, deckH - 1.5 + dx * 0.06);   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
-    gd = dx > 1700 ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : -0.06 + clamp((yd - p.y) * 0.015, -0.08, 0.08);
-    if (dx < 70 && p.y - deckH < 6) gd = -0.025;   // 닿기 직전에는 살짝 들어 부드럽게
+    const yd = dx > 1700 * TOL ? 150 : Math.min(150, deckH - 1.5 + dx * 0.06 / TOL);   // 2배 속도: 2배 멀리서부터 절반 기울기로 내려온다 (내려오는 속도는 예전과 같다)   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
+    gd = dx > 1700 * TOL ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : -0.06 / TOL + clamp((yd - p.y) * 0.015, -0.08, 0.08);
+    if (dx < 70 * TOL && p.y - deckH < 6) gd = -0.025 / TOL;   // 닿기 직전에는 살짝 들어 부드럽게
   }
-  const gm = Math.atan2(p.vy, Math.abs(p.vx)), er = gd - gm, near = dx >= 0 && dx < 700 && p.gear; let u = Math.abs(er) < (near ? 0.006 : 0.003) ? 0 : clamp(er * (near ? 11 : 12), -1, 1);   // 바퀴를 내린 마지막 접근에서는 손을 떼고 게임의 착함 경사 유지에 맡긴다 (크게 벗어날 때만 고친다)
+  const gm = Math.atan2(p.vy, Math.abs(p.vx)), er = gd - gm, near = dx >= 0 && dx < 700 * TOL && p.gear; let u = Math.abs(er) < (near ? 0.006 : 0.003) ? 0 : clamp(er * (near ? 11 : 12), -1, 1);   // 바퀴를 내린 마지막 접근에서는 손을 떼고 게임의 착함 경사 유지에 맡긴다 (크게 벗어날 때만 고친다)
   if (near && levelPitch() < -0.06) u = Math.max(u, 0);   // 기수를 더 숙이지 않는다
-  if ((dx >= 0 && dx < 140 || dx < 0 && inZone) && p.y - deckH < 12) { const lp = levelPitch(); u = lp < -0.085 || p.vy < -4.6 ? 1 : lp > 0.1 || p.vy > -1.5 ? -1 : 0; }   // 갑판 바로 위: 기수를 수평 가까이 두고 천천히 내려앉는다
+  if ((dx >= 0 && dx < 140 * TOL || dx < 0 && inZone) && p.y - deckH < 12) {   // 갑판 바로 위: 와이어 구역 가운데쯤에 닿도록 내려앉는 속도를 정한다 (착함 속도가 2배라 미리 계산해서 내린다)
+    const lp = levelPitch(), h = p.y - deckH, room = Math.max(25, dx + 45), vT = clamp(-(h + 0.6) * Math.abs(p.vx) / room, -5.5, -1.2);
+    u = clamp((vT - p.vy) * 0.45 - D.rate * 0.25, -1, 1); if (lp < -0.07) u = Math.max(u, 0.5); if (lp > 0.18) u = Math.min(u, -0.4);
+  }   // 갑판 바로 위: 기수를 수평 가까이 두고 천천히 내려앉는다
   if (kts() < stallKt() * 1.15) u = Math.min(u, 0);   // 느리면 당기지 않는다 (실속 방지)
   { const xr = p.x - ship.x; if (!(xr > 2 && xr < DECK_L - 2) && p.y + Math.min(0, p.vy) * 0.6 < deckH + 3.5) u = 1; }   // 갑판 밖에서는 선체에 부딪히지 않게
   if (p.y - ground < 50 && ground > 0) u = 1;

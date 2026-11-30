@@ -6085,7 +6085,7 @@ function hint() {
   if (p.mode === 'taxi' && G.m && G.m.obj) return overElev() ? (IS_PHONE ? 'Tap the elevator button to go down and finish' : 'Space — take the elevator down to finish') : (IS_PHONE ? 'Taxi to the elevator with ◀▶ and tap its button' : 'Taxi to the elevator with ◀▶ and press Space');
   if (p.mode === 'taxi') {
     if (G.t < p.lock) return '';
-    if (overElev()) return IS_PHONE ? 'Elevator button: go down — refuel, repair and choose your weapons' : 'Space: elevator down — refuel, repair and choose your weapons';
+    if (overElev() && p.tookOff) return IS_PHONE ? 'Elevator button: go down — refuel, repair and choose your weapons' : 'Space: elevator down — refuel, repair and choose your weapons';
     if (G.m) { if (G.m.tipT0 === undefined) G.m.tipT0 = performance.now(); if (performance.now() - G.m.tipT0 > 10000) return ''; }   // 조작 안내는 처음 10초만
     return IS_PHONE ? 'Hold ◀ or ▶ to speed up and take off · in the air, hold the fire buttons on the right' : 'Hold ◀ or ▶ to speed up and take off · Space on elevator: service · Air: Space gun, C weapon';
   }

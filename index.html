@@ -145,6 +145,7 @@ Object.assign(KO, {
   'Badly damaged — land and take the elevator down to repair': '기체 손상 심각 — 착함해서 엘리베이터로 내려가 수리하세요', 'Carrier: you are trailing smoke, Blue Leader. Bring her home!': '항모: 블루 리더, 연기가 난다. 귀환하라!',
   'Version': '버전',
   'Convoy raid': '수송대 차단', 'no truck gets through': '트럭을 한 대도 놓치지 않을 것', 'Too many supply trucks got through': '보급 트럭을 너무 많이 놓쳤습니다', 'Supply convoy on the road!': '보급 수송대가 도로에 나타났다!', 'Carrier: enemy supply trucks on the island road. Stop that convoy!': '항모: 섬 도로에 적 보급 트럭이다. 수송대를 막아라!', 'Strafe the trucks in a line with guns; one rocket kills a truck outright': '줄지어 가는 트럭은 기관총으로 훑으세요. 로켓 한 발이면 한 대가 터집니다',
+  'Convoy Breaker': '수송대 파괴자', 'Destroy 20 supply trucks': '보급 트럭 20대 파괴', 'Airfield Raider': '비행장 습격자', 'Destroy 15 parked aircraft': '지상 적기 15대 파괴', '18 long-term goals with cash rewards': '상금이 걸린 장기 목표 18개',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1469,6 +1470,8 @@ const MEDALS = [
   { k: 'balloon', st: 'balloons', g: 5, rw: 1500, n: 'Balloon Buster', d: 'Shoot down 5 barrage balloons' },
   { k: 'whale', st: 'flyboats', g: 1, rw: 2500, n: 'Whale Hunter', d: 'Shoot down a flying boat' },
   { k: 'giant', st: 'giants', g: 1, rw: 3000, n: 'Giant Slayer', d: 'Destroy an Iron Strider' },
+  { k: 'convoy', st: 'trucks', g: 20, rw: 2500, n: 'Convoy Breaker', d: 'Destroy 20 supply trucks' },
+  { k: 'raider', st: 'k_runway', g: 15, rw: 2000, n: 'Airfield Raider', d: 'Destroy 15 parked aircraft' },
   { k: 'duel', st: 'aces', g: 1, rw: 2000, n: 'Ace Killer', d: 'Win a duel against a named ace' },
   { k: 'combo5', st: 'combo', g: 5, rw: 2000, n: 'Chain Reaction', d: 'Make a combo of 5' },
   { k: 'land10', st: 'landings', g: 10, rw: 1500, n: 'Safe Hands', d: 'Land on the carrier 10 times' },
@@ -1477,6 +1480,11 @@ const MEDALS = [
   { k: 'hero', st: 'final', g: 1, rw: 10000, n: 'Hero of the Pacific', d: 'Clear Operation 20' }
 ];
 const statOf = k => (G.save && G.save.stat && G.save.stat[k]) || 0;
+function medalSweep() {   // 이미 기록이 목표를 넘은 훈장(새로 생긴 훈장 등)을 저장을 불러올 때 준다
+  if (!G.save) return; const S = G.save.stat || {}, got = G.save.med = G.save.med || {}; let any = false;
+  for (const md of MEDALS) if (!got[md.k] && (S[md.st] || 0) >= md.g) { got[md.k] = 1; addMoney(md.rw); (G.medQ = G.medQ || []).push({ md, t0: null }); any = true; }
+  if (any) saveProg();
+}
 function statAdd(k, n, max) {   // 기록을 늘리고 (max 면 최고값만) 새로 딴 훈장이 있으면 알린다
   if (!G.save || (G.cur && G.cur.skirmish && k === 'final')) return;
   const S = G.save.stat = G.save.stat || {}; S[k] = max ? Math.max(S[k] || 0, n) : (S[k] || 0) + (n || 1);
@@ -1498,7 +1506,7 @@ const NEWS_VER = '2026-12-01', NEWS = [
   ['New enemy every operation', '20 enemy types, each with a card the first time you meet it'],
   ['Enemy files (E)', 'Collect every enemy you meet, with tips and kill counts'],
   ['Clear rewards', 'First clear of each op unlocks a new weapon'],
-  ['Medals (Q)', '16 long-term goals with cash rewards'],
+  ['Medals (Q)', '18 long-term goals with cash rewards'],
   ['Combos and island bonus', 'Wreck things back to back; retaking an island pays out'],
   ['Airbase strikes, convoy raids', 'New op types (Ops 9, 11, 16, 17) and a fleeing gold truck'],
   ['Landing guide', 'A glide-slope ball beside your plane on approach'],
@@ -1514,7 +1522,7 @@ function drawNews(c) {   // 업데이트 소식: 처음 한 번만 (두 줄로)
   c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,' + (0.6 + 0.3 * Math.sin(performance.now() / 300)) + ')'; c.font = '700 13px system-ui,sans-serif'; c.fillText('Tap or press any key', 480, 490); c.restore(); c.textAlign = 'left';
 }
 const MED_P = { x: 30, y: 24, w: 900, h: 492 }, MED_CLOSE = { x: 792, y: 34, w: 126, h: 36 };
-function drawMedals(c) {   // 훈장 화면: 16개, 딴 것은 금색, 못 딴 것은 진행 막대
+function drawMedals(c) {   // 훈장 화면: 18개, 딴 것은 금색, 못 딴 것은 진행 막대
   const got = (G.save && G.save.med) || {}, n = MEDALS.filter(m => got[m.k]).length;
   c.save(); c.fillStyle = 'rgba(4,10,20,0.75)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,32,48,0.98)'; c.beginPath(); c.roundRect(MED_P.x, MED_P.y, MED_P.w, MED_P.h, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
@@ -1523,13 +1531,13 @@ function drawMedals(c) {   // 훈장 화면: 16개, 딴 것은 금색, 못 딴 �
   { const tt = 'Career: planes ' + statOf('planes') + ' · buildings ' + statOf('bld') + ' · islands ' + statOf('isl') + ' · landings ' + statOf('landings') + ' · best combo ' + statOf('combo'); c.fillStyle = '#ffe27a'; fitFont(c, tt, 12, '700', 600); c.fillText(tt, 160, 78); }   // 누적 기록
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(MED_CLOSE.x, MED_CLOSE.y, MED_CLOSE.w, MED_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Close (Esc)', MED_CLOSE.x + MED_CLOSE.w / 2, MED_CLOSE.y + 23);
   MEDALS.forEach((md, i) => {
-    const col = i % 2, row = Math.floor(i / 2), x = 48 + col * 438, y = 84 + row * 52, ok = !!got[md.k], v = Math.min(md.g, statOf(md.st));
-    c.fillStyle = ok ? 'rgba(70,56,14,0.85)' : 'rgba(36,48,66,0.85)'; c.beginPath(); c.roundRect(x, y, 426, 46, 10); c.fill();
-    c.fillStyle = ok ? '#ffd23f' : 'rgba(255,255,255,0.12)'; c.beginPath(); c.arc(x + 24, y + 23, 15, 0, 7); c.fill(); c.textAlign = 'center'; c.fillStyle = ok ? '#7a5200' : '#7f8ea0'; c.font = '900 16px system-ui,sans-serif'; c.fillText(ok ? '★' : '?', x + 24, y + 29);
-    c.textAlign = 'left'; c.fillStyle = ok ? '#ffd23f' : '#fff'; fitFont(c, md.n, 15, '800', 220); c.fillText(md.n, x + 48, y + 20);
-    c.fillStyle = '#9fb3c8'; fitFont(c, md.d, 12, '600', 250); c.fillText(md.d, x + 48, y + 37);
-    c.textAlign = 'right'; c.fillStyle = ok ? '#8df0a8' : '#ffe27a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(ok ? 'DONE' : fmt$(md.rw), x + 414, y + 20);
-    if (!ok) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 310, y + 30, 104, 6); c.fillStyle = '#59d37a'; c.fillRect(x + 310, y + 30, 104 * v / md.g, 6); c.fillStyle = '#9fb3c8'; c.font = '700 10px system-ui,sans-serif'; c.fillText(v + ' / ' + md.g, x + 304, y + 37); }
+    const col = i % 2, row = Math.floor(i / 2), x = 48 + col * 438, y = 84 + row * 47, ok = !!got[md.k], v = Math.min(md.g, statOf(md.st));
+    c.fillStyle = ok ? 'rgba(70,56,14,0.85)' : 'rgba(36,48,66,0.85)'; c.beginPath(); c.roundRect(x, y, 426, 42, 10); c.fill();
+    c.fillStyle = ok ? '#ffd23f' : 'rgba(255,255,255,0.12)'; c.beginPath(); c.arc(x + 24, y + 21, 14, 0, 7); c.fill(); c.textAlign = 'center'; c.fillStyle = ok ? '#7a5200' : '#7f8ea0'; c.font = '900 16px system-ui,sans-serif'; c.fillText(ok ? '★' : '?', x + 24, y + 27);
+    c.textAlign = 'left'; c.fillStyle = ok ? '#ffd23f' : '#fff'; fitFont(c, md.n, 15, '800', 220); c.fillText(md.n, x + 48, y + 18);
+    c.fillStyle = '#9fb3c8'; fitFont(c, md.d, 12, '600', 250); c.fillText(md.d, x + 48, y + 34);
+    c.textAlign = 'right'; c.fillStyle = ok ? '#8df0a8' : '#ffe27a'; c.font = '800 13px system-ui,sans-serif'; c.fillText(ok ? 'DONE' : fmt$(md.rw), x + 414, y + 18);
+    if (!ok) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 310, y + 27, 104, 6); c.fillStyle = '#59d37a'; c.fillRect(x + 310, y + 27, 104 * v / md.g, 6); c.fillStyle = '#9fb3c8'; c.font = '700 10px system-ui,sans-serif'; c.fillText(v + ' / ' + md.g, x + 304, y + 34); }
   });
   c.restore(); c.textAlign = 'left';
 }
@@ -1604,7 +1612,7 @@ function drawCombo(c) {
 function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
   if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
   if (src !== 'soldier') comboStep(x, y);
-  if (src === 'truck' && G.m.cv) G.m.cv.kill++;
+  if (src === 'truck') { if (G.m.cv) G.m.cv.kill++; statAdd('trucks'); }
   { const kk = src === 'parked' ? 'runway' : src.startsWith('B_') ? 'strider' : src === 'soldier' ? 'soldier' : INTEL.some(it => it.k === src) && !ES[src] ? src : null; if (kk) statAdd('k_' + kk); }
   if (src === 'zero1' || src === 'zero2' || src === 'ace' || src === 'boss' || src === 'flyboat') statAdd('planes');
   if (src === 'flyboat') statAdd('flyboats'); else if (src === 'balloon') statAdd('balloons'); else if (src === 'boss') statAdd('aces'); else if (src.startsWith('B_')) statAdd('giants'); else if (src !== 'soldier' && src !== 'truck' && src !== 'parked' && !src.startsWith('zero') && src !== 'ace') statAdd('bld');   // 병사는 콤보에 넣지 않는다 (너무 쉽게 쌓인다)
@@ -2310,7 +2318,7 @@ function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem
 function saveProg() { try { localStorage.setItem(G.saveKey || 'hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
 function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
   const k = saveKeyOf(G.mode); if (G.saveKey === k) return;
-  G.save = loadSave(k); G.saveKey = k; try { grantPastRewards(); } catch (_) {}
+  G.save = loadSave(k); G.saveKey = k; try { grantPastRewards(); } catch (_) {} try { medalSweep(); } catch (_) {}
 }
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 3 ? 'Ensign' : n < 6 ? 'Lt (jg)' : n < 10 ? 'Lieutenant' : n < 15 ? 'Lt Cmdr' : n < 20 ? 'Commander' : n < 30 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
@@ -6319,7 +6327,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 try { document.getElementById('rot').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}
-importCustomFromUrl(); registerShips(); try { grantPastRewards(); } catch (_) {} reset(); startDemo(); cam.x = p.x; cam.y = 60;
+importCustomFromUrl(); registerShips(); try { grantPastRewards(); } catch (_) {} try { medalSweep(); } catch (_) {} reset(); startDemo(); cam.x = p.x; cam.y = 60;
 requestAnimationFrame(frame);
 // 오프라인에서도 열리게 (실제 사이트에서만 등록한다)
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});

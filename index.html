@@ -157,6 +157,7 @@ Object.assign(KO, {
   'Earn money from bounties, items and operations': '돈은 현상금·아이템·작전 보수로 법니다',
   'Lt (jg)': '중위',
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
+  'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -8% per level': '단계마다 받는 피해 -8%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1028,7 +1029,7 @@ function addMoney(n, x, y) {
   saveProg();
 }
 const baseAmmo = () => ({ gun: 9600, rk: 0, bm: 0, tp: 0, lb: 550 });   // 기본 지급: 기관총탄 9,600발 (무료)
-const payCap = () => Math.round(48 * (1 + 0.2 * upLv('ammo')));   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸
+const payCap = () => Math.round(48 * (1 + 0.15 * upLv('ammo')));   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸
 const payUsed = () => (p.ammo.rk || 0) * RK().slot + (p.ammo.bm || 0) * BM().slot;
 function shopBuy(k, n) {   // 격납고에서 로켓(rk)·폭탄(bm)을 사거나(+) 실린 것을 산 값에 되판다(-)
   if (G.shopM0 === undefined && hangarOpen()) G.shopM0 = money();   // 이번 보급에서 쓴 돈의 기준
@@ -1042,7 +1043,7 @@ function shopBuy(k, n) {   // 격납고에서 로켓(rk)·폭탄(bm)을 사거�
 function shopGo() {   // 보급을 마치고 올라간다 (급유·수리는 무료)
   const e = p.el; if (!e || e.st !== 'pick') return; saveProg(); G.shopM0 = undefined; G.shopMsg = '';
   p.loaded = { rk: p.ammo.rk > 0, bm: p.ammo.bm > 0 }; if (G.buy && (G.buy.rk || G.buy.bm)) G.lastPref = G.buy.bm > G.buy.rk ? 'bm' : 'rk'; G.buy = { rk: 0, bm: 0 };
-  p.fuelMax = LOADS[0].fuel; p.fuel = p.fuelMax; p.hp = 100; p.heat = 0; p.ovh = false;
+  p.fuelMax = fuelCap(0); p.fuel = p.fuelMax; p.hp = 100; p.heat = 0; p.ovh = false;
   e.st = 'up'; e.t = 0; sfx('lift'); G.toast = G.brief ? { text: G.brief, grade: 'green', until: G.t + 7 } : { text: 'Refueled, repaired, rearmed', grade: 'green', until: G.t + 2.5 }; G.brief = null;
 }
 function autoShop() {   // 자동 조종의 보급: 지난번에 산 무기(없으면 로켓)를 돈이 되는 만큼 채운다
@@ -1215,19 +1216,19 @@ function drawArsenal(c) {
   const ko = LANG === 'ko', tab = G.arsTab || 0;
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
-  ['Upgrades', 'Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
+  ['Aircraft', 'Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
   const card = (r, hi, col) => { c.fillStyle = hi ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); if (col) { c.strokeStyle = col; c.lineWidth = 2; c.stroke(); } };
   const chip = (x, y, txt, col, fg) => { c.font = '800 13px system-ui,sans-serif'; const w = c.measureText(txt).width + 18; c.fillStyle = col; c.beginPath(); c.roundRect(x - w, y - 15, w, 26, 8); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, x - w / 2, y + 3); };
   if (tab === 0) {
     UPG.forEach((u, i) => {
       const r = UPG_BTN[i], y = r.y, lv = upLv(u.k), cost = upgCost(lv), max = lv >= UPG_MAX, ok = !max && money() >= cost;
-      c.fillStyle = 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(160, y - 4, 640, 52, 10); c.fill();
-      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.fillText((i + 1) + '. ' + u.n, 176, y + 18);
-      c.fillStyle = '#9fb3c8'; fitFont(c, u.d, 14, '600', 340); c.fillText(u.d, 176, y + 38);
-      for (let k = 0; k < UPG_MAX; k++) { c.fillStyle = k < lv ? '#ffc83d' : 'rgba(255,255,255,0.15)'; c.beginPath(); c.arc(540 + k * 26, y + 22, 9, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(160, y - 3, 640, 44, 10); c.fill();
+      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText((i + 1) + '. ' + u.n, 176, y + 15);
+      c.fillStyle = '#9fb3c8'; fitFont(c, u.d, 13, '600', 290); c.fillText(u.d, 176, y + 33);
+      for (let k = 0; k < UPG_MAX; k++) { c.fillStyle = k < lv ? '#ffc83d' : 'rgba(255,255,255,0.15)'; c.beginPath(); c.arc(492 + k * 30, y + 19, 9, 0, 7); c.fill(); }
       c.fillStyle = max ? 'rgba(80,90,104,0.9)' : ok ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill();
-      c.textAlign = 'center'; c.fillStyle = ok || max ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(max ? 'MAX' : fmt$(cost), r.x + r.w / 2, r.y + 28);
+      c.textAlign = 'center'; c.fillStyle = ok || max ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(max ? 'MAX' : fmt$(cost), r.x + r.w / 2, r.y + 25);
     });
   } else if (tab === 1) {
     for (const r of ARS_GUN) {
@@ -1272,6 +1273,14 @@ function arsKey(e) {
 const BOSSES = {
   strider: { n: "Iron Strider 'Tetsujin'", k: "강철 보행병기 '테츠진'", w: 20, h: 27, hp: 320, fly: false, sp: 5, bounty: 3000 }
 };
+const BOSS_OP = {   // 지역 마지막 작전의 보스 (그 밖의 작전에는 보스가 나오지 않는다)
+  3: { k: "봄의 보스: 강철 보행병기 '테츠진'", n: "Spring boss: Iron Strider 'Tetsujin'" },
+  6: { k: "여름의 보스: 거대 비행정 '하늘고래'", n: "Summer boss: flying boat 'Sky Whale'" },
+  9: { k: "가을의 보스: 개량형 보행병기 '쿠로가네'", n: "Autumn boss: Strider Mk2 'Kurogane'" },
+  12: { k: "겨울의 보스: 쌍둥이 보행병기 '후진·라이진'", n: "Winter boss: twin Striders 'Fujin & Raijin'" }
+};
+function bossIsle() { const cx = ship.x + DECK_L / 2; let best = null, bd = -1; for (const q of ISLANDS) { const d = Math.abs((q.a + q.b) / 2 - cx); if (d > bd) { bd = d; best = q; } } return best; }   // 보스 소굴: 항모에서 가장 먼 섬
+const bossNm = B => { const o = G.cur && G.cur.gen && !G.cur.skirmish && BOSS_OP[G.cur.lvl]; return o ? (LANG === 'ko' ? o.k : o.n) : B ? (LANG === 'ko' ? B.k : B.n) : ''; };
 const BOSS_WHY = { strider: 'Shot down by the Iron Strider.' };
 function spawnBoss(kind, x, quiet) {
   const B = BOSSES[kind], type = 'B_' + kind, L = (G.cur && G.cur.lvl) || 1, hp = Math.round(B.hp * (0.8 + 0.03 * opL(L)));
@@ -1417,7 +1426,7 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
     const el = G.t - G.bossWarn, on = Math.sin(el * 12) > -0.2, B = BOSSES[t.bk];
     c.fillStyle = 'rgba(200,20,20,' + (on ? 0.22 : 0.1) + ')'; c.fillRect(-OX, -OY, VW, VH);
     for (const y of [118, 196]) { c.fillStyle = 'rgba(20,0,0,0.85)'; c.fillRect(-OX, y, VW, 26); for (let x = -40 + ((el * 120) % 40); x < W; x += 40) bPoly(c, [[x, y], [x + 20, y], [x + 34, y + 26], [x + 14, y + 26]], '#e2b233'); }
-    c.textAlign = 'center'; c.fillStyle = on ? '#ff4a3a' : '#ffd0c8'; c.font = '900 34px system-ui,sans-serif'; c.fillText('⚠ WARNING ⚠', 480, 172); c.fillStyle = '#fff'; c.font = '900 20px system-ui,sans-serif'; c.fillText((ko ? '거대 병기 출현: ' : 'Giant war machine: ') + (ko ? B.k : B.n), 480, 236);
+    c.textAlign = 'center'; c.fillStyle = on ? '#ff4a3a' : '#ffd0c8'; c.font = '900 34px system-ui,sans-serif'; c.fillText('⚠ WARNING ⚠', 480, 172); c.fillStyle = '#fff'; c.font = '900 20px system-ui,sans-serif'; { const nm = bossNm(B); fitFont(c, nm, 20, '900', 900); c.fillText(nm, 480, 236); }
   }
   if (t && t.alive) {
     const B = BOSSES[t.bk];
@@ -1428,7 +1437,7 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
   }
   if (G.bossKillT && G.t - G.bossKillT < 3) {
     const el = G.t - G.bossKillT, a = clamp(Math.min(el / 0.2, (3 - el) / 0.4), 0, 1), B = BOSSES[G.bossKillK];
-    c.globalAlpha = a; c.textAlign = 'center'; c.fillStyle = 'rgba(40,24,0,0.8)'; c.fillRect(-OX, 140, VW, 64); c.fillStyle = '#ffd84a'; c.font = '900 32px system-ui,sans-serif'; c.fillText(ko ? '★ 보스 격파! ★' : '★ BOSS DEFEATED! ★', 480, 178); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? B.k : B.n) + (ko ? ' · 현상금 ' : ' · Bounty ') + fmt$(B.bounty), 480, 198); c.globalAlpha = 1;
+    c.globalAlpha = a; c.textAlign = 'center'; c.fillStyle = 'rgba(40,24,0,0.8)'; c.fillRect(-OX, 140, VW, 64); c.fillStyle = '#ffd84a'; c.font = '900 32px system-ui,sans-serif'; c.fillText(ko ? '★ 보스 격파! ★' : '★ BOSS DEFEATED! ★', 480, 178); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(bossNm(B) + (ko ? ' · 현상금 ' : ' · Bounty ') + fmt$(B.bounty), 480, 198); c.globalAlpha = 1;
   }
   c.restore();
 }
@@ -1789,7 +1798,7 @@ function drawLootBanner_old(m) {   // 아이템을 얻으면 화면 가운데에
 
 function pickLoad_old(i) {   // (예전) 무장을 고르면 실고 올라간다
   const e = p.el; if (!e || e.st !== 'pick') return;
-  G.loadout = i; G.pickSel = i; p.ammo = loadAmmo(i); p.fuelMax = LOADS[i].fuel; p.fuel = p.fuelMax; p.hp = 100;
+  G.loadout = i; G.pickSel = i; p.ammo = loadAmmo(i); p.fuelMax = fuelCap(i); p.fuel = p.fuelMax; p.hp = 100;
   e.st = 'up'; e.t = 0; sfx('lift'); G.toast = G.brief ? { text: G.brief, grade: 'green', until: G.t + 7 } : { text: 'Refueled, repaired, loaded: ' + LOADS[i].name, grade: 'green', until: G.t + 2.5 }; G.brief = null;
 }
 function startInHangar() {   // 작전 시작·새 항공기: 엘리베이터 아래 격납고에서 무장부터 고른다
@@ -1799,7 +1808,7 @@ function startLift() { if (!overElev()) return; p.mode = 'lift'; p.vr = 0; p.el 
 function liftUp() {
   const e = p.el; if (!e || e.st !== 'svc') return;
   if (e.sv < SV(e).tot) { G.msg = { text: 'Wait until the work is done', until: G.t + 1.2 }; return; }
-  p.fuelMax = LOADS[G.loadout].fuel; p.fuel = p.fuelMax; p.hp = 100; p.ammo = loadAmmo(G.loadout); e.st = 'up'; e.t = 0; sfx('lift');
+  p.fuelMax = fuelCap(G.loadout); p.fuel = p.fuelMax; p.hp = 100; p.ammo = loadAmmo(G.loadout); e.st = 'up'; e.t = 0; sfx('lift');
 }
 function liftStep(dt) {
   const e = p.el; if (!e) { p.mode = 'taxi'; return; }
@@ -1811,7 +1820,7 @@ function liftStep(dt) {
       p.fuel = p.fuelMax; p.hp = 100; e.st = 'pick'; e.t = 0; G.pickSel = G.loadout; sfx('clunk');   // 무장 고르기
     } } }
   else if (e.st === 'svc') {   // 급유 → 무기 장전 → 수리
-    e.sv += dt; const sv = SV(e); p.fuelMax = LOADS[G.loadout].fuel;
+    e.sv += dt; const sv = SV(e); p.fuelMax = fuelCap(G.loadout);
     p.fuel = lerp(e.fuel0, p.fuelMax, clamp(e.sv / sv.d1, 0, 1)); p.hp = lerp(e.hp0, 100, clamp((e.sv - sv.d1 - sv.d2) / sv.d3, 0, 1));
   } else if (e.st === 'up') { const k = clamp(e.t / 1.3, 0, 1); e.y = -ELEV_DEPTH * (1 - smooth(k)); if (k >= 1) { G.fmTask = 'depart'; p.mode = 'taxi'; p.el = null; p.lock = G.t + 0.3; p.pushT = 0; } }
   p.x = ship.x + p.xr; p.y = DECK_Y + WH + (p.el ? p.el.y : 0);
@@ -2498,10 +2507,11 @@ function endMission(win, why) {
 }
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
-const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -10% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +15% and range +10% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +20% per level' }];
-const UPG_MAX = 3, upgCost = lv => [1200, 3600, 8000][lv] || 1e9;   // 달러로 산다: 1,200 · 3,600 · 8,000 (돈이 캠페인 끝까지 쓸모 있게)
+const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -8% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
+const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => (G.save && G.save.up && G.save.up[k]) || 0;
-const gunK = () => 1 + 0.15 * upLv('gun');
+const gunK = () => 1 + 0.12 * upLv('gun');
+const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel'));   // 연료 탱크 강화
 const starsLeft = () => starSum() - ((G.save && G.save.spent) || 0);
 function buyUpg(i) {
   const u = UPG[i]; if (!u) return; const lv = upLv(u.k);
@@ -2509,8 +2519,8 @@ function buyUpg(i) {
   const cost = upgCost(lv); if (money() < cost) { G.upMsg = 'Not enough money — earn more in operations'; return; }
   G.save.up = G.save.up || {}; G.save.up[u.k] = lv + 1; G.save.money = money() - cost; saveProg(); G.upMsg = ''; sfx('green');
 }
-function loadAmmo(i) { const a = { ...LOAD_AMMO[i] }, k = 1 + 0.2 * upLv('ammo'); for (const w of ['rk', 'bm', 'tp']) if (a[w]) a[w] = Math.round(a[w] * k); return a; }
-const UPG_BTN = [0, 1, 2, 3].map(i => ({ x: 650, y: 158 + i * 58, w: 120, h: 44 })), UPG_CLOSE = { x: 400, y: 396, w: 160, h: 38 };
+function loadAmmo(i) { const a = { ...LOAD_AMMO[i] }, k = 1 + 0.15 * upLv('ammo'); for (const w of ['rk', 'bm', 'tp']) if (a[w]) a[w] = Math.round(a[w] * k); return a; }
+const UPG_BTN = [0, 1, 2, 3, 4, 5].map(i => ({ x: 650, y: 122 + i * 46, w: 120, h: 38 })), UPG_CLOSE = { x: 400, y: 408, w: 160, h: 38 };
 function drawUpg(c) {
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(170, 70, 620, 390, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
@@ -2712,7 +2722,7 @@ function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrier
 function hurt(d, why) {
   if (p === WP) { wingHurt(d * 0.65); return; }   // 내 비행기와 같은 피해(적 공격력 -35%)   // 적의 사격 대상이 동료기일 때
   if (p.mode !== 'air' || G.result) return; if (CHEAT.god) { if (G.t - (G.godHitT || -9) > 0.1) { G.godHitT = G.t; sfx('ehit', { x: p.x }); } return; }   // 무적: 맞아도 피해가 없다
-  d *= DF().dmg * 0.65 * (1 - 0.1 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
+  d *= DF().dmg * 0.65 * (1 - 0.08 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
   p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); G.hurtT = G.t; G.hurtA = Math.min(1, (G.hurtA && G.t - G.hurtT0 < 0.4 ? G.hurtA : 0) + d / 12); G.hurtT0 = G.t; buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
@@ -2890,9 +2900,14 @@ function missionStep(dt) {
   const M = G.cur, m = G.m; if (!m || m.done) return;
   m.t += dt;
   while (m.wave < M.waves.length && m.t >= M.waves[m.wave].t) { spawnWave(M.waves[m.wave++].l); radio('wave'); }
-  if (G.scene === 'play' && !m.bp) { const L = M.lvl || (G.mi + 1) || 1; m.bp = { t: G.forceBoss ? 8 : M.goal === 'train' || M.goal === 'duel' || !M.gen || M.skirmish || L % 3 !== 0 || L === 6 ? 1e9 : 40 + Math.random() * 40 }; }   // 가끔 보스가 나타난다 (레벨 3부터 35%)
-  if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); if (M.gen && !M.skirmish && (M.lvl || 1) >= unitLv('twin')) { const t2 = spawnRandomBoss('strider'); if (t2) { t2.mk2 = true; t2.hp = t2.hp0 = Math.round(t2.hp * 1.3); } } else if (M.gen && !M.skirmish && (M.lvl || 1) === 9) { const t1 = G.bossT; if (t1) { t1.mk2 = true; t1.hp = t1.hp0 = Math.round(t1.hp * 1.4); } } }   // 마지막 작전에는 테츠진이 둘
-  if (G.scene === 'play' && m.bg === undefined) { const L = M.lvl || 1; m.bg = M.gen && M.goal !== 'duel' && unitOn('flyboat', L) && (L === unitLv('flyboat') || (L % 3 !== 0 && Math.random() < 0.25)) ? 50 + Math.random() * 60 : 1e9; }   // 거대 비행정
+  if (G.scene === 'play' && !m.bp) { const L = M.lvl || (G.mi + 1) || 1; m.bp = { t: G.forceBoss ? 8 : 1e9, lair: !G.forceBoss && M.gen && !M.skirmish && M.goal !== 'train' && M.goal !== 'duel' && !!BOSS_OP[L] && ISLANDS.length > 0 }; }   // 지역 마지막 작전에만 보스 (소굴에 다가가면 깨어난다)
+  if (G.scene === 'play' && m.bp.lair && !m.bossDone && p.mode === 'air') { const q = bossIsle(), L = M.lvl || 1;
+    if (q && (Math.abs(p.x - (q.a + q.b) / 2) < (q.b - q.a) / 2 + 1300 || (L === 6 && m.t > 100))) { m.bossDone = true; const w = q.b - q.a;
+      if (L === 6) bigSpawn();   // 여름: 거대 비행정이 소굴 쪽에서 날아온다
+      else if (L >= MAX_LVL) { spawnBoss('strider', q.a + w * 0.4); const t2 = spawnBoss('strider', q.a + w * 0.6, true); if (t2) { t2.mk2 = true; t2.hp = t2.hp0 = Math.round(t2.hp * 1.3); } }   // 겨울: 둘
+      else { const t1 = spawnBoss('strider', q.a + w * 0.5); if (t1 && L === 9) { t1.mk2 = true; t1.hp = t1.hp0 = Math.round(t1.hp * 1.4); } } } }   // 봄: 테츠진 · 가을: 개량형
+  if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); }   // 치트로 부른 보스
+  if (G.scene === 'play' && m.bg === undefined) { const L = M.lvl || 1; m.bg = 1e9; }   // 거대 비행정은 여름 보스로만 (소굴에서)
   if (G.scene === 'play' && m.t > m.bg && p.mode === 'air') { m.bg = 1e9; bigSpawn(); }
   if (M.goal === 'duel' && !m.boss && m.t > 5) {   // 에이스 등장: 계급 5, 체력 3배, 끝까지 쫓아온다
     const sd = p.mode === 'air' ? (p.vx >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); spawnEnemy(M.aceType || 'ace', p.x + sd * 2400, 320, 5); const e = ENE[ENE.length - 1];   // 내가 날아가는 앞쪽에서 마주 보고 온다
@@ -3332,14 +3347,14 @@ const BIGS = [], BIG_K = 1.6;   // 비행정 그림·몸집 배율
 function bigSpawn() {
   const mid = (G.map.a + G.map.b) / 2, dir = p.x < mid ? -1 : 1, x = dir < 0 ? G.map.b + 200 : G.map.a - 200;
   BIGS.push({ x, y: 330, dir, v: 70, hp: 60, hp0: 60, alive: true, t: 0, hitT: -9, fall: null, tur: [{ lx: 14.2, ly: 2.4, k: 'nose' }, { lx: 1, ly: 4.8, k: 'top' }, { lx: -15.4, ly: 4.6, k: 'tail' }].map(q => ({ ...q, cd: 1 + Math.random() * 2, n: 0, tt: 0 })) });
-  G.toast = { text: 'An enemy flying boat is coming! Huge bounty', grade: 'yellow', until: G.t + 3.5 }; sfx('siren');
+  G.toast = { text: bossNm(null) ? '⚠ ' + bossNm(null) + (LANG === 'ko' ? ' 출현!' : ' incoming!') : 'An enemy flying boat is coming! Huge bounty', grade: 'yellow', until: G.t + 4 }; sfx('siren');
 }
 function bigKill(b) {
   b.alive = false; b.fall = { vx: b.dir * b.v, vy: 0, r: 0, t: 0 };
   onKill('flyboat', b.x, b.y); if (G.m) { G.m.kills++; G.m.zeros++; }
   for (let i = 0; i < 30; i++) FX.push({ k: 'fire', x: b.x + (Math.random() - 0.5) * 24, y: b.y + Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.2) * 14, life: 0.8 + Math.random(), t: 0, s: 2 + Math.random() * 4 });
   FX.push({ k: 'flash', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.4, t: 0 }); sfx('boom', { k: 'plane', x: b.x });
-  G.toast = { text: 'Flying boat shot down! Huge bounty', grade: 'green', until: G.t + 3 };
+  G.toast = { text: bossNm(null) ? '★ ' + bossNm(null) + (LANG === 'ko' ? ' 격파!' : ' defeated!') : 'Flying boat shot down! Huge bounty', grade: 'green', until: G.t + 3.5 };
 }
 const inBig = (b, x, y) => { const lx = (x - b.x) * b.dir / BIG_K, ly = (y - b.y) / BIG_K; return (lx / 15.5) ** 2 + ((ly - 1) / 3.8) ** 2 < 1 || (Math.abs(lx - 3) < 5 && Math.abs(ly - 6.1) < 1.3); };
 function bigStep(dt) {
@@ -3562,7 +3577,7 @@ function damageAt(x, y, r, kind) {
     }
     if (d <= r) { if (t.type === 'pill' && kind === 'rocket' && d <= 3) { (t.marks = t.marks || []).push({ x: (() => { const yy = clamp(y - t.y, 0.7, 7.1); return clamp(x - t.x, yy > 5.3 ? -5.6 : -6.6, yy > 5.3 ? 5.6 : 6.6); })(), y: clamp(y - t.y, 0.7, 7.1), r: 0.8 + Math.random() * 0.7, a: Math.random() * 6 }); if (t.marks.length > 8) t.marks.shift(); if (t.hp > 0 && (!G.toast || G.toast.until < G.t)) G.toast = { text: 'Concrete bunker: it takes 2 rocket hits', grade: 'yellow', until: G.t + 2.5 };
         chips(x, y, 16, ['#a3a49c', '#8f908a', '#b9bab3', '#6e6f69', '#7a4a36'], 2.4); FX.push({ k: 'dust', x: x, y: y + 1, vx: -2, vy: 3, life: 1.1, t: 0 }); FX.push({ k: 'dust', x: x + 2, y: y + 1.5, vx: 2, vy: 4, life: 1.3, t: 0 }); }   // 콘크리트 파편이 튀어 나간다
-      applyDmg(t, (DMG[kind][t.type] ?? 8) * (kind === 'rocket' ? 3 : 1) * (kind === 'rocket' && d <= 2.5 ? 1 : 1 - 0.6 * d / r) * (G.expMul || 1)); }
+      applyDmg(t, (DMG[kind][t.type] ?? 8) * (kind === 'rocket' ? 3 : 1) * (kind === 'rocket' || kind === 'bomb' ? 1 + 0.08 * upLv('war') : 1) * (kind === 'rocket' && d <= 2.5 ? 1 : 1 - 0.6 * d / r) * (G.expMul || 1)); }
   }
 }
 function explode(x, y, r, kind, sea) {
@@ -3615,7 +3630,7 @@ function fireStep(dt) {
       if (!CHEAT.ammo) { p.heat = (p.heat || 0) + 1 / (GW.rate * GUN_HEAT_T); if (p.heat >= 1) { p.heat = 1; p.ovh = true; p.gunT = 0; sfx('clunk'); chatPush(LANG === 'ko' ? '기관총 과열! 식을 때까지 쏠 수 없습니다' : 'Machine gun overheated! Wait for it to cool', { col: '#ff5a3c', life: 3 }); } }   // 무기 무제한 치트면 과열도 없다
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
-      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.1 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: (G.save && G.save.gun) || 'm2', dm: GW.dm, tc: GW.tc });
+      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: (G.save && G.save.gun) || 'm2', dm: GW.dm, tc: GW.tc });
       if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.4 + Math.random() * 0.9, life: 0.05, t: 0 }); }
     }
   } else p.gunT = 0;
@@ -6251,6 +6266,7 @@ function drawMiniMap(c) {
   TARGETS.forEach(t => { if (t.alive && SHIPS[t.type]) { const w = Math.max(3, BOX[t.type].w * (x1 - x0) / (wmax - wmin)), hh = CLS(t.type) === 'dd' ? 2 : 3; c.fillStyle = '#ff5a3c'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, hh); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, 0.7); } });   // 배는 실제 길이에 비례한 막대
   c.fillStyle = '#ffe14a'; SOLD.forEach(o => { if (o.alive && o.st !== 'enter') c.fillRect(mx(o.x) - 0.75, base - gh(o.x) * vf - 4.5, 1.5, 2.5); });   // 일본군 병사: 노란 작은 점
   c.fillStyle = '#ffe14a'; TARGETS.forEach(t => { if (t.inside > 0) c.fillRect(mx(t.x) - 0.75, base - gh(t.x) * vf - 6.5, 1.5, 2.5); });   // 벙커 안에서 수리 중인 병사
+  if (G.m && G.m.bp && G.m.bp.lair && !G.m.bossDone) { const q = bossIsle(); if (q) { const xc = (q.a + q.b) / 2, pu = 0.55 + 0.45 * Math.sin(G.t * 4); c.fillStyle = 'rgba(255,70,50,' + pu + ')'; c.beginPath(); c.arc(mx(xc), base - gh(xc) * vf - 9, 3.2, 0, 7); c.fill(); c.fillStyle = '#ffd0c8'; c.font = '900 8px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('BOSS', mx(xc), base - gh(xc) * vf - 14); c.textAlign = 'left'; } }   // 보스 소굴
   if (G.cur && G.cur.goal === 'convoy') { c.fillStyle = '#c8a060'; cvDepots().forEach(d => c.fillRect(mx(d.x) - 2, base - gh(d.x) * vf - 4, 4, 3)); }   // 수송대: 섬 끝의 보급 창고
   if (G.m && G.m.ph) { const pu = 0.6 + 0.4 * Math.sin(G.t * 5); c.fillStyle = 'rgba(255,214,80,' + pu + ')'; G.m.ph.forEach(q => { if (!q.done) { c.beginPath(); c.arc(mx(q.x), base - gh(q.x) * vf - 7, 2.2, 0, 7); c.fill(); } }); }   // 정찰: 아직 안 찍은 곳
   c.fillStyle = '#ff8a5c'; ENE.forEach(e => { if (!e.dead) c.fillRect(mx(e.x) - 1, base - clamp(e.y / CEIL, 0, 1) * (h - 7) - 3, 2, 2); });

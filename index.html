@@ -1378,7 +1378,7 @@ const BOSS_DRAW = { strider: drawStrider };
 function drawBosses(c) {
   for (const t of TARGETS) {
     if (!t.boss || t.gone) continue; const B = BOSSES[t.bk]; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + B.w) continue;
-    world(t.x, t.y, () => { if (t.dir < 0) c.scale(-1, 1); if (t.tilt) { if (B.fly) c.rotate(-t.tilt); else { c.translate(0, -t.tilt * 3); c.rotate(-t.tilt * 0.35); } } if (!t.alive) c.filter = 'brightness(0.45) saturate(0.5)'; BOSS_DRAW[t.bk](c, t); c.filter = 'none';
+    world(t.x, t.y, () => { if (t.dir < 0) c.scale(-1, 1); if (t.tilt) { if (B.fly) c.rotate(-t.tilt); else { c.translate(0, -t.tilt * 3); c.rotate(-t.tilt * 0.35); } } if (!t.alive) c.filter = 'brightness(0.45) saturate(0.5)'; else if (t.mk2) c.filter = 'sepia(0.55) saturate(2.6) hue-rotate(-28deg)'; BOSS_DRAW[t.bk](c, t); c.filter = 'none';
       if (t.alive && G.t - (t.hitAt || -9) < 0.06) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; BOSS_DRAW[t.bk](c, t); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } });   // 맞으면 번쩍
   }
   drawBossShots(c);
@@ -2676,7 +2676,7 @@ function missionStep(dt) {
   m.t += dt;
   while (m.wave < M.waves.length && m.t >= M.waves[m.wave].t) { spawnWave(M.waves[m.wave++].l); radio('wave'); }
   if (G.scene === 'play' && !m.bp) { const L = M.lvl || (G.mi + 1) || 1; m.bp = { t: G.forceBoss ? 8 : M.goal === 'train' || M.goal === 'duel' || !unitOn('strider', L) ? 1e9 : (L === unitLv('strider') || L >= MAX_LVL) && !M.skirmish ? 40 + Math.random() * 40 : Math.random() < 0.35 ? 40 + Math.random() * 100 : 1e9 }; }   // 가끔 보스가 나타난다 (레벨 3부터 35%)
-  if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); if (M.gen && !M.skirmish && (M.lvl || 1) >= unitLv('twin')) spawnRandomBoss('strider'); }   // 마지막 작전에는 테츠진이 둘
+  if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); if (M.gen && !M.skirmish && (M.lvl || 1) >= unitLv('twin')) { const t2 = spawnRandomBoss('strider'); if (t2) { t2.mk2 = true; t2.hp = t2.hp0 = Math.round(t2.hp * 1.3); } } }   // 마지막 작전에는 테츠진이 둘
   if (G.scene === 'play' && m.bg === undefined) { const L = M.lvl || 1; m.bg = M.gen && M.goal !== 'duel' && unitOn('flyboat', L) && (L === unitLv('flyboat') || Math.random() < 0.5) ? 50 + Math.random() * 60 : 1e9; }   // 거대 비행정
   if (G.scene === 'play' && m.t > m.bg && p.mode === 'air') { m.bg = 1e9; bigSpawn(); }
   if (M.goal === 'duel' && !m.boss && m.t > 5) {   // 에이스 등장: 계급 5, 체력 3배, 끝까지 쫓아온다

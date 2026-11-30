@@ -1039,7 +1039,7 @@ function shopLayout() {
   return L;
 }
 function shopPick(k, id) {   // 종류 칩을 눌렀다
-  if (!isUnl(id)) { G.shopMsg = LANG === 'ko' ? '잠긴 종류입니다 — 적을 부수고 아이템으로 얻으세요' : 'Locked — find it as an item drop'; sfx('click'); return; }
+  if (!isUnl(id)) { G.shopMsg = (LANG === 'ko' ? '잠긴 종류입니다 — ' : 'Locked — ') + unlockHint(id, LANG === 'ko'); sfx('click'); return; }
   if (id === shopCur(k)) return; const had = p.ammo[k] || 0; if (G.shopM0 === undefined) G.shopM0 = money();
   if (k === 'rk') setRkType(id); else setBmType(id);
   G.shopMsg = ''; if (had > 0) shopBuy(k, had);   // 실려 있던 만큼 새 종류로 바꿔 싣는다 (돈이나 무게가 모자라면 되는 만큼)
@@ -1808,6 +1808,7 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
   c.textAlign = 'right'; c.fillText((ko ? '이번 보급 ' : 'This visit ') + (spent > 0 ? '−' + fmt$(spent) : spent < 0 ? '+' + fmt$(-spent) : '$0'), bx + bw, by - 8); c.textAlign = 'left';
   c.fillStyle = '#9fb0c4'; c.font = F(600, 12); if (!IS_TOUCH) c.fillText(ko ? '키보드: 1·2 추가 · 5·6 빼기 · 3·4 가득 · Q W / A S 종류 · Backspace 비우기 · Space 출격' : 'Keys: 1·2 add · 5·6 remove · 3·4 fill · Q W / A S type · Backspace empty · Space take off', bx, by + 40);
   if (G.shopMsg) { c.textAlign = 'center'; c.fillStyle = '#ff9a7a'; c.font = F(800, 14); c.fillText(G.shopMsg, 480, 438); }
+  else if (!(p.ammo.rk > 0) && TARGETS.some(t => t.alive && t.type === 'pill')) { c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = F(800, 14); c.fillText(ko ? '콘크리트 벙커는 로켓으로만 부서집니다 — 로켓을 실으세요' : 'Concrete pillboxes only break to rockets — load some rockets', 480, 438); }
   btn(L.go, ko ? '출격 ▶' : 'Take off ▶', true, 'rgba(46,150,82,0.98)', IS_TOUCH ? '' : 'Space');
   c.textAlign = 'left';
 }

@@ -141,6 +141,7 @@ Object.assign(KO, {
   'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!',
   'Daily bonus ready: +$1,000 for your first win today': '오늘 첫 승리 보너스 대기 중: +$1,000',
   'Storm Crow': '폭풍 까마귀', 'White Tiger': '흰 호랑이', 'Ghost Falcon': '유령 매', 'Red Lantern': '붉은 등불', 'Sea Viper': '바다 독사', 'Blue Moon': '푸른 달',
+  'Tap or press any key to go back': '누르면 돌아갑니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -2057,7 +2058,7 @@ function introNext() {   // 새 적 소개 카드를 넘긴다
   I.i++; I.t0 = performance.now(); if (I.i >= I.list.length) G.intro = null; else sfx('green');
 }
 function drawIntro(c) { const I = G.intro; drawIntelCard(c, I.list[I.i], (performance.now() - I.t0) / 1000, I.list.length > 1 ? 'Tap or press any key (' + (I.i + 1) + ' / ' + I.list.length + ')' : 'Tap or press any key', 'NEW ENEMY!'); }
-function drawIntelCard(c, it, age, foot, badge) {   // 적 카드 한 장: 뒤집히며 나타난다
+function drawIntelCard(c, it, age, foot, badge, hide) {   // 적 카드 한 장: 뒤집히며 나타난다 (hide: 아직 못 만난 적은 그림자와 수수께끼만)
   const fl = clamp(age / 0.35, 0, 1), sc = Math.sin(fl * Math.PI / 2);
   c.save(); c.fillStyle = 'rgba(3,8,16,0.78)'; c.fillRect(-OX, -OY, VW, VH);
   { const g = c.createRadialGradient(480, 260, 10, 480, 260, 360); g.addColorStop(0, 'rgba(255,200,60,' + (0.22 + 0.08 * Math.sin(age * 4)) + ')'); g.addColorStop(1, 'rgba(255,200,60,0)'); c.fillStyle = g; c.fillRect(-OX, -OY, VW, VH); }
@@ -2067,10 +2068,10 @@ function drawIntelCard(c, it, age, foot, badge) {   // 적 카드 한 장: 뒤�
   c.fillStyle = badge === 'NEW ENEMY!' ? '#ff5a3c' : '#3478be'; c.beginPath(); c.roundRect(390, 44, 180, 34, 17); c.fill(); c.fillStyle = '#fff'; c.font = '900 17px system-ui,sans-serif'; c.fillText(badge, 480, 67);
   c.fillStyle = '#9fb0c4'; c.font = '700 13px system-ui,sans-serif'; c.fillText('Enemy file ' + (INTEL.indexOf(it) + 1) + ' / ' + INTEL.length + ' · first seen in Op ' + it.lv, 480, 100);
   c.fillStyle = 'rgba(10,18,30,0.9)'; c.beginPath(); c.roundRect(290, 112, 380, 180, 12); c.fill();
-  drawIntelPic(c, it, 300, 116, 360, 172, false);
-  c.fillStyle = '#ffd23f'; fitFont(c, it.n, 28, '900', 420); c.fillText(it.n, 480, 328);
-  c.fillStyle = '#e6edf5'; c.font = '600 15px system-ui,sans-serif'; const nl = wrapText(c, it.d, 480, 356, 410, 20, 3);
-  c.fillStyle = '#8df0a8'; c.font = '800 15px system-ui,sans-serif'; c.fillText('Tip: ' + it.tip, 480, 364 + nl * 20 + 6);
+  drawIntelPic(c, it, 300, 116, 360, 172, !!hide);
+  c.fillStyle = '#ffd23f'; const nm = hide ? '???' : it.n; fitFont(c, nm, 28, '900', 420); c.fillText(nm, 480, 328);
+  c.fillStyle = '#e6edf5'; c.font = (hide ? 'italic ' : '') + '600 15px system-ui,sans-serif'; const nl = wrapText(c, hide ? '"' + tr(it.q) + '"' : it.d, 480, 356, 410, 20, 3);
+  c.fillStyle = '#8df0a8'; c.font = '800 15px system-ui,sans-serif'; if (!hide) c.fillText('Tip: ' + it.tip, 480, 364 + nl * 20 + 6); else { c.fillStyle = '#ffd23f'; c.fillText(tr('Op ' + it.lv) + (LANG === 'ko' ? '에서 처음 나옵니다' : ': first appears here'), 480, 364 + nl * 20 + 6); }
   c.fillStyle = 'rgba(255,255,255,' + (0.55 + 0.35 * Math.sin(age * 5)) + ')'; c.font = '700 13px system-ui,sans-serif'; c.fillText(foot, 480, 464);
   c.restore(); c.textAlign = 'left';
 }
@@ -2093,19 +2094,19 @@ function drawFiles(c) {   // 적 도감: 만난 적은 색으로, 아직 못 만
     { const n = killsOf(it.k); if (sn && n > 0) { c.fillStyle = '#ffd23f'; c.font = '900 11px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('×' + n, r.x + r.w - 7, r.y + 16); c.textAlign = 'center'; } }
   });
   c.restore(); c.textAlign = 'left';
-  if (F.card) { const n = killsOf(F.card.k), sd = F.card.k === 'barracks' ? statOf('k_soldier') : 0; drawIntelCard(c, F.card, (performance.now() - F.t0) / 1000, 'Destroyed ' + n + (sd ? ' · soldiers ' + sd : '') + ' · tap or press any key to go back', intelSeen(F.card.k) ? 'ENEMY FILE' : 'NOT MET YET'); }
+  if (F.card) { const n = killsOf(F.card.k), sd = F.card.k === 'barracks' ? statOf('k_soldier') : 0, sn = intelSeen(F.card.k); drawIntelCard(c, F.card, (performance.now() - F.t0) / 1000, sn ? 'Destroyed ' + n + (sd ? ' · soldiers ' + sd : '') + ' · tap or press any key to go back' : 'Tap or press any key to go back', sn ? 'ENEMY FILE' : 'NOT MET YET', !sn); }
 }
 function filesTap(m) {
   const F = G.files; if (F.card) { F.card = null; return; }
   if (inR(m, FILES_CLOSE) || m.x < FILES_P.x || m.x > FILES_P.x + FILES_P.w || m.y < FILES_P.y || m.y > FILES_P.y + FILES_P.h) { G.files = null; return; }
   const i = INTEL.findIndex((it, j) => inR(m, filesCell(j))); if (i < 0) return;
-  F.sel = i; const it = INTEL[i]; if (intelSeen(it.k)) { F.card = it; F.t0 = performance.now(); } else G.files.msg = i;
+  F.sel = i; F.card = INTEL[i]; F.t0 = performance.now();
 }
 function filesKey(e) {
   const F = G.files; if (F.card) { F.card = null; return; }
   if (e.code === 'Escape' || e.code === 'KeyE') { G.files = null; return; }
   const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.code]; if (d) { F.sel = clamp((F.sel === null ? 0 : F.sel) + d, 0, INTEL.length - 1); return; }
-  if ((e.code === 'Enter' || e.code === 'Space') && F.sel !== null && intelSeen(INTEL[F.sel].k)) { F.card = INTEL[F.sel]; F.t0 = performance.now(); }
+  if ((e.code === 'Enter' || e.code === 'Space') && F.sel !== null) { F.card = INTEL[F.sel]; F.t0 = performance.now(); }
 }
 function drawNewTags(c) {   // 처음 나오는 작전에서 새 적 머리 위에 'NEW' 표시
   const M = G.cur; if (!M || !G.newKs || !G.newKs.length) return; const pts = [], span = VW / cam.z / 2 + 30;

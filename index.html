@@ -154,7 +154,8 @@ if (LANG === 'ko') {
 }
 const KEY_HINT = /\s*\((?:or press |or |또는 )?(?:Enter|Esc|Space|Tab|[A-Z]|\d(?:-\d)?)\)/g;   // 버튼 글자 끝의 키보드 단축키 표시
 const IS_TOUCH = (() => { try { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } })();
-const txOut = t => { let r = LANG === 'ko' ? tr(String(t)) : String(t); if (IS_TOUCH && r.indexOf('(') >= 0) r = r.replace(KEY_HINT, ''); return r; };   // 휴대폰에서는 키보드 단축키 표시를 뺀다
+const ANY_KEY = [[/화면을 누르거나 아무 키나 /g, '화면을 '], [/누르거나 아무 키나 /g, ''], [/아무 키나 누르세요/g, '화면을 누르세요'], [/(Tap(?: the screen)?|tap) or press any key/g, '$1'], [/Press any key/g, 'Tap the screen']];   // 휴대폰에는 키보드가 없다
+const txOut = t => { let r = LANG === 'ko' ? tr(String(t)) : String(t); if (IS_TOUCH) { if (r.indexOf('(') >= 0) r = r.replace(KEY_HINT, ''); if (/아무 키|any key/i.test(r)) for (const [a, b] of ANY_KEY) r = r.replace(a, b); } return r; };   // 휴대폰에서는 키보드 단축키 표시를 뺀다
 function koWrap(cx) {   // 글자를 그리는 캔버스마다 한국어 변환을 붙인다 (HUD는 따로 만든 캔버스에 그리므로 거기에도), 휴대폰에서는 단축키 표시도 뺀다
   if (LANG !== 'ko' && !IS_TOUCH) return cx;
   ['fillText', 'strokeText'].forEach(f => { const o = cx[f].bind(cx); cx[f] = (t, ...a) => o(txOut(t), ...a); });

@@ -1716,7 +1716,7 @@ function chatWrap(c, text, maxW) {   // 긴 글은 낱말 단위로 여러 줄�
 function drawCheat(m) {
   if (G.scene !== 'play') return; const c = ctx0, ko = LANG === 'ko'; c.save(); c.setTransform(m);
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; c.fillStyle = '#ffc890'; c.fillText(ko ? '치트키 (누르면 켜고 끔 · 키보드로는 GOD / AMMO / BOSS 입력)' : 'Cheats (tap to toggle · or type GOD / AMMO / BOSS)', 480, 302);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; c.fillStyle = '#ffc890'; c.fillText(IS_TOUCH ? (ko ? '치트키 (누르면 켜고 끔)' : 'Cheats (tap to toggle)') : ko ? '치트키 (누르면 켜고 끔 · 키보드로는 GOD / AMMO / BOSS 입력)' : 'Cheats (tap to toggle · or type GOD / AMMO / BOSS)', 480, 302);
     { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = 'rgba(160,210,255,0.8)'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
     if (IS_TOUCH) { const b = VIB_BTN; c.fillStyle = VIBE ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '진동: ' : 'Vibration: ') + (VIBE ? (ko ? '켜짐' : 'ON') : (ko ? '꺼짐' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
     for (const b of CHEAT_BTN) { const on = !b.act && CHEAT[b.k];

@@ -106,7 +106,7 @@ Object.assign(KO, {
   'Enemy files': '적 도감', 'Close (Esc)': '닫기 (Esc)', 'Tap or press any key to go back': '누르면 돌아갑니다', 'ENEMY FILE': '적 도감', 'NOT MET YET': '아직 못 만남', 'NEW': 'NEW',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
-const KO_INTEL_RULES = [[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
+const KO_INTEL_RULES = [[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
 KO_RULES.push(...KO_INTEL_RULES);
 if (LANG === 'ko') {
   try { document.documentElement.lang = 'ko'; document.title = tr(document.title); } catch (e) {}
@@ -1048,6 +1048,14 @@ const PASS = {
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
 const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], r3x2: ['rk', 2], hvar: ['rk', 2], hvarx4: ['rk', 3], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 2: 'r3', 3: 'm500', 4: 'ap', 6: 'hvar', 8: 'r3x2', 9: 'nap', 11: 'inc', 12: 'hvy', 13: 'c20', 15: 'clus', 16: 'hvarx4', 17: 'clu', 18: 'gat', 19: 'tiny' };   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
+const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
+const wpnName = id => { const w = wpnOf(id); return w ? (LANG === 'ko' ? w.k : w.n) : id; };
+function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 (예전 저장에도)
+  const b = (G.save && G.save.best) || 0; let ch = false; G.save.unl = G.save.unl || {};
+  for (const [L, id] of Object.entries(LV_REWARD)) if (+L <= b && !isUnl(id)) { G.save.unl[id] = 1; ch = true; }
+  if (ch) saveProg();
+}
 const isUnl = id => id === 'm2' || id === 'r2' || id === 'gp' || !!(G.save && ((G.save.unl && G.save.unl[id]) || (G.save.guns && G.save.guns[id])));
 const GN = () => { const id = (G.save && G.save.gun) || 'm2'; return isUnl(id) && GUNT[id] ? GUNT[id] : GUNT.m2; };
 const RKid = () => { const id = (G.save && G.save.rkT) || 'r2'; return isUnl(id) && RKTS[id] ? id : 'r2'; };
@@ -2127,7 +2135,9 @@ function endMission(win, why) {
   let stars = 0;
   if (win) { stars = 1 + (G.lives >= 2 ? 1 : 0) + (G.lives === 3 && G.cur.bonus(m) ? 1 : 0); if (G.cur.skirmish) { /* 자유 대전은 진행 기록을 바꾸지 않는다 */ } else if (G.cur.gen) { G.save.lvl = Math.min(MAX_LVL, Math.max(G.save.lvl, G.cur.lvl + 1)); G.save.best = Math.max(G.save.best, G.cur.lvl); G.save.st[G.cur.lvl] = Math.max(G.save.st[G.cur.lvl] || 0, stars); G.save.sum = starSum(); G.next = null; G.pick = Math.min(MAX_LVL, G.cur.lvl + 1); } else G.save.stars[G.mi] = Math.max(G.save.stars[G.mi] || 0, stars); saveProg(); }
   if (win) addMoney(800 + 150 * ((G.cur && G.cur.lvl) || (G.mi + 1) || 1));   // 작전 성공 보수
-  G.res = { win, why: why || '', stars }; G.scene = 'result';
+  let reward = null;
+  if (win && G.cur && G.cur.gen && !G.cur.skirmish) { const rw = LV_REWARD[G.cur.lvl]; if (rw && !isUnl(rw)) { G.save.unl = G.save.unl || {}; G.save.unl[rw] = 1; saveProg(); reward = rw; } }   // 작전 보상: 새 무기
+  G.res = { win, why: why || '', stars, reward }; G.scene = 'result'; if (reward) sfx('loot', { r: 3 });
   if (win && G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) { G.scene = 'ending'; G.endT0 = performance.now(); }   // 마지막 레벨을 깨면 시상식 엔딩
 }
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
@@ -4719,7 +4729,7 @@ function drawScene() {
     c.fillStyle = '#b9c7d8'; { const kl = N.kind + ' · ' + TINT_KO[N.tint] + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? 1 : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 15, '600', 600); c.fillText(kl, 480, 232); }
     c.fillStyle = '#e6edf5'; fitFont(c, N.brief, 17, '700', 600); c.fillText(N.brief, 480, 268);
     c.fillStyle = '#ffd23f'; fitFont(c, '★3: lose no aircraft and ' + N.bonusTxt, 14, '600', 600); c.fillText('★3: lose no aircraft and ' + N.bonusTxt, 480, 296);
-    c.fillStyle = '#9fb0c4'; c.font = '600 13px system-ui,sans-serif'; c.fillText(cu ? 'Missions come from editor.html · ◀ ▶ chooses which one' : sk ? 'R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)' : 'Campaign: levels 1-20 get harder in order · clear Level 20 for the medal ceremony', 480, 332);
+    c.fillStyle = '#9fb0c4'; c.font = '600 13px system-ui,sans-serif'; { const rw = !cu && !sk ? LV_REWARD[L] : null; if (rw && !isUnl(rw)) { c.fillStyle = '#ffc83d'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Clear reward: new weapon — ' + wpnName(rw), 480, 332); } else c.fillText(cu ? 'Missions come from editor.html · ◀ ▶ chooses which one' : sk ? 'R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)' : 'Campaign: levels 1-20 get harder in order · clear Level 20 for the medal ceremony', 480, 332); }
     card(MENU_GO, 'rgba(52,150,84,0.95)'); c.fillStyle = '#fff'; c.font = '800 20px system-ui,sans-serif'; c.fillText('Launch (Enter)', 480, MENU_GO.y + 37);
     card(MENU_RE, 'rgba(70,82,98,0.95)'); c.font = '700 15px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText('New map (R)', MENU_RE.x + MENU_RE.w / 2, MENU_RE.y + 28);
     card(MENU_HELP, 'rgba(26,90,150,0.95)'); c.fillStyle = '#fff'; c.fillText('How to play (H)', MENU_HELP.x + MENU_HELP.w / 2, MENU_HELP.y + 28);
@@ -4741,7 +4751,8 @@ function drawScene() {
     c.fillText('Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives), 480, 262);
     { const lt = m.loot || [0, 0, 0, 0, 0], ko = LANG === 'ko'; c.fillStyle = '#ffe27a'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '번 돈 ' : 'Earned ') + fmt$(m.earn || 0) + (ko ? ' · 가진 돈 ' : ' · Wallet ') + fmt$(money()), 480, 284); const x0 = 480 - 2 * 64; c.font = '800 13px system-ui,sans-serif'; RAR.forEach((r, i) => { c.fillStyle = r.c; c.fillText((ko ? r.k : r.n) + ' ' + lt[i], x0 + i * 64, 304); }); c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif'; }
     fitFont(c, '★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ' + (G.cur.bonusTxt || BONUS_TXT[G.mi]), 12, '600', 440); c.fillText('★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ' + (G.cur.bonusTxt || BONUS_TXT[G.mi]), 480, 328);
-    if (R.win && M.gen && !M.skirmish) { const it = intelAt(M.lvl + 1)[0]; if (it) drawIntelSide(c, it, 774, 90, 176, 360, 'Next: Op ' + (M.lvl + 1), !intelSeen(it.k), 'Coming in the next operation'); }
+    if (R.win && M.gen && !M.skirmish) { const it = intelAt(M.lvl + 1)[0]; if (it) drawIntelSide(c, it, 774, 90, 176, 360, 'Next: Op ' + (M.lvl + 1), !intelSeen(it.k), LV_REWARD[M.lvl + 1] && !isUnl(LV_REWARD[M.lvl + 1]) ? 'Reward: ' + wpnName(LV_REWARD[M.lvl + 1]) : 'Coming in the next operation'); }
+    if (R.reward) { const pu = 0.75 + 0.25 * Math.sin(performance.now() / 180), txt = 'NEW WEAPON UNLOCKED: ' + wpnName(R.reward); c.fillStyle = 'rgba(255,200,60,' + (0.85 * pu) + ')'; c.beginPath(); c.roundRect(250, 337, 460, 32, 16); c.fill(); c.fillStyle = '#2a1c00'; fitFont(c, txt, 16, '900', 440); c.fillText(txt, 480, 359); }
     RES_BTN.forEach((r, i) => { c.fillStyle = i ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(i ? (R.win ? (M.custom ? 'Next mission (N)' : 'Next: Op ' + (M.gen ? M.lvl + 1 : '') + ' (N)') : 'Retry (new map)') : 'Operations (Enter)', r.x + r.w / 2, r.y + 31); });
   }
   c.textAlign = 'left';
@@ -5920,7 +5931,7 @@ function frame(ts) {
   try { drawWorld(); ctx.restore(); if (G.scene === 'play') drawHudFaded(); else drawScene(); } catch (err) { try { ctx.restore(); } catch (_) {} if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
   requestAnimationFrame(frame);
 }
-importCustomFromUrl(); registerShips(); reset(); startDemo(); cam.x = p.x; cam.y = 60;
+importCustomFromUrl(); registerShips(); try { grantPastRewards(); } catch (_) {} reset(); startDemo(); cam.x = p.x; cam.y = 60;
 requestAnimationFrame(frame);
 // 오프라인에서도 열리게 (실제 사이트에서만 등록한다)
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});

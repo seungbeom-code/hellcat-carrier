@@ -135,6 +135,10 @@ Object.assign(KO, {
   'HOLD': '꾹 누르기', 'FIRE': '발사',
   'New enemy every operation': '작전마다 새로운 적', '20 enemy types, each with a card the first time you meet it': '20종의 적, 처음 만날 때마다 소개 카드', 'Collect every enemy you meet, with tips and kill counts': '만난 적을 모으고 요령과 격파 수를 봅니다', 'First clear of each op unlocks a new weapon': '작전을 처음 깨면 새 무기가 풀립니다', 'Combos and island bonus': '콤보와 섬 탈환 보너스', 'Wreck things back to back; retaking an island pays out': '잇달아 부수면 콤보, 섬을 되찾으면 보너스', 'Airbase strikes, gold trucks': '비행장 공격, 황금 트럭', 'New mission type, and a fleeing truck full of gold': '새 작전 종류와 금을 싣고 달아나는 트럭', 'Landing guide': '착함 유도등', 'A glide-slope ball beside your plane on approach': '항모로 다가가면 비행기 옆에 진입선 공이 뜹니다', 'Veteran mode': '베테랑 모드', 'Clear Op 20 to unlock tougher ops with bigger pay': '작전 20을 깨면 더 어렵고 보상이 큰 모드가 열립니다', 'Sharper full screen, rain': '선명한 전체 화면, 비', 'Full phone resolution and stormy weather': '휴대폰 원래 해상도와 폭풍우 날씨', 'Vibration, view size, bigger text': '진동, 화면 크기, 큰 글씨', 'Set the view size on the pause screen': '일시정지 화면에서 화면 크기를 정합니다',
   'Come in slow and level and touch down on the yellow zone. Keep the ball beside your plane green (HIGH: push ▼, LOW: pull ▲)': '느리고 수평으로 들어와 노란 구역에 닿으세요. 비행기 옆의 공을 초록으로 유지 (높음: ▼, 낮음: ▲)',
+  'Carrier: bandits inbound, Blue Leader!': '항모: 적기 접근 중이다, 블루 리더!', 'Carrier: enemy fighters on radar, heads up!': '항모: 레이더에 적 전투기, 조심하라!', 'Carrier: more Zeros coming your way!': '항모: 제로센이 더 온다!',
+  'Marines: the island is ours, nice flying!': '해병대: 섬을 되찾았다, 멋진 비행이었다!', 'Carrier: white flag spotted, island secured!': '항모: 백기 확인, 섬 확보!',
+  'Carrier: Blue Leader, you are low on fuel. Come home.': '항모: 블루 리더, 연료가 부족하다. 귀환하라.', 'Deck: welcome back, Blue Leader!': '갑판: 잘 돌아왔다, 블루 리더!', 'Deck: good trap, wire caught!': '갑판: 와이어 걸림, 훌륭한 착함!',
+  'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -697,7 +701,7 @@ function finish() {
   G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
   // 착함 성적과 상관없이 체력은 줄지 않는다 (예전에는 거칠게 내리면 깎였다)
   G.stickers.push(grade); if (G.stickers.length > 12) G.stickers.shift();
-  if (G.m) { G.m.landings++; if (grade === 'green') G.m.greens++; if (G.scene === 'play') statAdd('landings'); }
+  if (G.m) { G.m.landings++; if (grade === 'green') G.m.greens++; radio('land'); if (G.scene === 'play') statAdd('landings'); }
 }
 
 // ───────── 소리 (파일 없이 합성) ─────────
@@ -1246,7 +1250,7 @@ function spawnBoss(kind, x, quiet) {
   BOX[type] = { w: B.w, h: B.h }; HP[type] = hp; DMG.gun[type] = 0.3; DMG.rocket[type] = 4; DMG.bomb[type] = 10; HARD[type] = 1; DROP[type] = [1, [0, 0, 45, 38, 17], B.bounty, 3];
   const isl = B.fly ? -1 : ISLANDS.findIndex(q => x > q.a && x < q.b);
   const t = { type, bk: kind, boss: true, x, y: B.fly ? B.alt : gh(x), hp, hp0: hp, alive: true, burn: 0, fire: 0, deadT: 0, isl, dir: p.x >= x ? 1 : -1, an: 0, cd: [2.5, 6, 9], fx: 0, aim: 0, vx: 0, vy: 0 };
-  TARGETS.push(t); G.bossT = t; G.bossWarn = G.t; if (!quiet) sfx('siren');
+  TARGETS.push(t); G.bossT = t; G.bossWarn = G.t; if (!quiet) { sfx('siren'); radio('boss'); }
   return t;
 }
 function spawnRandomBoss(kind) {
@@ -2536,6 +2540,18 @@ function drawParked(c, t, burnt) {
 }
 const ENE_HP_K = 3;   // 적기 체력 배율 (예전의 3배)
 function spawnEnemy(type, x, y, rank) { const ftr = type !== 'd4y' && type !== 'b6n', rk = ftr ? (rank || enemyRank(type, (G.cur && G.cur.lvl) || 1)) : 0; ENE.push({ rk, vk: ftr ? RK_V[rk] : 1, nk: ftr ? RK_G[rk] : 1, type, x, y, h: Math.PI, v: ES[type].v, bank: 0, att: false, xt: 0, seeT: 0, sx: x, sy: y, svx: 0, svy: 0, ex: 0, ey: 0, hp: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), hpM: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), st: 'app', tm: 0, bt: 0, cd: 1 + Math.random() * 2, rel: false, dead: false, vx: 0, vy: 0, btm: 0 }); }
+const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (같은 종류는 20초에 한 번)
+  wave: ['Carrier: bandits inbound, Blue Leader!', 'Carrier: enemy fighters on radar, heads up!', 'Carrier: more Zeros coming your way!'],
+  isl: ['Marines: the island is ours, nice flying!', 'Carrier: white flag spotted, island secured!'],
+  fuel: ['Carrier: Blue Leader, you are low on fuel. Come home.'],
+  land: ['Deck: welcome back, Blue Leader!', 'Deck: good trap, wire caught!'],
+  boss: ['Carrier: something huge is walking on the island!']
+};
+function radio(k) {
+  if (!G.m || G.scene !== 'play' || G.auto) return; const L = RADIO[k]; if (!L) return;
+  G.m.rT = G.m.rT || {}; if (G.t - (G.m.rT[k] || -999) < (k === 'fuel' ? 90 : 20)) return; G.m.rT[k] = G.t;
+  chatPush(L[Math.floor(Math.random() * L.length)], { col: '#8fd0ff', tag: '📻' });
+}
 function spawnWave(l) { const m = G.m; (m.queue = m.queue || []).push(...l); }
 function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrierHp - d); explode(ship.x + 60 + Math.random() * (DECK_L - 120), DECK_Y + 2, 18, 'none', false); G.toast = { text: 'The carrier is hit!', grade: 'brown', until: G.t + 3 }; }
 function hurt(d, why) {
@@ -2630,7 +2646,7 @@ function islandStep() {   // 섬의 모든 건물과 일본군이 없어져야 �
   ISLANDS.forEach((s, k) => {
     if (s.cleared) return;
     if (TARGETS.some(t => t.isl === k && (t.alive || t.inside > 0) && !SHIPS[t.type] && t.type !== 'runway') || SOLD.some(o => o.alive && o.isl === k)) return;
-    s.cleared = true; s.clearT = G.t; sfx('capture', { x: (s.a + s.b) / 2 }); if (G.scene === 'play') { statAdd('isl'); const bonus = Math.round((300 + 60 * ((G.cur && G.cur.lvl) || 1)) * (s.big ? 1.5 : 1)); addMoney(bonus); G.capPop = { t0: G.t, bonus }; buzz([60, 40, 60, 40, 140], 0); }
+    s.cleared = true; s.clearT = G.t; sfx('capture', { x: (s.a + s.b) / 2 }); if (G.scene === 'play') { statAdd('isl'); radio('isl'); const bonus = Math.round((300 + 60 * ((G.cur && G.cur.lvl) || 1)) * (s.big ? 1.5 : 1)); addMoney(bonus); G.capPop = { t0: G.t, bonus }; buzz([60, 40, 60, 40, 140], 0); }
     const nm = G.cur.place + (ISLANDS.length > 1 ? ' island ' + (k + 1) : '');
     (G.tick = G.tick || []).push({ text: nm + ' retaken — the Japanese surrender and raise a white flag' });
     sfx('green');
@@ -2658,7 +2674,7 @@ function drawSoldiers(c) {
 function missionStep(dt) {
   const M = G.cur, m = G.m; if (!m || m.done) return;
   m.t += dt;
-  while (m.wave < M.waves.length && m.t >= M.waves[m.wave].t) spawnWave(M.waves[m.wave++].l);
+  while (m.wave < M.waves.length && m.t >= M.waves[m.wave].t) { spawnWave(M.waves[m.wave++].l); radio('wave'); }
   if (G.scene === 'play' && !m.bp) { const L = M.lvl || (G.mi + 1) || 1; m.bp = { t: G.forceBoss ? 8 : M.goal === 'train' || M.goal === 'duel' || !unitOn('strider', L) ? 1e9 : (L === unitLv('strider') || L >= MAX_LVL) && !M.skirmish ? 40 + Math.random() * 40 : Math.random() < 0.35 ? 40 + Math.random() * 100 : 1e9 }; }   // 가끔 보스가 나타난다 (레벨 3부터 35%)
   if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); if (M.gen && !M.skirmish && (M.lvl || 1) >= unitLv('twin')) spawnRandomBoss('strider'); }   // 마지막 작전에는 테츠진이 둘
   if (G.scene === 'play' && m.bg === undefined) { const L = M.lvl || 1; m.bg = M.gen && M.goal !== 'duel' && unitOn('flyboat', L) && (L === unitLv('flyboat') || Math.random() < 0.5) ? 50 + Math.random() * 60 : 1e9; }   // 거대 비행정
@@ -5914,7 +5930,7 @@ function hint() {
   if (p.turn > 0) return '';   // 선회 중 안내는 띄우지 않는다
   if (G.lso) return '';
   if (G.t - p.liftT < 5) return 'Climbing gently — ▲ to climb more';
-  if (G.m) { const low = p.fuel / p.fuelMax < 0.3, empty = false; if (low || empty) return (low ? 'Fuel is low' : 'Out of ammo') + '. Return to the carrier and resupply on the elevator'; if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return ''; }
+  if (G.m) { const low = p.fuel / p.fuelMax < 0.3, empty = false; if (low) radio('fuel'); if (low || empty) return (low ? 'Fuel is low' : 'Out of ammo') + '. Return to the carrier and resupply on the elevator'; if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return ''; }
   if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return 'Press the opposite arrow to turn back to the carrier';
   return '';
 }

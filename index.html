@@ -1601,13 +1601,13 @@ function drawLoot(c) {   // 떨어진 아이템: 등급 색 빛무리, 희귀 �
 }
 // ───────── 채팅창: 아이템 획득·안내·알림·속보를 화면 아래쪽 가운데에 반투명한 줄로 쌓는다 (새 줄은 아래, 오래된 줄은 흐려지며 사라진다) ─────────
 const CT = () => performance.now() / 1000;   // 채팅창 시계: 일시정지 중에도 흐른다
-const CHAT = [], CHAT_MAX = 6, CHAT_W = 470, CHAT_LH = 21;
+const CHAT = [], CHAT_MAX = IS_TOUCH ? 3 : 6, CHAT_W = 470, CHAT_LH = 21;   // 휴대폰은 화면이 작아 3줄까지만
 const GRADE_COL = { green: '#59d37a', yellow: '#ffd23f', brown: '#c9925a', red: '#ff5a3c' };
 function chatPush(text, o) {   // o: { col: 점 색, tag: 앞에 붙는 꼬리표, tagCol, life: 보이는 시간, gold: 전설 }
   text = tr(String(text || '')).trim(); if (!text) return;
   const same = CHAT.find(l => l.text === text && CT() - l.t0 < l.life);   // 같은 글이 아직 보이면 새로 올리지 않고 시간만 늘린다
   if (same) { same.t0 = CT(); return; }
-  CHAT.push(Object.assign({ text, col: '#cfd8e3', life: 6, t0: CT() }, o || {})); while (CHAT.length > CHAT_MAX) CHAT.shift();
+  CHAT.push(Object.assign({ text, col: '#cfd8e3', life: IS_TOUCH ? 4.5 : 6, t0: CT() }, o || {})); while (CHAT.length > CHAT_MAX) CHAT.shift();
 }
 function chatCollect() {   // 게임 곳곳에서 정한 알림을 채팅창 줄로 모은다
   const ko = LANG === 'ko';

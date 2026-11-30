@@ -2538,7 +2538,7 @@ function goldStep(dt) {   // 황금 보급 트럭: 가끔 섬에 나타나 반�
   if (m.goldT === undefined) m.goldT = M && M.gen && (M.lvl || 1) >= 3 && M.goal !== 'duel' && ISLANDS.length && Math.random() < 0.45 ? 50 + Math.random() * 120 : 1e9;
   if (m.t > m.goldT && p.mode === 'air') {
     m.goldT = 1e9; const open = ISLANDS.map((q, k) => ({ q, k })).filter(o => !o.q.cleared); const o = open.length ? open.reduce((a, b) => Math.abs((a.q.a + a.q.b) / 2 - p.x) < Math.abs((b.q.a + b.q.b) / 2 - p.x) ? a : b) : null;
-    if (o) { const dir = p.x < (o.q.a + o.q.b) / 2 ? 1 : -1, x = dir > 0 ? o.q.a + 60 : o.q.b - 60; TARGETS.push({ type: 'gold', x, y: gh(x), hp: HP.gold, hp0: HP.gold, alive: true, burn: 0, fire: 0, deadT: 0, isl: -1, gIsl: o.k, dir, x0: x, bv: 0 }); G.toast = { text: 'A gold supply truck is escaping! Shoot it before it gets away', grade: 'yellow', until: G.t + 4 }; sfx('siren'); }
+    if (o) { const dir = p.x < (o.q.a + o.q.b) / 2 ? 1 : -1, x = dir > 0 ? o.q.a + 60 : o.q.b - 60; TARGETS.push({ type: 'gold', x, y: gh(x), hp: HP.gold, hp0: HP.gold, alive: true, burn: 0, fire: 0, deadT: 0, isl: -1, gIsl: o.k, dir, x0: x, bv: 0 }); G.toast = { text: 'A gold supply truck is escaping! Shoot it before it gets away', grade: 'yellow', until: G.t + 4 }; sfx('lootdrop', { r: 3 }); }
   }
   for (let i = TARGETS.length - 1; i >= 0; i--) { const t = TARGETS[i]; if (t.type !== 'gold') continue;
     if (!t.alive) continue; const q = ISLANDS[t.gIsl]; t.x += t.dir * 13 * dt; t.y = gh(t.x); t.wh = (t.wh || 0) + dt * 13;

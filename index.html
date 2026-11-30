@@ -1045,7 +1045,7 @@ const PASS = {
   recycle: { n: 'Ammo Recycler', k: '탄약 재활용기', ic: '♻️', price: 2000, d: '25%: a rocket or bomb is not used up', dk: '25% 확률로 로켓·폭탄이 줄지 않는다' },
   rage: { n: 'Combat Adrenaline', k: '전투 아드레날린', ic: '💢', price: 1500, d: 'When hit: damage x1.5 for 6 s', dk: '맞으면 6초 동안 공격력 1.5배' }
 };
-const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1 };
+const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
 const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], r3x2: ['rk', 2], hvar: ['rk', 2], hvarx4: ['rk', 3], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
 const isUnl = id => id === 'm2' || id === 'r2' || id === 'gp' || !!(G.save && ((G.save.unl && G.save.unl[id]) || (G.save.guns && G.save.guns[id])));
@@ -1660,6 +1660,7 @@ const DMG = {
 };
 Object.assign(HP, { barracks: 12, pill: 14, tower: 8 }); BOX.tower = { w: 8, h: 25 }; DMG.gun.tower = 0; DMG.rocket.tower = 12; DMG.bomb.tower = 8; BOX.pill = { w: 21, h: 7.4 }; DMG.gun.pill = 0.05; DMG.rocket.pill = 4; DMG.bomb.pill = 7;   /* 콘크리트 벙커도 폭탄 직격 2발이면 부서진다 */ DMG.gun.bunker = 0.12;   // 콘크리트 벙커: 체력 14, 로켓 한 발에 4 → 4발을 맞아야 부서진다
 Object.assign(HP, { barracks: 12 }); Object.assign(BOX, { barracks: { w: 40, h: 7 }, aa: { w: 11, h: 9 } }); DMG.gun.barracks = 0.15; DMG.rocket.barracks = 14; DMG.bomb.barracks = 10;
+Object.assign(DMG.gun, { light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
 Object.assign(DMG.gun, { bunker: 0.4, barracks: 0.45, tower: 0.35, radar: 0.5, fuel: 0.6, pill: 0.2 });   // 기관총으로도 지상 건물을 부술 수 있다: 일반 벙커·병영·타워는 약 2초, 콘크리트 벙커는 약 4~5초 동안 맞히면 부서진다 (로켓 한 발이 여전히 가장 빠르다)
 const JP = { pill: 1, aa: 1, bunker: 1, cave: 1, radar: 1, barracks: 1, tank: 1 };   // 일본군이 있는 시설
 const SHIPS = { boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 }, DEF_W = { pill: 2, aa: 1, bunker: 1.5, cave: 2, radar: 1 }, AA_N = { pill: 1, aa: 1, dd: 2, bm: 3, bb: 5, cv: 3, tr: 1, cave: 1 }, AA_R = { pill: 500, aa: 500, cave: 500, dd: 500, bm: 500, bb: 500, cv: 500, tr: 500 };
@@ -1994,6 +1995,7 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
     if (ships.length) { M.fleet = fleetT; M.landAfter = true; }
     M.brief = (spec.isl.length === 2 ? 'Clear both islands' : spec.isl.length > 2 ? 'Clear all ' + spec.isl.length + ' islands' : 'Clear the island') + ' of every building and soldier' + (ships.length ? ' and sink ' + shipTxt + ' with torpedoes' + (fleetT.some(q => CLS(q) === 'bb') ?' (strip a battleship of every AA gun and machine gun first)' : '') : ' to force a surrender');
     M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored';
+    if (!unitOn('bunker', L)) { M.bonus = () => p.hp >= 50; M.bonusTxt = 'finish with over 50% airframe'; }   // 벙커가 없는 초반 작전
   } else if (goal === 'air') {
     M.kind = 'Airbase strike'; M.zeroN = 5 + L; M.brief = 'Shoot down ' + M.zeroN + ' Zeros and destroy every enemy aircraft parked on the airfields';
     M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored';
@@ -3059,7 +3061,7 @@ function chips(x, y, n, cols, sz) { sz = sz || 1; for (let i = 0; i < n; i++) FX
 function treeHit(t, d) { t.hp -= d; chips(t.x + t.lean * t.H, t.y + t.H * 0.85, 4, ['#4f8a3c', '#356b2c', '#7a5a36']); if (t.hp <= 0 && t.alive) { t.alive = false; chips(t.x, t.y + 1.5, 12, ['#4f8a3c', '#7a5a36', '#4b3621']); } }
 function dirtBurst(x, y, n) { chips(x, y + 0.3, Math.round(9 * n), ['#6e4e2c', '#8a6b43', '#4d3720', '#a8885a'], 2.3); FX.push({ k: 'dust', x: x - 1, y: y + 1, vx: -3, vy: 3, life: 0.9, t: 0 }); FX.push({ k: 'dust', x: x + 1, y: y + 1.5, vx: 2, vy: 4, life: 1.1, t: 0 }); }
 function applyDmg(t, d) {
-  if (!t.alive || t.type === 'runway') return;   // 활주로는 부서지지 않는다
+  if (!t.alive || t.type === 'runway' || !Number.isFinite(d)) return;   // 활주로는 부서지지 않는다 (피해 값이 잘못되면 무시)
   t.hitAt = G.t;   // 맞으면 잠깐 체력바를 보여 준다
   if (t.type === 'cave' && !isOpen(t)) d *= 0.15;
   t.hp -= d * dmgBuf(); if (t.hp > 0) return;
@@ -3096,7 +3098,7 @@ function damageAt(x, y, r, kind) {
     }
     if (d <= r) { if (t.type === 'pill' && kind === 'rocket' && d <= 3) { (t.marks = t.marks || []).push({ x: (() => { const yy = clamp(y - t.y, 0.7, 7.1); return clamp(x - t.x, yy > 5.3 ? -5.6 : -6.6, yy > 5.3 ? 5.6 : 6.6); })(), y: clamp(y - t.y, 0.7, 7.1), r: 0.8 + Math.random() * 0.7, a: Math.random() * 6 }); if (t.marks.length > 8) t.marks.shift(); if (t.hp > 0 && (!G.toast || G.toast.until < G.t)) G.toast = { text: 'Concrete bunker: it takes 2 rocket hits', grade: 'yellow', until: G.t + 2.5 };
         chips(x, y, 16, ['#a3a49c', '#8f908a', '#b9bab3', '#6e6f69', '#7a4a36'], 2.4); FX.push({ k: 'dust', x: x, y: y + 1, vx: -2, vy: 3, life: 1.1, t: 0 }); FX.push({ k: 'dust', x: x + 2, y: y + 1.5, vx: 2, vy: 4, life: 1.3, t: 0 }); }   // 콘크리트 파편이 튀어 나간다
-      applyDmg(t, DMG[kind][t.type] * (kind === 'rocket' ? 3 : 1) * (kind === 'rocket' && d <= 2.5 ? 1 : 1 - 0.6 * d / r) * (G.expMul || 1)); }
+      applyDmg(t, (DMG[kind][t.type] ?? 8) * (kind === 'rocket' ? 3 : 1) * (kind === 'rocket' && d <= 2.5 ? 1 : 1 - 0.6 * d / r) * (G.expMul || 1)); }
   }
 }
 function explode(x, y, r, kind, sea) {
@@ -4482,20 +4484,24 @@ function demoBot(dt, auto) {
   let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * 45));   // 앞쪽 언덕까지 본다
   const torpRun = !en && !!tgt && !!SHIPS[tgt.type] && ground <= 0;   // 배를 노릴 때는 바다 위를 낮게 (어뢰)
   let alt = en ? en.y : tgt ? (SHIPS[tgt.type] ? 28 : tgt.y + 70) : 150; if (!torpRun) alt = Math.max(alt, ground + 55);
-  const diveMode = !!auto && !en, bombDive = diveMode && p.ammo.bm > 0;   // 자동 조종: 로켓·폭탄·기총소사 모두 300m 넘는 높이에서 내리꽂으며 공격한다
+  const gunOnly = p.ammo.rk <= 0 && p.ammo.bm <= 0;   // 로켓·폭탄이 없으면 급강하 대신 낮게 지나가며 기관총으로 훑는다
+  const diveMode = !!auto && !en && !gunOnly, bombDive = diveMode && p.ammo.bm > 0;   // 자동 조종: 로켓·폭탄·기총소사 모두 300m 넘는 높이에서 내리꽂으며 공격한다
   let gt = null; if (diveMode) for (const t of TARGETS) if (t.alive && t.type !== 'runway' && (t.x - p.x) * dir > 40 && (t.x - p.x) * dir < 3000 && (!gt || Math.abs(t.x - p.x) < Math.abs(gt.x - p.x))) gt = t;
   if (diveMode && G.bossT && G.bossT.alive && !BOSSES[G.bossT.bk].fly && (G.bossT.x - p.x) * dir > 40 && (G.bossT.x - p.x) * dir < 3000) gt = G.bossT;   // 지상 보스가 앞에 있으면 먼저 노린다
   if (!diveMode && D.atk) D.atk = null;
-  if (diveMode && D.atk !== 'dive' && D.atk !== 'pull') alt = Math.max(330, ground + 90);   // 공격 전에는 330m 이상으로 올라가 있는다
+  if (diveMode && D.atk !== 'dive' && D.atk !== 'pull') alt = Math.max(gunOnly ? 190 : 330, ground + 90);   // 공격 전에는 330m 이상으로 올라가 있는다
   { const fd = p.vx >= 0 ? 1 : -1; for (const b of BALLOONS) { if (!b.alive) continue; const ahead = (b.x - p.x) * fd; if (ahead > -30 && ahead < 120 + Math.abs(p.vx) * 3) alt = Math.max(alt, b.gy + b.h + 28); } }   // 방공 기구와 케이블은 위로 넘어간다
   let u = clamp((alt - p.y) * 0.018 - p.vy * 0.05, -1, 1);   // 높이 차이와 오르내리는 속도에 비례해 부드럽게
   const ld = en ? leadAim(en) : null;
   const steer = a => { const pt = clamp(dir > 0 ? angd(a, 0) : angd(Math.PI, a), p.y - ground < 130 ? -0.06 : -0.36, 0.8), now = dir > 0 ? angd(p.th, 0) : angd(Math.PI, p.th), er = pt - now; return clamp(er * 16 - (D.rate || 0) * 1.6, -1, 1); };   // 차이에 비례 + 기수가 도는 속도만큼 미리 늦춘다 (지나치지 않게)   // 위가 +: 왼쪽으로 날 때도 기수를 들면 +   // 급강하는 피한다: 내려다보는 각도에 한계를 둔다 (땅이 가까우면 더 작게)
   if (ld && ld.dist < 1000) u = steer(ld.ang);   // 적기가 있으면 선두 각도로 기수를 맞춘다
   else if (!diveMode && tgt && !en && Math.abs(tgt.x - p.x) < 750 && p.y - tgt.y > 20) u = steer(Math.atan2(tgt.y + 2 - p.y, tgt.x - p.x));   // 표적이 가까우면 기수를 표적에 맞춘다 (땅이 가까워지면 아래에서 다시 올라간다)
+  D.strafe = false;
+  let sTg = tgt && !SHIPS[tgt.type] ? tgt : null; if (!sTg && auto && !en) for (const o of SOLD) if (o.alive && o.st !== 'enter' && (o.x - p.x) * dir > 70 && (o.x - p.x) * dir < 900 && (!sTg || Math.abs(o.x - p.x) < Math.abs(sTg.x - p.x))) sTg = o;   // 건물이 없으면 병사를 노린다
+  if ((gunOnly || !tgt) && auto && !en && sTg) { const dx = (sTg.x - p.x) * dir; if (dx > 70 && dx < 900 && p.y - sTg.y > 12) { const a = Math.atan2(sTg.y + (sTg.type ? 3 : 1.5) - p.y, sTg.x - p.x), pt = clamp(dir > 0 ? angd(a, 0) : angd(Math.PI, a), -0.42, 0.15), now = dir > 0 ? angd(p.th, 0) : angd(Math.PI, p.th); u = clamp((pt - now) * 16 - (D.rate || 0) * 1.6, -1, 1); D.strafe = true; } }   // 기총 소사: 기수를 표적에 맞추고 비스듬히 내려가며 쏜다
   if (diveMode && gt && !(ld && ld.dist < 1000)) {   // 급강하 공격: 목표가 앞쪽 비스듬히 아래(약 20~45도)에 오면 내리꽂는다
     const dxT = (gt.x - p.x) * dir, h = p.y - (gt.y + 2);
-    if (!D.atk && p.y >= 290 && dxT > h * 0.9 && dxT < h * 2.6) { D.atk = 'dive'; D.bTgt = null; }
+    if (!D.atk && p.y >= (gunOnly ? 160 : 290) && dxT > h * (gunOnly ? 1.6 : 0.9) && dxT < h * (gunOnly ? 4.2 : 2.6)) { D.atk = 'dive'; D.bTgt = null; }
     if (D.atk === 'dive') { const a = Math.atan2(gt.y + 2 + (bombDive ? 28 : 0) - p.y, gt.x - p.x),   // 폭탄은 떨어지며 아래로 처지므로 목표 조금 위를 겨눈다
       pt = clamp(dir > 0 ? angd(a, 0) : angd(Math.PI, a), -0.75, 0.3), er = pt - levelPitch(); u = clamp(er * 14 - (D.rate || 0) * 1.4, -1, 1); if (dxT < 60) D.atk = 'pull'; }
   }
@@ -4510,6 +4516,7 @@ function demoBot(dt, auto) {
   if (D.atk === 'pull') { u = 1; if (Math.atan2(p.vy, Math.abs(p.vx)) > 0.22 || p.y > 260) D.atk = null; }   // 빠져나오기: 기수를 들어 다시 올라간다
   { const gm = Math.atan2(p.vy, Math.abs(p.vx)), room = clamp((kts() - stallKt() * 1.25) / 90 * 0.6, 0, 0.5); if (u > 0 && gm > room) u = gm > room + 0.12 ? -1 : 0; }   // 에너지 관리: 속도 여유가 적으면 가파르게 오르지 않고 속도를 붙인다 (진짜 비행기처럼)
   if (D.atk === 'dive') { const hh = p.y - ground; if (hh < 50 || hh < 70 + Math.max(0, -p.vy) * 2.2) { D.atk = 'pull'; u = 1; } }   // 급강하 중: 땅까지 남은 높이가 빠져나올 거리보다 작아지면 당긴다
+  else if (D.strafe) { if (p.y - ground < 28 + Math.max(0, -p.vy) * 1.4) u = 1; }   // 기총 소사 중: 땅에 너무 가까워지면 당긴다
   else if (p.y - ground < (torpRun ? 17 : 50) || (p.vy < (torpRun ? -6 : -10) && p.y - ground < (torpRun ? 60 : 140)) || (p.vy < -25 && p.y - ground < 220) || (p.vy < -30 && p.y - ground < 80 - p.vy * 3.2)) u = 1;   // 빨리 내려가고 있으면 회복할 시간(약 3초)만큼 높을 때 미리 올린다
   else if (p.vy < -45) u = Math.max(u, 0);   // 너무 가파르게 내려가지 않는다           // 땅이 가까우면 올라간다
   const aim = (x, y, tol) => Math.abs(angd(Math.atan2(y - p.y, x - p.x), p.th)) < (tol || 0.03);   // 조준이 충분히 맞았을 때만 쏜다
@@ -4517,7 +4524,7 @@ function demoBot(dt, auto) {
   let fire = false;
   if (en && ld && ld.dist < 560 && Math.abs(angd(ld.ang, p.th)) < 0.03) fire = true;   // 기관총은 선두 지점을 겨눴고 사거리 안일 때만
   if (!fire) for (const o of SOLD) if (o.alive && o.st !== 'enter' && (o.x - p.x) * dir > 30 && (o.x - p.x) * dir < 480 && aim(o.x, o.y + 3, 0.05)) { fire = true; break; }
-  if (!fire && tgt && (!diveMode || D.atk === 'dive') && !SHIPS[tgt.type] && p.ammo.rk <= 0 && p.ammo.bm <= 0 && Math.hypot(tgt.x - p.x, tgt.y - p.y) < 800 && aim(tgt.x, tgt.y + 2, 0.04)) fire = true;   // 로켓·폭탄이 없으면 기관총으로 건물을 쏜다
+  if (!fire && tgt && (!diveMode || D.atk === 'dive') && !SHIPS[tgt.type] && p.ammo.rk <= 0 && p.ammo.bm <= 0 && Math.hypot(tgt.x - p.x, tgt.y - p.y) < 700 && aim(tgt.x, tgt.y + 3, 0.035)) fire = true;   // 로켓·폭탄이 없으면 기관총으로 건물을 쏜다
   if (wantTurn && !l && !r && p.turn <= 0) u = kts() > TURN_KT + 15 ? 1 : 0;   // 돌아서려면 높이가 필요하다: 먼저 올라간다
   K(u, l, r, fire);
   if (!fire && tgt) {

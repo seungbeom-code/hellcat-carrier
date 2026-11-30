@@ -146,6 +146,8 @@ Object.assign(KO, {
   'Version': '버전',
   'Convoy raid': '수송대 차단', 'no truck gets through': '트럭을 한 대도 놓치지 않을 것', 'Too many supply trucks got through': '보급 트럭을 너무 많이 놓쳤습니다', 'Supply convoy on the road!': '보급 수송대가 도로에 나타났다!', 'Carrier: enemy supply trucks on the island road. Stop that convoy!': '항모: 섬 도로에 적 보급 트럭이다. 수송대를 막아라!', 'Strafe the trucks in a line with guns; one rocket kills a truck outright': '줄지어 가는 트럭은 기관총으로 훑으세요. 로켓 한 발이면 한 대가 터집니다',
   'Convoy Breaker': '수송대 파괴자', 'Destroy 20 supply trucks': '보급 트럭 20대 파괴', 'Airfield Raider': '비행장 습격자', 'Destroy 15 parked aircraft': '지상 적기 15대 파괴', '18 long-term goals with cash rewards': '상금이 걸린 장기 목표 18개',
+  'OPS': '작전 종류', 'Most ops retake islands. Others: ace duels, airbase strikes, and convoy raids (wreck supply trucks before they reach the depot)': '대부분은 섬 탈환. 그 밖에 에이스 결투, 비행장 공격, 수송대 차단(보급 트럭이 창고에 닿기 전에 부수기)',
+  'Hands off holds your path. Too slow, too steep (over 60°) or too high stalls: dive to recover.': '손을 떼면 진로를 유지합니다. 너무 느리거나 가파르거나(60° 초과) 너무 높으면 실속: 기수를 내려 회복하세요.', 'At 250 km/h+ hold ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll out': '250km/h 이상에서 ▲를 계속 누르면 공중제비. 꼭대기에서 갈 방향 화살표(또는 ▼)를 누르면 바로 섭니다', 'Stop on the elevator and tap the elevator button: refuel, repair, and buy rockets and bombs in the hangar.': '엘리베이터 위에 서서 엘리베이터 버튼을 누르면 급유·수리하고 격납고에서 로켓과 폭탄을 삽니다.', 'Gun button — endless ammo (it overheats): hurts planes, soldiers and most buildings': '기관총 버튼 — 탄은 무한 (과열됨): 적기·병사·대부분의 건물에 피해', 'Rocket / bomb button above the gun. Buy them in the hangar; clearing operations unlocks better ones': '기관총 위의 로켓·폭탄 버튼. 격납고에서 사고, 작전을 깨면 더 좋은 무기가 풀립니다', 'Pause button to pause · tap Ops twice to leave the operation': '일시정지 버튼으로 멈춤 · 작전 버튼을 두 번 누르면 작전에서 나갑니다', 'BUTTONS': '버튼', 'Auto button: the AI flies, fights, lands and rearms for you. Any arrow button takes control back': '자동 버튼: AI가 대신 비행·공격·착함·재무장을 합니다. 방향 버튼을 누르면 다시 직접 조종합니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -4967,8 +4969,8 @@ function sceneTap(m) {
 // 도움말: 조종, 갑판, 무기별 쓰임, 섬 점령 규칙, 작전 끝내는 법
 const HELP = [
   ['FLY', '▲ ▼ nose up / down · the arrow in your flight direction = full power · the opposite arrow = U-turn'],
-  ['', 'Hands off and the plane holds its path. Too slow, too steep (over 60°) or too high and it stalls: let it dive to recover.'],
-  ['LOOP', 'At speed (250 km/h+) keep holding ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll upright and fly the other way'],
+  ['', 'Hands off holds your path. Too slow, too steep (over 60°) or too high stalls: dive to recover.'],
+  ['LOOP', 'At 250 km/h+ hold ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll out'],
   ['DECK', 'Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.'],
   ['', 'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.'],
   ['LAND', 'Come in slow and level and touch down on the yellow zone. Keep the ball beside your plane green (HIGH: push ▼, LOW: pull ▲)'],
@@ -4978,17 +4980,26 @@ const HELP = [
   ['AUTO', 'Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back'],
   ['ISLANDS', 'An island surrenders when every building and soldier is gone.'],
   ['', 'A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.'],
+  ['OPS', 'Most ops retake islands. Others: ace duels, airbase strikes, and convoy raids (wreck supply trucks before they reach the depot)'],
   ['ENEMIES', 'A new enemy joins in almost every operation. Each one is filed with tips in Enemy files (E)'],
   ['MONEY', 'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)'],
   ['FINISH', 'After "Mission complete", land and ride the elevator down. You get 3 aircraft per operation.'],
   ['KEYS', 'P pause · M sound · Esc leave the operation (press twice)']
 ];
+const HELP_TOUCH = {
+  'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.': 'Stop on the elevator and tap the elevator button: refuel, repair, and buy rockets and bombs in the hangar.',
+  'Space — machine gun with endless ammo (it overheats): hurts planes, soldiers and most buildings': 'Gun button — endless ammo (it overheats): hurts planes, soldiers and most buildings',
+  'C — rockets · X — bombs. Buy them with money in the hangar; clearing operations unlocks better ones': 'Rocket / bomb button above the gun. Buy them in the hangar; clearing operations unlocks better ones',
+  'P pause · M sound · Esc leave the operation (press twice)': 'Pause button to pause · tap Ops twice to leave the operation', KEYS: 'BUTTONS',
+  'Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back': 'Auto button: the AI flies, fights, lands and rearms for you. Any arrow button takes control back'
+};
 function drawHelp(c) {
   c.fillStyle = '#0a1524'; c.beginPath(); c.roundRect(36, 24, 888, 492, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 26px system-ui,sans-serif'; c.fillText('How to play', 480, 64);
   c.textAlign = 'left';
   HELP.forEach(([k, t], i) => {
     const y = 100 + i * Math.min(27, 378 / Math.max(1, HELP.length - 1));   // 줄이 많아도 아래 안내 글과 겹치지 않게
+    if (IS_TOUCH) { k = HELP_TOUCH[k] || k; t = HELP_TOUCH[t] || t; }
     if (k) { c.fillStyle = '#ffd23f'; c.font = '800 13px system-ui,sans-serif'; c.fillText(k, 64, y); }
     c.fillStyle = k ? '#fff' : '#cfd9e4'; fitFont(c, t, 14, '600', 720); c.fillText(t, 176, y);
   });

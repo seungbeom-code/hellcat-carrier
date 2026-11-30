@@ -104,6 +104,13 @@ Object.assign(KO, {
   'Camouflaged gun': '위장 포대', 'A quad autocannon hidden under a net and bushes. It shows itself only when you fly close': '그물과 수풀 아래 숨은 4연장 기관포. 가까이 와야 모습을 드러냅니다', 'Fly high over ground you have not checked': '확인하지 않은 땅 위는 높이 지나가세요', 'Not every bush on the island is a bush': '섬의 수풀이 모두 수풀은 아니다', 'A hidden gun throws off its net!': '숨어 있던 포가 그물을 걷어냈습니다!',
   'Tetsujin pair': '테츠진 두 대', 'Two walking war machines guard the final operation': '마지막 작전에는 보행 병기 두 대가 버티고 있습니다', 'Take the elevator often to reload rockets, then come back': '엘리베이터로 자주 내려가 로켓을 채워 다시 오세요', 'This time the ground shakes twice as hard': '이번에는 땅이 두 배로 흔들린다',
   'Enemy files': '적 도감', 'Close (Esc)': '닫기 (Esc)', 'Tap or press any key to go back': '누르면 돌아갑니다', 'ENEMY FILE': '적 도감', 'NOT MET YET': '아직 못 만남', 'NEW': 'NEW',
+  'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.': '엘리베이터 위에 서서 Space(또는 버튼): 급유·수리하고 격납고에서 로켓과 폭탄을 삽니다.',
+  'Space — machine gun with endless ammo (it overheats): hurts planes, soldiers and most buildings': 'Space — 기관총, 탄은 무한 (과열됨): 적기·병사·대부분의 건물에 피해',
+  'C — rockets · X — bombs. Buy them with money in the hangar; clearing operations unlocks better ones': 'C — 로켓 · X — 폭탄. 격납고에서 돈으로 사고, 작전을 깨면 더 좋은 무기가 풀립니다',
+  'Rockets are fast and accurate and the only thing that cracks concrete pillboxes. Bombs wreck groups of buildings': '로켓은 빠르고 정확하며 콘크리트 벙커를 깰 수 있는 유일한 무기. 폭탄은 모여 있는 건물을 한꺼번에 부숩니다',
+  'A new enemy joins in almost every operation. Each one is filed with tips in Enemy files (E)': '거의 모든 작전마다 새로운 적이 합류합니다. 적마다 요령이 적 도감(E)에 기록됩니다',
+  'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)': '현상금·아이템·작전 보수로 정비창(U)에서 무기와 강화를 삽니다',
+  'WEAPONS': '무기', 'ENEMIES': '적', 'MONEY': '돈',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -4616,17 +4623,16 @@ const HELP = [
   ['', 'Hands off and the plane holds its path. Too slow, too steep (over 60°) or too high and it stalls: let it dive to recover.'],
   ['LOOP', 'At speed (250 km/h+) keep holding ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll upright and fly the other way'],
   ['DECK', 'Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.'],
-  ['', 'Stop on the elevator and press Space (or the button): refuel, repair and choose one weapon load.'],
+  ['', 'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.'],
   ['LAND', 'Come in low, slow and level and touch down on the yellow zone. The hook catches a wire.'],
-  ['GUN', 'Space — machine gun: hurts planes, soldiers, buildings, trees and ship AA guns (rockets and bombs hit far harder)'],
-  ['WEAPON', 'C — first weapon (rockets, or bombs if no rockets) · X — second weapon (bombs carried with rockets)'],
+  ['GUN', 'Space — machine gun with endless ammo (it overheats): hurts planes, soldiers and most buildings'],
+  ['WEAPONS', 'C — rockets · X — bombs. Buy them with money in the hangar; clearing operations unlocks better ones'],
+  ['', 'Rockets are fast and accurate and the only thing that cracks concrete pillboxes. Bombs wreck groups of buildings'],
   ['AUTO', 'Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back'],
-  ['ROCKETS', '48 heavy rockets: one direct hit wrecks almost any building, and rockets break concrete bunkers fastest. Range 2,000 m, then the motor cuts out'],
-  ['BOMBS', '90 small 250 kg bombs: direct hits only (a near miss just throws up debris), a few per building, two for a concrete bunker'],
-  ['TORPEDOES', 'The only way to sink a ship. Release fairly level, below 60 m. Range 1,500 m'],
   ['ISLANDS', 'An island surrenders when every building and soldier is gone.'],
   ['', 'A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.'],
-  ['', 'Large islands have an airfield that launches Zeros.'],
+  ['ENEMIES', 'A new enemy joins in almost every operation. Each one is filed with tips in Enemy files (E)'],
+  ['MONEY', 'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)'],
   ['FINISH', 'After "Mission complete", land and ride the elevator down. You get 3 aircraft per operation.'],
   ['KEYS', 'P pause · M sound · Esc leave the operation (press twice)']
 ];
@@ -4635,7 +4641,7 @@ function drawHelp(c) {
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 26px system-ui,sans-serif'; c.fillText('How to play', 480, 64);
   c.textAlign = 'left';
   HELP.forEach(([k, t], i) => {
-    const y = 102 + i * 27;
+    const y = 100 + i * Math.min(27, 378 / Math.max(1, HELP.length - 1));   // 줄이 많아도 아래 안내 글과 겹치지 않게
     if (k) { c.fillStyle = '#ffd23f'; c.font = '800 13px system-ui,sans-serif'; c.fillText(k, 64, y); }
     c.fillStyle = k ? '#fff' : '#cfd9e4'; fitFont(c, t, 14, '600', 720); c.fillText(t, 176, y);
   });

@@ -1284,7 +1284,7 @@ function bossIsle() { const cx = ship.x + DECK_L / 2; let best = null, bd = -1; 
 const bossNm = B => { const o = G.cur && G.cur.gen && !G.cur.skirmish && BOSS_OP[G.cur.lvl]; return o ? (LANG === 'ko' ? o.k : o.n) : B ? (LANG === 'ko' ? B.k : B.n) : ''; };
 const BOSS_WHY = { strider: 'Shot down by the Iron Strider.' };
 function spawnBoss(kind, x, quiet) {
-  const B = BOSSES[kind], type = 'B_' + kind, L = (G.cur && G.cur.lvl) || 1, hp = Math.round(B.hp * (0.8 + 0.03 * opL(L)));
+  const B = BOSSES[kind], type = 'B_' + kind, L = (G.cur && G.cur.lvl) || 1, hp = Math.round(B.hp * (0.8 + 0.03 * opL(L)) * DF().hp);
   BOX[type] = { w: B.w, h: B.h }; HP[type] = hp; DMG.gun[type] = 0.3; DMG.rocket[type] = 4; DMG.bomb[type] = 10; HARD[type] = 1; DROP[type] = [1, [0, 0, 45, 38, 17], B.bounty, 3];
   const isl = B.fly ? -1 : ISLANDS.findIndex(q => x > q.a && x < q.b);
   const t = { type, bk: kind, boss: true, x, y: B.fly ? B.alt : gh(x), hp, hp0: hp, alive: true, burn: 0, fire: 0, deadT: 0, isl, dir: p.x >= x ? 1 : -1, an: 0, cd: [2.5, 6, 9], fx: 0, aim: 0, vx: 0, vy: 0 };
@@ -3401,7 +3401,7 @@ function tailGunStep(dt) {   // 겟코의 뒷자리 기관총: 꼬리 뒤에 붙
 const BIGS = [], BIG_K = 1.6;   // 비행정 그림·몸집 배율
 function bigSpawn() {
   const mid = (G.map.a + G.map.b) / 2, dir = p.x < mid ? -1 : 1, x = dir < 0 ? G.map.b + 200 : G.map.a - 200;
-  BIGS.push({ x, y: 330, dir, v: 70, hp: 60, hp0: 60, alive: true, t: 0, hitT: -9, fall: null, tur: [{ lx: 14.2, ly: 2.4, k: 'nose' }, { lx: 1, ly: 4.8, k: 'top' }, { lx: -15.4, ly: 4.6, k: 'tail' }].map(q => ({ ...q, cd: 1 + Math.random() * 2, n: 0, tt: 0 })) });
+  BIGS.push({ x, y: 330, dir, v: 70, hp: Math.round(60 * DF().hp), hp0: Math.round(60 * DF().hp), alive: true, t: 0, hitT: -9, fall: null, tur: [{ lx: 14.2, ly: 2.4, k: 'nose' }, { lx: 1, ly: 4.8, k: 'top' }, { lx: -15.4, ly: 4.6, k: 'tail' }].map(q => ({ ...q, cd: 1 + Math.random() * 2, n: 0, tt: 0 })) });
   G.toast = { text: bossNm(null) ? '⚠ ' + bossNm(null) + (LANG === 'ko' ? ' 출현!' : ' incoming!') : 'An enemy flying boat is coming! Huge bounty', grade: 'yellow', until: G.t + 4 }; sfx('siren');
 }
 function bigKill(b) {

@@ -133,7 +133,7 @@ Object.assign(KO, {
   'Veteran mode unlocked — turn it on in the campaign menu': '베테랑 모드 해금 — 캠페인 메뉴에서 켤 수 있습니다',
   'Rain': '비',
   'HOLD': '꾹 누르기', 'FIRE': '발사',
-  'New enemy every operation': '작전마다 새로운 적', '20 enemy types, each with a card the first time you meet it': '20종의 적, 처음 만날 때마다 소개 카드', 'Collect every enemy you meet, with tips and kill counts': '만난 적을 모으고 요령과 격파 수를 봅니다', 'First clear of each op unlocks a new weapon': '작전을 처음 깨면 새 무기가 풀립니다', 'Combos and island bonus': '콤보와 섬 탈환 보너스', 'Wreck things back to back; retaking an island pays out': '잇달아 부수면 콤보, 섬을 되찾으면 보너스', 'Airbase strikes, gold trucks': '비행장 공격, 황금 트럭', 'New mission type, and a fleeing truck full of gold': '새 작전 종류와 금을 싣고 달아나는 트럭', 'Landing guide': '착함 유도등', 'A glide-slope ball beside your plane on approach': '항모로 다가가면 비행기 옆에 진입선 공이 뜹니다', 'Veteran mode': '베테랑 모드', 'Clear Op 20 to unlock tougher ops with bigger pay': '작전 20을 깨면 더 어렵고 보상이 큰 모드가 열립니다', 'Sharper full screen, rain': '선명한 전체 화면, 비', 'Full phone resolution and stormy weather': '휴대폰 원래 해상도와 폭풍우 날씨', 'Vibration, view size, bigger text': '진동, 화면 크기, 큰 글씨', 'Turn vibration on or off and set the view size on the pause screen': '일시정지 화면에서 진동을 켜고 끄고 화면 크기를 정합니다',
+  'New enemy every operation': '작전마다 새로운 적', '20 enemy types, each with a card the first time you meet it': '20종의 적, 처음 만날 때마다 소개 카드', 'Collect every enemy you meet, with tips and kill counts': '만난 적을 모으고 요령과 격파 수를 봅니다', 'First clear of each op unlocks a new weapon': '작전을 처음 깨면 새 무기가 풀립니다', 'Combos and island bonus': '콤보와 섬 탈환 보너스', 'Wreck things back to back; retaking an island pays out': '잇달아 부수면 콤보, 섬을 되찾으면 보너스', 'Airbase strikes, convoy raids': '비행장 공격, 수송대 차단', 'New op types (Ops 9, 11, 16, 17) and a fleeing gold truck': '새 작전 종류(작전 9·11·16·17)와 금을 싣고 달아나는 트럭', 'Landing guide': '착함 유도등', 'A glide-slope ball beside your plane on approach': '항모로 다가가면 비행기 옆에 진입선 공이 뜹니다', 'Veteran mode': '베테랑 모드', 'Clear Op 20 to unlock tougher ops with bigger pay': '작전 20을 깨면 더 어렵고 보상이 큰 모드가 열립니다', 'Sharper full screen, rain': '선명한 전체 화면, 비', 'Full phone resolution and stormy weather': '휴대폰 원래 해상도와 폭풍우 날씨', 'Vibration, view size, bigger text': '진동, 화면 크기, 큰 글씨', 'Turn vibration on or off and set the view size on the pause screen': '일시정지 화면에서 진동을 켜고 끄고 화면 크기를 정합니다',
   'Come in slow and level and touch down on the yellow zone. Keep the ball beside your plane green (HIGH: push ▼, LOW: pull ▲)': '느리고 수평으로 들어와 노란 구역에 닿으세요. 비행기 옆의 공을 초록으로 유지 (높음: ▼, 낮음: ▲)',
   'Carrier: bandits inbound, Blue Leader!': '항모: 적기 접근 중이다, 블루 리더!', 'Carrier: enemy fighters on radar, heads up!': '항모: 레이더에 적 전투기, 조심하라!', 'Carrier: more Zeros coming your way!': '항모: 제로센이 더 온다!',
   'Marines: the island is ours, nice flying!': '해병대: 섬을 되찾았다, 멋진 비행이었다!', 'Carrier: white flag spotted, island secured!': '항모: 백기 확인, 섬 확보!',
@@ -144,9 +144,10 @@ Object.assign(KO, {
   'Tap or press any key to go back': '누르면 돌아갑니다',
   'Badly damaged — land and take the elevator down to repair': '기체 손상 심각 — 착함해서 엘리베이터로 내려가 수리하세요', 'Carrier: you are trailing smoke, Blue Leader. Bring her home!': '항모: 블루 리더, 연기가 난다. 귀환하라!',
   'Version': '버전',
+  'Convoy raid': '수송대 차단', 'no truck gets through': '트럭을 한 대도 놓치지 않을 것', 'Too many supply trucks got through': '보급 트럭을 너무 많이 놓쳤습니다', 'Supply convoy on the road!': '보급 수송대가 도로에 나타났다!', 'Carrier: enemy supply trucks on the island road. Stop that convoy!': '항모: 섬 도로에 적 보급 트럭이다. 수송대를 막아라!', 'Strafe the trucks in a line with guns; one rocket kills a truck outright': '줄지어 가는 트럭은 기관총으로 훑으세요. 로켓 한 발이면 한 대가 터집니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
-const KO_INTEL_RULES = [[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
+const KO_INTEL_RULES = [[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
 KO_RULES.push(...KO_INTEL_RULES);
 if (LANG === 'ko') {
   try { document.documentElement.lang = 'ko'; document.title = tr(document.title); } catch (e) {}
@@ -1438,7 +1439,7 @@ const DROP = {
   soldier: [0.04, [85, 13, 2, 0, 0], 15, 1], tower: [0.1, [70, 24, 5, 1, 0], 90, 1], bunker: [0.13, [58, 30, 10, 2, 0], 120, 1], barracks: [0.13, [58, 30, 10, 2, 0], 100, 1],   // 떨어질 확률은 예전의 약 1/3
   fuel: [0.13, [55, 30, 12, 3, 0], 90, 1], pill: [0.25, [38, 36, 19, 6, 1], 220, 1], parked: [0.12, [55, 32, 11, 2, 0], 150, 1],
   light: [0.12, [62, 28, 8, 2, 0], 120, 1], rkt: [0.18, [45, 35, 15, 4, 1], 200, 1], how: [0.18, [45, 35, 15, 4, 1], 200, 1],
-  camo: [0.2, [45, 35, 15, 4, 1], 220, 1], gold: [1, [0, 10, 40, 35, 15], 1500, 4], flyboat: [1, [0, 15, 45, 30, 10], 2500, 3],
+  camo: [0.2, [45, 35, 15, 4, 1], 220, 1], truck: [0.15, [55, 32, 11, 2, 0], 110, 1], gold: [1, [0, 10, 40, 35, 15], 1500, 4], flyboat: [1, [0, 15, 45, 30, 10], 2500, 3],
   balloon: [0.2, [50, 33, 13, 3, 1], 160, 1],
   zero1: [0.12, [55, 32, 11, 2, 0], 120, 1], zero2: [0.18, [38, 36, 19, 6, 1], 180, 1], ace: [0.5, [12, 33, 33, 18, 4], 600, 1], boss: [1, [0, 0, 25, 45, 30], 3000, 2],
   mech: [1, [0, 0, 40, 40, 20], 3000, 3]   // 보스 로봇: 희귀 이상만 3개
@@ -1491,13 +1492,13 @@ function drawMedalPop(c) {   // 훈장을 따면 위쪽에 금빛 띠가 3초 �
   c.fillStyle = '#fff'; fitFont(c, it.md.n, 17, '900', 210); c.fillText(it.md.n, 354, y + 40);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '800 15px system-ui,sans-serif'; c.fillText('+' + fmt$(it.md.rw), 648, y + 33); c.restore(); c.textAlign = 'left';
 }
-const NEWS_VER = '2026-11-30', NEWS = [
+const NEWS_VER = '2026-12-01', NEWS = [
   ['New enemy every operation', '20 enemy types, each with a card the first time you meet it'],
   ['Enemy files (E)', 'Collect every enemy you meet, with tips and kill counts'],
   ['Clear rewards', 'First clear of each op unlocks a new weapon'],
   ['Medals (Q)', '16 long-term goals with cash rewards'],
   ['Combos and island bonus', 'Wreck things back to back; retaking an island pays out'],
-  ['Airbase strikes, gold trucks', 'New mission type, and a fleeing truck full of gold'],
+  ['Airbase strikes, convoy raids', 'New op types (Ops 9, 11, 16, 17) and a fleeing gold truck'],
   ['Landing guide', 'A glide-slope ball beside your plane on approach'],
   ['Veteran mode', 'Clear Op 20 to unlock tougher ops with bigger pay'],
   ['Sharper full screen, rain', 'Full phone resolution and stormy weather'],
@@ -1533,6 +1534,7 @@ function drawMedals(c) {   // 훈장 화면: 16개, 딴 것은 금색, 못 딴 �
 const CRASH_TIP = [[/guard-tower/, 'tower'], [/bunker cannon/, 'bunker'], [/infantry/, 'barracks'], [/rocket battery/, 'rkt'], [/howitzer/, 'how'], [/balloon/, 'balloon'], [/flying boat/, 'flyboat'], [/Gekko/, 'j1n'], [/Iron Strider/, 'strider'], [/enemy fighters/, 'zero']];
 function crashTip(why) {   // 무엇에 당했는지 보고, 그 적을 이기는 요령을 알려 준다
   if (!why) return null; for (const [re, k] of CRASH_TIP) if (re.test(why)) { const it = INTEL.find(q => q.k === k); return it ? it.tip : null; }
+  if (why === 'convoy') return 'Strafe the trucks in a line with guns; one rocket kills a truck outright';
   if (/tree|hills|too low|Hit the hull/i.test(why)) return 'Keep more height over the islands; pull up early';
   return null;
 }
@@ -1600,9 +1602,10 @@ function drawCombo(c) {
 function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
   if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
   if (src !== 'soldier') comboStep(x, y);
+  if (src === 'truck' && G.m.cv) G.m.cv.kill++;
   { const kk = src === 'parked' ? 'runway' : src.startsWith('B_') ? 'strider' : src === 'soldier' ? 'soldier' : INTEL.some(it => it.k === src) && !ES[src] ? src : null; if (kk) statAdd('k_' + kk); }
   if (src === 'zero1' || src === 'zero2' || src === 'ace' || src === 'boss' || src === 'flyboat') statAdd('planes');
-  if (src === 'flyboat') statAdd('flyboats'); else if (src === 'balloon') statAdd('balloons'); else if (src === 'boss') statAdd('aces'); else if (src.startsWith('B_')) statAdd('giants'); else if (src !== 'soldier' && src !== 'parked' && !src.startsWith('zero') && src !== 'ace') statAdd('bld');   // 병사는 콤보에 넣지 않는다 (너무 쉽게 쌓인다)
+  if (src === 'flyboat') statAdd('flyboats'); else if (src === 'balloon') statAdd('balloons'); else if (src === 'boss') statAdd('aces'); else if (src.startsWith('B_')) statAdd('giants'); else if (src !== 'soldier' && src !== 'truck' && src !== 'parked' && !src.startsWith('zero') && src !== 'ace') statAdd('bld');   // 병사는 콤보에 넣지 않는다 (너무 쉽게 쌓인다)
   if (src === 'boss' || src.startsWith('B_') || src === 'flyboat') buzz([40, 50, 40, 50, 120], 0); else if (src === 'ace') buzz([30, 40, 30], 0);
   addMoney(Math.round(D[2] * magK()), x, y); dropItems(src, x, y);
 }
@@ -1863,8 +1866,8 @@ function gh(x) {
   }
   return 0;
 }
-const HP = { gold: 4, camo: 6, light: 4, rkt: 6, how: 7, aa: 4, bunker: 10, fuel: 3, radar: 4, boat: 8, runway: 14, tank: 6, cave: 14, dd: 16, tr: 10, bm: 20, bb: 44, cv: 55 };   // 소형 전함은 어뢰 1발(22), 대형 전함은 2발, 항모는 3발에 가라앉는다
-const BOX = { gold: { w: 10, h: 5 }, camo: { w: 9, h: 5 }, light: { w: 6, h: 6 }, rkt: { w: 15, h: 5 }, how: { w: 11, h: 5 }, aa: { w: 6, h: 5 }, bunker: { w: 20, h: 9 }, fuel: { w: 30, h: 10 }, radar: { w: 12, h: 20 }, boat: { w: 26, h: 7 }, runway: { w: 60, h: 3 }, tank: { w: 22.5, h: 10 }, cave: { w: 8, h: 7 }, dd: { w: 44, h: 14 }, tr: { w: 36, h: 10 }, bb: { w: 84, h: 20 }, cv: { w: 96, h: 14 } };
+const HP = { truck: 3, gold: 4, camo: 6, light: 4, rkt: 6, how: 7, aa: 4, bunker: 10, fuel: 3, radar: 4, boat: 8, runway: 14, tank: 6, cave: 14, dd: 16, tr: 10, bm: 20, bb: 44, cv: 55 };   // 소형 전함은 어뢰 1발(22), 대형 전함은 2발, 항모는 3발에 가라앉는다
+const BOX = { truck: { w: 12, h: 6 }, gold: { w: 10, h: 5 }, camo: { w: 9, h: 5 }, light: { w: 6, h: 6 }, rkt: { w: 15, h: 5 }, how: { w: 11, h: 5 }, aa: { w: 6, h: 5 }, bunker: { w: 20, h: 9 }, fuel: { w: 30, h: 10 }, radar: { w: 12, h: 20 }, boat: { w: 26, h: 7 }, runway: { w: 60, h: 3 }, tank: { w: 22.5, h: 10 }, cave: { w: 8, h: 7 }, dd: { w: 44, h: 14 }, tr: { w: 36, h: 10 }, bb: { w: 84, h: 20 }, cv: { w: 96, h: 14 } };
 const SK = { boat: 1.5, dd: 2.6, tr: 3.2, bm: 2.6, bb: 2.6, cv: 2.4 }, SP = { boat: 5, dd: 9, tr: 4, bm: 6, bb: 5, cv: 7 };   // 배의 크기 배율, 순항 속도(m/s)
 Object.assign(BOX, { runway: { w: RUNWAY_L, h: 6 }, boat: { w: 40, h: 11 }, dd: { w: 115, h: 36 }, tr: { w: 115, h: 32 }, bm: { w: 260, h: 52 }, bb: { w: 390, h: 52 }, cv: { w: 230, h: 34 } });   // 전함 길이: 우리 항모(520m)의 1/2과 3/4
 const DMG = {
@@ -1874,7 +1877,7 @@ const DMG = {
 };
 Object.assign(HP, { barracks: 12, pill: 14, tower: 8 }); BOX.tower = { w: 8, h: 25 }; DMG.gun.tower = 0; DMG.rocket.tower = 12; DMG.bomb.tower = 8; BOX.pill = { w: 21, h: 7.4 }; DMG.gun.pill = 0.05; DMG.rocket.pill = 4; DMG.bomb.pill = 7;   /* 콘크리트 벙커도 폭탄 직격 2발이면 부서진다 */ DMG.gun.bunker = 0.12;   // 콘크리트 벙커: 체력 14, 로켓 한 발에 4 → 4발을 맞아야 부서진다
 Object.assign(HP, { barracks: 12 }); Object.assign(BOX, { barracks: { w: 40, h: 7 }, aa: { w: 11, h: 9 } }); DMG.gun.barracks = 0.15; DMG.rocket.barracks = 14; DMG.bomb.barracks = 10;
-Object.assign(DMG.gun, { gold: 0.5, light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { gold: 10, light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { gold: 10, light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
+Object.assign(DMG.gun, { truck: 0.5, gold: 0.5, light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { truck: 10, gold: 10, light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { truck: 10, gold: 10, light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
 Object.assign(DMG.gun, { bunker: 0.4, barracks: 0.45, tower: 0.35, radar: 0.5, fuel: 0.6, pill: 0.2 });   // 기관총으로도 지상 건물을 부술 수 있다: 일반 벙커·병영·타워는 약 2초, 콘크리트 벙커는 약 4~5초 동안 맞히면 부서진다 (로켓 한 발이 여전히 가장 빠르다)
 const JP = { pill: 1, aa: 1, bunker: 1, cave: 1, radar: 1, barracks: 1, tank: 1 };   // 일본군이 있는 시설
 const SHIPS = { boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 }, DEF_W = { pill: 2, aa: 1, bunker: 1.5, cave: 2, radar: 1 }, AA_N = { pill: 1, aa: 1, dd: 2, bm: 3, bb: 5, cv: 3, tr: 1, cave: 1 }, AA_R = { pill: 500, aa: 500, cave: 500, dd: 500, bm: 500, bb: 500, cv: 500, tr: 500 };
@@ -2154,14 +2157,14 @@ const LEVEL_PLAN = [null,
   { isl: ['s', 'b'], ships: [], goal: 'capture', waves: 2 },                         // 6: 첫 적 비행장 (큰 섬)
   { isl: [], ships: [], goal: 'duel', waves: 0 },                                    // 7: 함대 방어
   { isl: ['s', 'b', 'b'], ships: ['bm'], goal: 'capture', waves: 3 },                // 8
-  { isl: ['b', 'b'], ships: ['bb'], goal: 'capture', waves: 3 },                     // 9: 첫 대형 전함
+  { isl: ['s', 'b'], ships: [], goal: 'convoy', waves: 2 },                          // 9: 수송대 차단 (첫 수송대 작전)
   { isl: ['s', 's', 'b'], ships: ['bm', 'dd'], goal: 'capture', waves: 4 },          // 10
   { isl: ['s', 'b', 'b'], ships: [], goal: 'air', waves: 4 },                         // 11: 비행장 공격 (시덴 첫 등장)
   { isl: ['b', 'b', 'b'], ships: ['bm', 'bb'], goal: 'capture', waves: 4 },          // 12
   { isl: ['s', 's', 'b', 'b'], ships: ['bb'], goal: 'capture', waves: 5 },           // 13
   { isl: [], ships: [], goal: 'duel', waves: 0 },                                  // 14: 함대 공격
   { isl: ['s', 'b', 'b', 'b'], ships: ['bb', 'dd'], goal: 'capture', waves: 5 },     // 15
-  { isl: ['b', 'b', 'b'], ships: ['bm', 'bb', 'dd'], goal: 'capture', waves: 5 },    // 16
+  { isl: ['b', 'b'], ships: [], goal: 'convoy', waves: 4 },                          // 16: 수송대 차단
   { isl: ['b', 'b', 'b'], ships: [], goal: 'air', waves: 6 },                         // 17: 비행장 공격 (거대 비행정 첫 등장)
   { isl: [], ships: ['bb', 'bm', 'cv', 'dd'], goal: 'fleet', waves: 6 },             // 18
   { isl: ['s', 'b', 'b', 'b'], ships: ['bb', 'bm', 'dd'], goal: 'capture', waves: 6 }, // 19
@@ -2177,6 +2180,7 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
     if (L >= 5 && r > 0.88) spec = { isl: [], ships: [], goal: 'duel', waves: 0 };   // 에이스 결투
     else if (r < 0.1) spec = { isl: [], ships: [], goal: 'defend', waves: Math.min(6, 2 + Math.floor(L / 4)) };
     else if (r < 0.2 && L >= 6) spec = { isl: ['b', 's', 'b'].slice(0, Math.max(2, nI)), ships: [], goal: 'air', waves: Math.min(6, Math.floor(L / 2)) };
+    else if (r < 0.27 && L >= 6) spec = { isl: ['s', 'b', 'b'].slice(0, Math.max(2, Math.min(3, nI))), ships: [], goal: 'convoy', waves: Math.min(5, Math.floor(L / 3)) };
     else if (r < 0.32) spec = { isl: [], ships: ships.length ? ships.concat(['dd']) : ['cv', 'dd', 'bb'], goal: 'fleet', waves: Math.min(6, Math.floor(L / 2)) };
     else spec = { isl, ships, goal: 'capture', waves: Math.min(6, Math.floor(L / 2)) };
   }
@@ -2224,6 +2228,10 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
     M.fleet = fleetT.filter(t => CLS(t) !== 'dd').length ? fleetT.filter(t => CLS(t) !== 'dd') : fleetT; M.landAfter = true;
     M.kind = 'Fleet strike'; M.brief = 'Sink ' + shipTxt + ' with torpedoes';
     M.bonus = () => p.fuel >= 10; M.bonusTxt = 'return with over 10% fuel';
+  } else if (goal === 'convoy') {   // 수송대 차단: 섬 도로를 달리는 보급 트럭을 정해진 수만큼 부순다
+    const hard = L >= 12; M.kind = 'Convoy raid'; M.cvN = hard ? 12 : 8; M.cvMax = hard ? 4 : 5; M.cvSize = hard ? 3 : 2; M.cvGap = hard ? 22 : 26; M.cvV = 10;
+    M.brief = 'Destroy ' + M.cvN + ' supply trucks before ' + M.cvMax + ' get through';
+    M.bonus = m => !!m.cv && m.cv.esc === 0; M.bonusTxt = 'no truck gets through';
   } else if (goal === 'duel') {   // 이름 붙은 적 에이스와 1대1 공중전
     M.aceName = ACE_NAMES[Math.floor(R() * ACE_NAMES.length)]; M.aceType = L >= 12 ? 'n1k' : 'ace'; M.kind = 'Ace duel'; M.isl = 'Open sea · 1 enemy ace';
     M.brief = 'Shoot down the enemy ace "' + M.aceName + '" in a one-on-one dogfight'; M.bonus = () => p.hp >= 50;
@@ -2291,6 +2299,7 @@ const GOALS = {
   duel: m => !!m.bossDown,
   capture: (m, M) => ISLANDS.length > 0 && ISLANDS.every(s => s.cleared) && !(M.fleet && TARGETS.some(t => M.fleet.includes(t.type) && t.alive)) && G.t - Math.max(...ISLANDS.map(s => s.clearT)) > 3 && !(G.tick && G.tick.length),   // 속보가 다 지나간 뒤 끝낸다
   air: (m, M) => m.zeros >= (M.zeroN || 12) && parkedLeft() === 0,
+  convoy: (m, M) => !!m.cv && m.cv.kill >= M.cvN,
   defend: (m, M) => m.wave >= M.waves.length && !(m.queue && m.queue.length) && !ENE.some(e => !e.dead && (e.type === 'd4y' || e.type === 'b6n')),
   fleet: (m, M) => !TARGETS.some(t => M.fleet.includes(t.type) && t.alive)
 };
@@ -2563,7 +2572,8 @@ const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (
   fuel: ['Carrier: Blue Leader, you are low on fuel. Come home.'],
   dmg: ['Carrier: you are trailing smoke, Blue Leader. Bring her home!'],
   land: ['Deck: welcome back, Blue Leader!', 'Deck: good trap, wire caught!'],
-  boss: ['Carrier: something huge is walking on the island!']
+  boss: ['Carrier: something huge is walking on the island!'],
+  convoy: ['Carrier: enemy supply trucks on the island road. Stop that convoy!']
 };
 function radio(k) {
   if (!G.m || G.scene !== 'play' || G.auto) return; const L = RADIO[k]; if (!L) return;
@@ -2611,6 +2621,41 @@ function goldStep(dt) {   // 황금 보급 트럭: 가끔 섬에 나타나 반�
     if (!q || (t.dir > 0 ? t.x > q.b - 40 : t.x < q.a + 40)) { TARGETS.splice(i, 1); G.toast = { text: 'The gold truck got away…', grade: 'brown', until: G.t + 2.5 }; }
   }
 }
+const CV_RUN = 1500;   // 수송대가 달리는 거리 (m): 섬이 길어도 이만큼 달려서 보급 창고에 닿는다
+const cvDepots = () => ISLANDS.flatMap((q, k) => q.b - q.a > CV_RUN * 0.4 ? [{ x: q.a + 150, k, dir: -1 }, { x: q.b - 150, k, dir: 1 }] : []);   // 섬 양 끝의 보급 창고
+function convoyStep(dt) {   // 수송대 차단 작전: 내 근처 섬 도로에 보급 트럭 행렬이 나타나 섬 끝의 보급 창고로 달린다
+  const m = G.m, M = G.cur; if (!m || !M || M.goal !== 'convoy' || G.scene !== 'play' || m.done) return;
+  const cv = m.cv || (m.cv = { kill: 0, esc: 0, nt: 15, n: 0 }), live = TARGETS.filter(t => t.type === 'truck' && t.alive).length;
+  if (!m.obj && p.mode === 'air' && m.t >= cv.nt && live + M.cvSize <= 6) {
+    const opts = cvDepots().map(d => { const q = ISLANDS[d.k], x0 = clamp(d.x - d.dir * CV_RUN, q.a + 60, q.b - 60); return { ...d, x0, far: Math.abs((x0 + d.x) / 2 - p.x) }; }).filter(o => Math.abs(o.x - o.x0) > 400 && o.far < 3000);
+    if (opts.length) {
+      const o = opts[Math.floor(Math.random() * opts.length)];
+      for (let j = 0; j < M.cvSize; j++) { const x = o.x0 - o.dir * j * 24; TARGETS.push({ type: 'truck', x, y: gh(x), hp: HP.truck, hp0: HP.truck, alive: true, burn: 0, fire: 0, deadT: 0, isl: -1, gIsl: o.k, dir: o.dir, dest: o.x, x0: x, bv: 0 }); }
+      cv.n++; cv.nt = m.t + M.cvGap * (0.85 + Math.random() * 0.3);
+      if (cv.n === 1) radio('convoy'); else G.toast = { text: 'Supply convoy on the road!', grade: 'yellow', until: G.t + 3 };
+    } else cv.nt = m.t + 2;
+  }
+  for (let i = TARGETS.length - 1; i >= 0; i--) { const t = TARGETS[i]; if (t.type !== 'truck' || !t.alive) continue;
+    t.x += t.dir * M.cvV * dt; t.y = gh(t.x); t.wh = (t.wh || 0) + dt * M.cvV;
+    if (Math.random() < dt * 3 && Math.abs(t.x - cam.x) < VW / cam.z) FX.push({ k: 'smoke', x: t.x - t.dir * 6, y: t.y + 0.8, vx: -t.dir * 2, vy: 1.5, life: 0.9, t: 0, s: 1.2 });
+    if (t.dir > 0 ? t.x >= t.dest : t.x <= t.dest) {
+      TARGETS.splice(i, 1); if (m.obj) continue; cv.esc++;
+      if (cv.esc >= M.cvMax) { G.lastWhy = 'convoy'; endMission(false, 'Too many supply trucks got through'); return; }
+      G.toast = { text: 'A supply truck got through! (' + cv.esc + '/' + M.cvMax + ')', grade: 'brown', until: G.t + 3 };
+    }
+  }
+}
+function drawDepots(c) {   // 보급 창고: 위장망을 씌운 나무 창고와 상자 더미 (수송대 작전에서만)
+  const M = G.cur; if (!M || M.goal !== 'convoy' || !ISLANDS.length) return; const span = VW / cam.z;
+  const rect = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+  for (const d of cvDepots()) { if (Math.abs(d.x - cam.x) > span / 2 + 30) continue;
+    world(d.x, gh(d.x), () => { c.scale(d.dir, 1);
+      rect(1, 0, 14, 6.5, '#6b5434'); rect(1, 6.5, 14, 0.8, '#4e3d26'); rect(-0.5, 7.3, 17, 1.4, '#556b3a'); rect(1.5, 8.7, 13, 0.9, '#4a5f33');
+      rect(2.5, 0, 4.5, 5, '#2a2016'); for (let k = 0; k < 4; k++) rect(8 + k * 1.6, 0.6, 0.25, 5.4, '#5a462b');
+      [[-4, 0], [-2.2, 0], [-3.1, 1.6]].forEach(([x, y]) => { rect(x, y, 1.7, 1.6, '#8a6b3c'); rect(x, y + 0.7, 1.7, 0.2, '#5e4626'); });
+      rect(16, 0, 0.3, 9, '#3b3b3b'); c.fillStyle = '#f4f4f4'; c.fillRect(16.3, 6.4, 3.4, 2.3); c.fillStyle = '#c8102e'; c.beginPath(); c.arc(18, 7.55, 0.7, 0, 7); c.fill();
+    }); }
+}
 function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고치면 일반 벙커가 다시 싸운다
   for (const t of TARGETS) if (t.type === 'bunker' && !t.alive && t.inside > 0) {
     t.repT -= dt; if (t.repT > 0) continue;
@@ -2619,7 +2664,7 @@ function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고�
   }
 }
 function soldierStep(dt) {
-  goldStep(dt);
+  goldStep(dt); convoyStep(dt);
   bunkerRepair(dt);   // 일본군: 섬 끝에서 끝까지 왔다 갔다, 부서진 대공포를 만나면 들어가서 살린다
   for (let i = SOLD.length - 1; i >= 0; i--) {
     const o = SOLD[i], s = ISLANDS[o.isl];
@@ -3602,8 +3647,9 @@ function focusX() {   // 임무에 필요한 가장 가까운 표적의 위치 (
   let b = null; const near = o => { if (!b || Math.abs(o.x - p.x) < Math.abs(b.x - p.x)) b = o; };
   for (const t of TARGETS) { if (!t.alive) continue;
     if (SHIPS[t.type]) { if (M.fleet && M.fleet.includes(t.type)) near(t); }
-    else if (M.goal === 'air' ? t.type === 'runway' : M.goal !== 'fleet' && t.isl >= 0 && ISLANDS[t.isl] && !ISLANDS[t.isl].cleared) near(t); }
+    else if (M.goal === 'convoy' ? t.type === 'truck' : M.goal === 'air' ? t.type === 'runway' : M.goal !== 'fleet' && t.isl >= 0 && ISLANDS[t.isl] && !ISLANDS[t.isl].cleared) near(t); }
   if (!b && M.goal === 'capture') for (const o of SOLD) if (o.alive) near(o);
+  if (!b && M.goal === 'convoy') for (const q of ISLANDS) near({ x: (q.a + q.b) / 2 });
   if (!b) for (const e of ENE) if (!e.dead) near(e);
   return b ? b.x : null;
 }
@@ -3612,6 +3658,7 @@ function missionLines() {
   if (M.goal === 'train') out.push('Landings ' + Math.min(1, m.landings) + '/1 · Targets ' + Math.min(3, m.kills) + '/3');
   else if (M.goal === 'capture') { if (M.fleet) { const fl = TARGETS.filter(t => M.fleet.includes(t.type)); out.push('Ships sunk ' + fl.filter(t => !t.alive).length + '/' + fl.length); } out.push('Retaken ' + ISLANDS.filter(q => q.cleared).length + '/' + ISLANDS.length + ' islands · Troops ' + SOLD.filter(o => o.alive).length + ' · Buildings ' + TARGETS.filter(t => t.alive && t.isl >= 0 && !SHIPS[t.type] && t.type !== 'runway').length + ''); }
   else if (M.goal === 'air') out.push('Kills ' + m.zeros + '/' + (M.zeroN || 12) + ' · Parked aircraft left ' + parkedLeft());
+  else if (M.goal === 'convoy') { const cv = m.cv || { kill: 0, esc: 0 }; out.push('Trucks destroyed ' + Math.min(cv.kill, M.cvN) + '/' + M.cvN + ' · Got through ' + cv.esc + '/' + M.cvMax); }
   else if (M.goal === 'defend') out.push('Air raids ' + Math.min(m.wave, M.waves.length) + '/' + M.waves.length + ' · Carrier ' + Math.round(G.carrierHp) + '%');
   else { const fl = TARGETS.filter(t => M.fleet.includes(t.type)); out.push('Capital ships ' + fl.filter(t => !t.alive).length + '/' + fl.length); }
   if (m.obj) out.push('Mission complete — return to the carrier and take the elevator down');
@@ -4198,6 +4245,15 @@ function drawTarget(c, t, dead) {
   const bdm = t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.45, bside = t.hitSide || 1;   // 체력이 반 아래면 맞은 쪽 절반이 무너진다
   if (bdm) { c.save(); c.beginPath(); if (bside > 0) c.rect(-60, -10, 60, 80); else c.rect(0, -10, 60, 80); c.clip(); }
   switch (t.type) {
+    case 'truck': {   // 보급 트럭: 국방색 운전석, 천막 덮인 짐칸, 밤에는 전조등
+      c.save(); if (t.dir < 0) c.scale(-1, 1);
+      if (t.alive && G.cur && G.cur.tint === 'night') { c.fillStyle = 'rgba(255,236,160,0.22)'; c.beginPath(); c.moveTo(5.8, 2.2); c.lineTo(18, 0.4); c.lineTo(18, 4); c.closePath(); c.fill(); }
+      rect(-6, 1, 8.6, 1.3, '#4b5634'); rect(-6, 2.3, 8.6, 2.9, '#a89a6a'); rect(-6, 4.7, 8.6, 0.5, '#8c7f55');
+      [-4.3, -1.7, 0.9].forEach(x => rect(x, 2.3, 0.35, 2.9, '#7d714a'));
+      rect(2.6, 1, 3.3, 3.3, '#56633c'); rect(3.8, 2.7, 1.6, 1.2, '#9fc4d0'); rect(5.5, 1.3, 0.5, 0.8, '#ffe9a0');
+      c.fillStyle = '#1f221c'; [-4.4, -2.2, 4].forEach(x => { c.beginPath(); c.arc(x, 1, 0.95, 0, 7); c.fill(); }); c.fillStyle = '#777'; [-4.4, -2.2, 4].forEach(x => { c.beginPath(); c.arc(x, 1, 0.35, 0, 7); c.fill(); });
+      c.restore(); break;
+    }
     case 'gold': {   // 황금 보급 트럭: 짐칸에 금빛 상자, 반짝임
       c.save(); if (t.dir < 0) c.scale(-1, 1);
       rect(-5, 1, 7, 2.6, '#5a6a3c'); rect(2, 1, 3, 3.4, '#64764a'); rect(3.2, 2.8, 1.4, 1.1, '#9fc4d0');
@@ -5880,7 +5936,7 @@ function drawWorld() {
     }
     c.lineCap = 'butt';
   }
-  drawIsland(c); drawLightBeams(c); drawTargets(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c); drawLanding(c);
+  drawIsland(c); drawLightBeams(c); drawDepots(c); drawTargets(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c); drawLanding(c);
   drawShip();
   drawWrecks(c);
   // 플레이어 기체

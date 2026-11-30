@@ -122,7 +122,7 @@ Object.assign(KO, {
   'Balloon Buster': '풍선 사냥꾼', 'Shoot down 5 barrage balloons': '방공 기구 5개 격추', 'Whale Hunter': '고래 사냥꾼', 'Shoot down a flying boat': '거대 비행정 격추', 'Giant Slayer': '거인 사냥꾼', 'Destroy an Iron Strider': '강철 보행병기 파괴',
   'Ace Killer': '에이스 킬러', 'Win a duel against a named ace': '이름난 에이스와의 결투에서 승리', 'Chain Reaction': '연쇄 반응', 'Make a combo of 5': '5연속 콤보 달성', 'Safe Hands': '믿음직한 손', 'Land on the carrier 10 times': '항모에 10번 착함',
   'Deck Veteran': '갑판의 베테랑', 'Land on the carrier 50 times': '항모에 50번 착함', 'Flawless': '완벽한 작전', 'Earn 3 stars in an operation': '작전에서 별 3개 받기', 'Hero of the Pacific': '태평양의 영웅', 'Clear Operation 20': '작전 20 클리어',
-  "What's new": '업데이트 소식', 'New enemy in every operation': '작전마다 새로운 적', '20 enemy types, from guard towers to flying boats and the Tetsujin pair. Each one gets a card the first time you meet it': '보초 타워부터 거대 비행정, 테츠진 두 대까지 20종. 처음 만날 때마다 소개 카드가 나옵니다', 'Enemy files (E)': '적 도감 (E)', 'Collect every enemy you meet, with tips for beating them': '만난 적을 모두 모으고, 이기는 요령을 봅니다', 'Clear rewards': '클리어 보상', 'The first clear of each operation unlocks a new weapon. The win screen shows what comes next': '작전을 처음 깨면 새 무기가 풀립니다. 승리 화면에서 다음 작전을 미리 봅니다', 'Medals (Q)': '훈장 (Q)', '16 long-term goals with cash rewards': '상금이 걸린 16가지 목표', 'Combos': '콤보', 'Wreck things back to back for DOUBLE, TRIPLE, RAMPAGE and bonus money': '잇달아 부수면 더블·트리플·대폭주와 보너스 돈', 'Sharper, full-screen graphics': '더 선명한 전체 화면', 'The game now uses the whole phone screen at full resolution': '이제 휴대폰 화면 전체를 원래 해상도로 씁니다', 'Phone vibration': '휴대폰 진동', 'Short buzz when hit, long on a crash (off when sound is off)': '맞으면 짧게, 추락하면 길게 (소리를 끄면 꺼짐)',
+  "What's new": '업데이트 소식', 'New enemy in every operation': '작전마다 새로운 적', '20 enemy types, from guard towers to flying boats and the Tetsujin pair. Each one gets a card the first time you meet it': '보초 타워부터 거대 비행정, 테츠진 두 대까지 20종. 처음 만날 때마다 소개 카드가 나옵니다', 'Enemy files (E)': '적 도감 (E)', 'Collect every enemy you meet, with tips for beating them': '만난 적을 모두 모으고, 이기는 요령을 봅니다', 'Clear rewards': '클리어 보상', 'The first clear of each operation unlocks a new weapon. The win screen shows what comes next': '작전을 처음 깨면 새 무기가 풀립니다. 승리 화면에서 다음 작전을 미리 봅니다', 'Medals (Q)': '훈장 (Q)', '16 long-term goals with cash rewards': '상금이 걸린 16가지 목표', 'Combos': '콤보', 'Wreck things back to back for DOUBLE, TRIPLE, RAMPAGE and bonus money': '잇달아 부수면 더블·트리플·대폭주와 보너스 돈', 'Sharper, full-screen graphics': '더 선명한 전체 화면', 'The game now uses the whole phone screen at full resolution': '이제 휴대폰 화면 전체를 원래 해상도로 씁니다', 'Vibration and view size': '진동과 화면 크기', 'Phones buzz when hit (off with sound). The pause screen sets how close the camera is': '맞으면 휴대폰이 떨립니다 (소리를 끄면 꺼짐). 일시정지 화면에서 화면을 얼마나 가까이 볼지 정합니다',
   'ISLAND RETAKEN!': '섬 탈환!',
   'Keep more height over the islands; pull up early': '섬 위에서는 더 높이 날고, 일찍 기수를 드세요',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
@@ -333,6 +333,9 @@ function lsoSignal() {
 
 // ───────── 치트키: 무적, 무기 무제한 (일시정지 화면의 버튼, 또는 일시정지 중에 GOD / AMMO 입력) ─────────
 const CHEAT = (() => { const d = { god: false, ammo: false }; try { return Object.assign(d, JSON.parse(localStorage.getItem('hcCheat') || '{}')); } catch (e) { return d; } })();
+const VIEW_STEPS = [0.85, 1, 1.2, 1.4], VIEW_NAME = [['Far', '멀리'], ['Normal', '보통'], ['Close', '가까이'], ['Very close', '아주 가까이']], VIEW_BTN = { x: 380, y: 390, w: 200, h: 42 };
+let VIEWK = (() => { try { const v = +localStorage.getItem('hellcat-view'); return VIEW_STEPS.includes(v) ? v : 1; } catch (_) { return 1; } })();   // 화면 확대 배율 (일시정지 화면에서 바꾼다, 모든 모드 공통)
+function cycleView() { const i = (VIEW_STEPS.indexOf(VIEWK) + 1) % VIEW_STEPS.length; VIEWK = VIEW_STEPS[i]; try { localStorage.setItem('hellcat-view', String(VIEWK)); } catch (_) {} sfx('click'); }
 const CHEAT_BTN = [{ k: 'god', x: 190, y: 318, w: 180, h: 56 }, { k: 'ammo', x: 390, y: 318, w: 180, h: 56 }, { k: 'boss', x: 590, y: 318, w: 180, h: 56, act: 1 }];
 const CHEAT_NAME = { god: ['Invincible', '무적'], ammo: ['Unlimited weapons', '무기 무제한'], boss: ['Summon the boss', '보스 출현'] };
 function cheatSet(k, v) {
@@ -1469,7 +1472,7 @@ const NEWS_VER = '2026-11-30', NEWS = [
   ['Medals (Q)', '16 long-term goals with cash rewards'],
   ['Combos', 'Wreck things back to back for DOUBLE, TRIPLE, RAMPAGE and bonus money'],
   ['Sharper, full-screen graphics', 'The game now uses the whole phone screen at full resolution'],
-  ['Phone vibration', 'Short buzz when hit, long on a crash (off when sound is off)']
+  ['Vibration and view size', 'Phones buzz when hit (off with sound). The pause screen sets how close the camera is']
 ];
 function drawNews(c) {   // 업데이트 소식: 처음 한 번만
   c.save(); c.fillStyle = 'rgba(4,10,20,0.78)'; c.fillRect(-OX, -OY, VW, VH);
@@ -1605,6 +1608,7 @@ function drawCheat(m) {
   if (G.scene !== 'play') return; const c = ctx0, ko = LANG === 'ko'; c.save(); c.setTransform(m);
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; c.fillStyle = '#ffc890'; c.fillText(ko ? '치트키 (누르면 켜고 끔 · 키보드로는 GOD / AMMO / BOSS 입력)' : 'Cheats (tap to toggle · or type GOD / AMMO / BOSS)', 480, 302);
+    { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = 'rgba(160,210,255,0.8)'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
     for (const b of CHEAT_BTN) { const on = !b.act && CHEAT[b.k];
       c.fillStyle = on ? 'rgba(255,140,40,0.92)' : 'rgba(10,18,32,0.88)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = on ? '#ffe0b0' : 'rgba(255,170,90,0.7)'; c.lineWidth = 2; c.stroke();
       c.fillStyle = on ? '#2a1400' : '#fff'; c.font = '900 18px system-ui,sans-serif'; c.fillText((b.k === 'god' ? '🛡 ' : b.k === 'boss' ? '☠ ' : '♾ ') + CHEAT_NAME[b.k][ko ? 1 : 0], b.x + b.w / 2, b.y + 21);
@@ -5273,6 +5277,7 @@ cv.addEventListener('pointerdown', e => {
   const m = pos(e); e.preventDefault(); initAudio();
   if (G.scene !== 'play') { sceneTap(m); return; }
   if (G.intro) { introNext(); return; }
+  if (G.paused && !G.askQuit && !G.quiet && inR(m, VIEW_BTN)) { cycleView(); return; }
   if (G.paused && !G.askQuit && !G.quiet) { const cb = CHEAT_BTN.find(b => inR(m, b)); if (cb) { if (cb.act) cheatBosses(); else cheatSet(cb.k, !CHEAT[cb.k]); return; } }   // 일시정지 화면의 치트 버튼 (게임은 계속 멈춰 있다)
   if (G.paused) { const quit = G.askQuit && inR(m, BTN[0]); G.paused = false; G.askQuit = false; if (quit) goMenu(); return; }   // 멈춘 동안에는 어디를 눌러도 다시 시작 (나가기를 물은 뒤 Ops 를 또 누르면 나간다)
   if (landBtnOn() && inR(m, LANDBTN)) { startLanding(); return; }
@@ -6064,13 +6069,13 @@ function updateCam(dt) {
   }
   const xr = p.x - ship.x, near = Math.abs(xr - DECK_L / 2) < APP_R + 400 && p.y < 260;
   let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6;
-  zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40)));   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
+  zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40))) * VIEWK;   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
   cam.z = lerp(cam.z, zt, Math.min(1, dt * (zt < cam.z ? 6 : 1.5)));
   const dir = p.vx >= 0 ? 1 : -1, wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';
   const lead = wreck ? 0.2 * clamp(Math.abs(p.vx) / 90, 0, 1) : 0.2 + clamp((kts() - 120) / 900, 0, 0.12);   // 추락 중에는 앞을 덜 내다본다 (속도만큼만)
   const tx = p.x + dir * lead * VW / cam.z, ty = Math.max(p.y * 0.92, H * 0.27 / cam.z);
   cam.x = lerp(cam.x, tx, Math.min(1, dt * (wreck ? 1.6 : 5)));   // 추락하면 카메라가 천천히 따라가 비행기가 튀어 보이지 않게
-  cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.3 * H / cam.z, p.y - 0.36 * H / cam.z));   // 바다가 화면 밖으로 나가지 않게 (아주 높으면 비행기를 따라간다)
+  cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.3 * H / cam.z, p.y - 0.3 * H / cam.z));   // 바다가 화면 밖으로 나가지 않게 (아주 높으면 비행기를 따라간다)
 }
 
 let RS = 1, OX = 0, OY = 0, VW = W, VH = H, DPR_CAP = 2, slowT = 0, frEma = 0.016;   // DPR_CAP: 느린 기기에서는 해상도를 스스로 낮춘다   // RS: 그리기 배율 · OX/OY: 설계 화면 바깥으로 남는 폭 · VW/VH: 실제로 보이는 넓이 (설계 단위)

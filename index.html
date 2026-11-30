@@ -226,7 +226,8 @@ function loopStep(dt) {
   p.vx = s0 * L.v * Math.cos(L.ph); p.vy = L.v * Math.sin(L.ph); p.th = s0 > 0 ? L.ph : Math.PI - L.ph; p.a = 0; p.aw = 0;
   if (ctl.down) L.revReq = G.t;
   if (L.ph > Math.PI - 0.45 && L.ph < Math.PI + 0.3 && G.t - L.revReq < 0.7) {   // 이멜만 턴: 반 바퀴 옆으로 굴러 바로 서고, 지금 날아가는 쪽(반대 방향)으로 계속 난다
-    p.loop = null; p.s = -s0; const vf = p.vx * p.s, gam = Math.atan2(p.vy, Math.max(1, vf)); p.th = p.s > 0 ? gam : Math.PI - gam; p.gh = -0.06; p.a = 0; p.aw = 0; p.rollEnd = G.t + 0.55; p.noStallT = G.t + 3; p.immT = G.t + 1.2;   // 바로 선 뒤 살짝 기수를 낮추며 속도를 붙인다 p.turnEndT = G.t; sfx('stall'); return;
+    p.loop = null; p.s = -s0; const vf = p.vx * p.s, gam = Math.atan2(p.vy, Math.max(1, vf)); p.th = p.s > 0 ? gam : Math.PI - gam; p.gh = -0.06; p.a = 0; p.aw = 0; p.rollEnd = G.t + 0.55; p.noStallT = G.t + 3; p.immT = G.t + 1.2; p.turnEndT = G.t;   // 바로 선 뒤 살짝 기수를 낮추며 속도를 붙인다
+    return;
   }
   if (L.ph >= 2 * Math.PI - 0.02) { p.loop = null; p.gh = Math.atan2(p.vy, Math.abs(p.vx)); p.a = 0; p.aw = 0; }   // 한 바퀴 다 돌면 원래 방향으로 수평 비행
 }
@@ -1013,7 +1014,9 @@ const START_MONEY = 3000;   // 처음 지급: 기본 로켓을 가득 싣고도 
 const money = () => (G.save && G.save.money !== undefined ? G.save.money : START_MONEY);
 const fmt$ = n => '$' + Math.round(n).toLocaleString('en-US');
 function addMoney(n, x, y) {
-  if (!G.save) return; if (n > 0 && G.scene === 'play' && vetOn()) n = Math.round(n * 1.5);   // 베테랑 보상 1.5배 G.save.money = Math.max(0, money() + n); if (n > 0 && G.m) G.m.earn = (G.m.earn || 0) + n;
+  if (!G.save) return;
+  if (n > 0 && G.scene === 'play' && vetOn()) n = Math.round(n * 1.5);   // 베테랑 보상 1.5배
+  G.save.money = Math.max(0, money() + n); if (n > 0 && G.m) G.m.earn = (G.m.earn || 0) + n;   // (예전에 이 줄이 위 줄 주석 뒤에 붙어 돈이 전혀 늘지 않았다)
   if (n > 0 && x !== undefined) FLOATS.push({ x, y: y + 6, text: '+' + fmt$(n), col: '#ffd84a', t: 0, life: 1.4 });
   saveProg();
 }

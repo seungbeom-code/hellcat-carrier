@@ -142,6 +142,7 @@ Object.assign(KO, {
   'Daily bonus ready: +$1,000 for your first win today': '오늘 첫 승리 보너스 대기 중: +$1,000',
   'Storm Crow': '폭풍 까마귀', 'White Tiger': '흰 호랑이', 'Ghost Falcon': '유령 매', 'Red Lantern': '붉은 등불', 'Sea Viper': '바다 독사', 'Blue Moon': '푸른 달',
   'Tap or press any key to go back': '누르면 돌아갑니다',
+  'Badly damaged — land and take the elevator down to repair': '기체 손상 심각 — 착함해서 엘리베이터로 내려가 수리하세요', 'Carrier: you are trailing smoke, Blue Leader. Bring her home!': '항모: 블루 리더, 연기가 난다. 귀환하라!',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -2558,12 +2559,13 @@ const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (
   wave: ['Carrier: bandits inbound, Blue Leader!', 'Carrier: enemy fighters on radar, heads up!', 'Carrier: more Zeros coming your way!'],
   isl: ['Marines: the island is ours, nice flying!', 'Carrier: white flag spotted, island secured!'],
   fuel: ['Carrier: Blue Leader, you are low on fuel. Come home.'],
+  dmg: ['Carrier: you are trailing smoke, Blue Leader. Bring her home!'],
   land: ['Deck: welcome back, Blue Leader!', 'Deck: good trap, wire caught!'],
   boss: ['Carrier: something huge is walking on the island!']
 };
 function radio(k) {
   if (!G.m || G.scene !== 'play' || G.auto) return; const L = RADIO[k]; if (!L) return;
-  G.m.rT = G.m.rT || {}; if (G.t - (G.m.rT[k] || -999) < (k === 'fuel' ? 90 : 20)) return; G.m.rT[k] = G.t;
+  G.m.rT = G.m.rT || {}; if (G.t - (G.m.rT[k] || -999) < (k === 'fuel' || k === 'dmg' ? 90 : 20)) return; G.m.rT[k] = G.t;
   chatPush(L[Math.floor(Math.random() * L.length)], { col: '#8fd0ff', tag: '📻' }); sfx('click');
 }
 function spawnWave(l) { const m = G.m; (m.queue = m.queue || []).push(...l); }
@@ -5947,6 +5949,7 @@ function hint() {
   if (p.turn > 0) return '';   // 선회 중 안내는 띄우지 않는다
   if (G.lso) return '';
   if (G.t - p.liftT < 5) return 'Climbing gently — ▲ to climb more';
+  if (G.m && p.hp < 35 && !CHEAT.god) { radio('dmg'); return 'Badly damaged — land and take the elevator down to repair'; }
   if (G.m) { const low = p.fuel / p.fuelMax < 0.3, empty = false; if (low) radio('fuel'); if (low || empty) return (low ? 'Fuel is low' : 'Out of ammo') + '. Return to the carrier and resupply on the elevator'; if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return ''; }
   if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return 'Press the opposite arrow to turn back to the carrier';
   return '';

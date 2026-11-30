@@ -153,6 +153,7 @@ Object.assign(KO, {
   'A named enemy ace hunts you one on one. Shoot him down.': '이름난 적 에이스가 1대1로 쫓아옵니다. 격추하세요.', 'Trucks drive to the depot at the end of the island. Wreck them before they get there.': '트럭이 섬 끝의 창고로 달립니다. 닿기 전에 부수세요.', 'Shoot down the Zeros and wreck the planes parked on the runways.': '제로센을 격추하고 활주로에 세워 둔 적기를 부수세요.', 'Fly through the yellow zones below 150 m. Nothing needs to be shot.': '노란 구역을 150m 아래로 지나가세요. 쏠 필요는 없습니다.',
   'Create missions in editor.html (PC)': '임무는 PC 브라우저에서 editor.html로 만듭니다',
   'Tap for the next page (1/2)': '누르면 다음 쪽 (1/2)',
+  'Earn money from bounties, items and operations': '돈은 현상금·아이템·작전 보수로 법니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1218,7 +1219,7 @@ function drawArsenal(c) {
       const r = UPG_BTN[i], y = r.y, lv = upLv(u.k), cost = upgCost(lv), max = lv >= UPG_MAX, ok = !max && money() >= cost;
       c.fillStyle = 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(160, y - 4, 640, 52, 10); c.fill();
       c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.fillText((i + 1) + '. ' + u.n, 176, y + 18);
-      c.fillStyle = '#9fb3c8'; fitFont(c, u.d, 12, '600', 320); c.fillText(u.d, 176, y + 37);
+      c.fillStyle = '#9fb3c8'; fitFont(c, u.d, 14, '600', 340); c.fillText(u.d, 176, y + 38);
       for (let k = 0; k < UPG_MAX; k++) { c.fillStyle = k < lv ? '#ffc83d' : 'rgba(255,255,255,0.15)'; c.beginPath(); c.arc(540 + k * 26, y + 22, 9, 0, 7); c.fill(); }
       c.fillStyle = max ? 'rgba(80,90,104,0.9)' : ok ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill();
       c.textAlign = 'center'; c.fillStyle = ok || max ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(max ? 'MAX' : fmt$(cost), r.x + r.w / 2, r.y + 28);
@@ -1228,7 +1229,7 @@ function drawArsenal(c) {
       const g = GUNT[r.k], own = owned('gun', r.k), eq = (G.save.gun || 'm2') === r.k;
       card(r, eq, eq ? '#ffd23f' : null); c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(g.ic, r.x + 12, r.y + 33);
       c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(ko ? g.k : g.n, r.x + 50, r.y + 20);
-      c.fillStyle = '#9fb3c8'; c.font = '600 12px system-ui,sans-serif'; c.fillText((ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s · ' + (ko ? '위력 ' : 'Power ') + 'x' + g.dm, r.x + 50, r.y + 38);
+      c.fillStyle = '#9fb3c8'; { const gd = (ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s · ' + (ko ? '위력 ' : 'Power ') + 'x' + g.dm; fitFont(c, gd, 14, '600', r.w - 200); c.fillText(gd, r.x + 50, r.y + 39); }
       chip(r.x + r.w - 10, r.y + 24, eq ? (ko ? '장착 중' : 'Equipped') : own ? (ko ? '장착' : 'Equip') : '🔒 ' + unlockHint(r.k, ko), eq ? '#ffc83d' : own ? 'rgba(52,120,190,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#1c1405' : '#fff');
     }
   } else {
@@ -1236,7 +1237,7 @@ function drawArsenal(c) {
     for (const r of ARS_PAS) {
       const P = PASS[r.k], own = owned('pass', r.k), eq = (G.save.eq || []).includes(r.k);
       card(r, eq, eq ? '#5ee37a' : null); c.textAlign = 'left'; c.font = '22px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(P.ic, r.x + 10, r.y + 32);
-      c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? P.k : P.n, r.x + 44, r.y + 19); c.fillStyle = '#9fb3c8'; fitFont(c, ko ? P.dk : P.d, 11, '600', 180); c.fillText(ko ? P.dk : P.d, r.x + 44, r.y + 37);
+      c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? P.k : P.n, r.x + 44, r.y + 19); c.fillStyle = '#9fb3c8'; fitFont(c, ko ? P.dk : P.d, 13, '600', 180); c.fillText(ko ? P.dk : P.d, r.x + 44, r.y + 37);
       chip(r.x + r.w - 8, r.y + 24, eq ? '✓' : own ? (ko ? '장착' : 'Equip') : fmt$(P.price), eq ? '#5ee37a' : own ? 'rgba(52,120,190,0.95)' : money() >= P.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#06210d' : '#fff');
     }
     const r = ARS_SLOT; card(r, false, null); c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText((ko ? '장착 칸 ' : 'Slots ') + eqN + ' / ' + slots(), r.x + 12, r.y + 25);
@@ -1244,7 +1245,7 @@ function drawArsenal(c) {
   }
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; c.fillText(G.upMsg, 480, 456); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(UPG_CLOSE.x, UPG_CLOSE.y, UPG_CLOSE.w, UPG_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText('Close (Esc)', 480, UPG_CLOSE.y + 25);
-  c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText('Q / E: switch tab · 1-5 buy · earn money from bounties, items and operations', 480, 478);
+  c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; c.fillText(IS_TOUCH ? 'Earn money from bounties, items and operations' : 'Q / E: switch tab · 1-5 buy · earn money from bounties, items and operations', 480, 478);
   c.textAlign = 'left';
 }
 function arsTap(m) {

@@ -4891,7 +4891,7 @@ function drawEnding() {
   // 뒤 현수막
   c.fillStyle = '#d8d8d0'; c.fillRect(326, 130, 4, 170); c.fillRect(630, 130, 4, 170);
   c.fillStyle = '#17315e'; c.fillRect(330, 130, 300, 96); c.strokeStyle = '#e8c04a'; c.lineWidth = 3; c.strokeRect(335, 135, 290, 86);
-  c.textAlign = 'center'; c.fillStyle = '#f2d36b'; c.font = '800 19px system-ui,sans-serif'; c.fillText('BLUE WINGS', 480, 168); c.fillText('OF THE PACIFIC', 480, 192); c.font = '700 12px system-ui,sans-serif'; c.fillStyle = '#cfd9e8'; c.fillText('★  1 9 4 2  ★', 480, 212);
+  c.textAlign = 'center'; c.fillStyle = '#f2d36b'; c.font = '800 19px system-ui,sans-serif'; if (LANG === 'ko') { c.fillText('태평양의', 480, 168); c.fillText('푸른 날개', 480, 192); } else { c.fillText('BLUE WINGS', 480, 168); c.fillText('OF THE PACIFIC', 480, 192); } c.font = '700 12px system-ui,sans-serif'; c.fillStyle = '#cfd9e8'; c.fillText('★  1 9 4 2  ★', 480, 212);
   endFlag(c, 150, 62, 118, 70, t); endFlag(c, 810, 62, 118, 70, t);
   // 도열한 병사들: 뒷줄부터 (앞줄일수록 크다), 가운데는 시상대 자리
   const sal = (i) => clamp((t - 3.4 - hash(i) * 0.4) / 0.35, 0, 1);

@@ -152,6 +152,7 @@ Object.assign(KO, {
   'Recon flight': '정찰 비행', 'Carrier: good picture, Blue Leader. Get the rest!': '항모: 좋은 사진이다, 블루 리더. 나머지도 찍어라!',
   'A named enemy ace hunts you one on one. Shoot him down.': '이름난 적 에이스가 1대1로 쫓아옵니다. 격추하세요.', 'Trucks drive to the depot at the end of the island. Wreck them before they get there.': '트럭이 섬 끝의 창고로 달립니다. 닿기 전에 부수세요.', 'Shoot down the Zeros and wreck the planes parked on the runways.': '제로센을 격추하고 활주로에 세워 둔 적기를 부수세요.', 'Fly through the yellow zones below 150 m. Nothing needs to be shot.': '노란 구역을 150m 아래로 지나가세요. 쏠 필요는 없습니다.',
   'Create missions in editor.html (PC)': '임무는 PC 브라우저에서 editor.html로 만듭니다',
+  'Tap for the next page (1/2)': '누르면 다음 쪽 (1/2)',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -4993,7 +4994,7 @@ function sceneKey(e) {
   if (G.scene === 'menu' && G.files) { filesKey(e); return; }
   if (G.scene === 'menu' && G.medals) { G.medals = false; return; }
   if (G.scene === 'menu' && G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
-  if (G.scene === 'menu' && G.help) { G.help = false; return; }   // 도움말은 아무 키나 누르면 닫힌다
+  if (G.scene === 'menu' && G.help) { G.help = G.help === 2 || e.code === 'Escape' ? false : 2; return; }   // 도움말: 아무 키나 누르면 다음 쪽, 둘째 쪽에서 닫힌다
   if (G.scene === 'menu' && e.code === 'Escape') { startDemo(); return; }
   if (G.scene === 'menu') {
     G.menuMsg = '';
@@ -5022,7 +5023,7 @@ function sceneTap(m) {
   if (G.scene === 'title') { goMenu(); return; }
   if (G.scene === 'ending') { if (endClock() > 2) goMenu(); return; }
   if (G.scene === 'menu') {
-    if (G.help) { G.help = false; return; }
+    if (G.help) { G.help = G.help === 2 ? false : 2; return; }
     if (G.upg) { arsTap(m); return; }
     if (G.files) { filesTap(m); return; }
     if (G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
@@ -5057,6 +5058,7 @@ const HELP = [
   ['FINISH', 'After "Mission complete", land and ride the elevator down. You get 3 aircraft per operation.'],
   ['KEYS', 'P pause · M sound · Esc leave the operation (press twice)']
 ];
+const HELP_SPLIT = 8;   // 조작법 첫 쪽: 비행·갑판·착함·무기 / 둘째 쪽: 자동·섬·작전·돈
 const HELP_TOUCH = {
   'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.': 'Stop on the elevator and tap the elevator button: refuel, repair, and buy rockets and bombs in the hangar.',
   'Space — machine gun with endless ammo (it overheats): hurts planes, soldiers and most buildings': 'Gun button — endless ammo (it overheats): hurts planes, soldiers and most buildings',
@@ -5068,13 +5070,15 @@ function drawHelp(c) {
   c.fillStyle = '#0a1524'; c.beginPath(); c.roundRect(36, 24, 888, 492, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 26px system-ui,sans-serif'; c.fillText('How to play', 480, 64);
   c.textAlign = 'left';
-  HELP.forEach(([k, t], i) => {
-    const y = 100 + i * Math.min(27, 378 / Math.max(1, HELP.length - 1));   // 줄이 많아도 아래 안내 글과 겹치지 않게
-    if (IS_TOUCH) { k = HELP_TOUCH[k] || k; t = HELP_TOUCH[t] || t; }
-    if (k) { c.fillStyle = '#ffd23f'; c.font = '800 13px system-ui,sans-serif'; c.fillText(k, 64, y); }
-    c.fillStyle = k ? '#fff' : '#cfd9e4'; fitFont(c, t, 14, '600', 720); c.fillText(t, 176, y);
-  });
-  c.textAlign = 'center'; c.fillStyle = '#9fb0c4'; c.font = '700 13px system-ui,sans-serif'; c.fillText('Tap or press any key to close', 480, 500); c.textAlign = 'left';
+  const pg = G.help === 2 ? 1 : 0, items = HELP.slice(pg ? HELP_SPLIT : 0, pg ? HELP.length : HELP_SPLIT).map(([k, t], i) => { if (!k && pg && i === 0) k = HELP[HELP_SPLIT - 1][0]; if (IS_TOUCH) { k = HELP_TOUCH[k] || k; t = HELP_TOUCH[t] || t; } return [k, tr(t)]; });
+  const wrap = (t, w) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const nx = cur ? cur + ' ' + wd : wd; if (cur && c.measureText(nx).width > w) { out.push(cur); cur = wd; } else cur = nx; } if (cur) out.push(cur); return out; };
+  let fs = 18, rows; for (; fs >= 13; fs--) { c.font = '600 ' + fs + 'px system-ui,sans-serif'; rows = items.map(([k, t]) => [k, wrap(t, 690)]); const tot = rows.reduce((q, r) => q + r[1].length * (fs + 5), 0) + (rows.length - 1) * 7; if (tot <= 372) break; }
+  let y = 104 + fs * 0.4;
+  for (const [k, ls] of rows) {
+    if (k) { c.fillStyle = '#ffd23f'; c.font = '800 ' + (fs - 1) + 'px system-ui,sans-serif'; c.fillText(k, 64, y); }
+    c.fillStyle = k ? '#fff' : '#cfd9e4'; c.font = '600 ' + fs + 'px system-ui,sans-serif'; for (const l of ls) { c.fillText(l, 190, y); y += fs + 5; } y += 7;
+  }
+  c.textAlign = 'center'; c.fillStyle = '#9fb0c4'; c.font = '700 15px system-ui,sans-serif'; c.fillText(pg ? 'Tap or press any key to close' : 'Tap for the next page (1/2)', 480, 500); c.textAlign = 'left';
 }
 // ───────── 엔딩: 마지막 레벨을 깨면 연병장 시상식 (도열한 병사들 앞에서 훈장을 받고 경례) ─────────
 const endClock = () => (performance.now() - (G.endT0 || 0)) / 1000;

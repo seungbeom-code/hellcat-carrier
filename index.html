@@ -1817,7 +1817,7 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
   // 바탕과 제목
   c.fillStyle = 'rgba(7,14,25,0.97)'; c.fillRect(-OX, -OY, VW, VH);
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = F(900, 26); c.fillText(ko ? '격납고 보급' : 'Hangar supply', 26, 40);
-  c.fillStyle = '#9fb0c4'; c.font = F(600, 13); c.fillText(ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n, 26, 62);
+  c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n; fitFont(c, sub, 15, '600', 660); c.fillText(sub, 26, 63); }
   rr(700, 12, 236, 56, 12, 'rgba(255,210,63,0.12)', 'rgba(255,210,63,0.55)');
   c.textAlign = 'left'; c.fillStyle = '#d8c27a'; c.font = F(700, 13); c.fillText(ko ? '가진 돈' : 'Wallet', 716, 45);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = F(900, 28); c.fillText(fmt$(money()), 922, 51);
@@ -1834,12 +1834,12 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
       const D = shopTab(k)[ch.id], un = isUnl(ch.id), on = ch.id === cur, r = ch.r;
       rr(r.x, r.y, r.w, r.h, 9, on ? 'rgba(255,210,63,0.2)' : un ? 'rgba(44,62,86,0.95)' : 'rgba(30,38,48,0.95)', on ? '#ffd23f' : un ? 'rgba(140,170,210,0.35)' : null);
       c.textAlign = 'center'; c.fillStyle = on ? '#ffe27a' : un ? '#e8eef5' : '#5c6878'; c.font = F(800, 14); c.fillText((un ? '' : '🔒 ') + (ko ? D.sk : D.s), r.x + r.w / 2, r.y + 22);
-      c.font = F(700, 12); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#4c5664'; c.fillText(un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : unlockHint(ch.id, ko), r.x + r.w / 2, r.y + 40);
+      { const ht = un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : unlockHint(ch.id, ko); fitFont(c, ht, 14, '700', r.w - 6); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#6a7686'; c.fillText(ht, r.x + r.w / 2, r.y + 40); }
     }
     // 고른 종류 설명
     const iy = C.y + 168; rr(C.x + 12, iy, C.w - 24, 88, 10, 'rgba(12,22,36,0.9)');
     c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = F(800, 16); c.fillText(ko ? T.k : T.n, C.x + 26, iy + 26);
-    c.fillStyle = '#b9c7d8'; c.font = F(600, 13); c.fillText(ko ? T.dk : T.d, C.x + 26, iy + 48);
+    c.fillStyle = '#b9c7d8'; fitFont(c, ko ? T.dk : T.d, 15, '600', C.w - 52); c.fillText(ko ? T.dk : T.d, C.x + 26, iy + 49);
     const pw = k === 'rk' ? T.mul : T.dm, pips = clamp(Math.round(pw / (k === 'rk' ? 0.45 : 0.5)), 1, 5);
     c.fillStyle = '#8fa3b8'; c.font = F(700, 12); c.fillText(ko ? '위력' : 'Power', C.x + 26, iy + 72);
     for (let j = 0; j < 5; j++) { c.fillStyle = j < pips ? accent : 'rgba(140,160,190,0.25)'; c.fillRect(C.x + 62 + j * 16, iy + 62, 12, 12); }

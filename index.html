@@ -4812,6 +4812,8 @@ function demoBot(dt, auto) {
   let en = null; { let ed = auto ? 5000 : 600, fd = 1500, fe = null; for (const e of ENE) { if (e.dead) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < ed) { ed = d; en = e; } if (auto && (e.x - p.x) * dir > 30 && d < fd) { fd = d; fe = e; } } if (fe) en = fe; }   // 자동 조종은 적기를 맨 먼저 노린다: 앞쪽 1.5km 안의 적기, 없으면 5km 안의 가장 가까운 적기
   if (!en && auto && G.bossT && G.bossT.alive && BOSSES[G.bossT.bk].fly) { const t = G.bossT, cy = t.y + BOSSES[t.bk].h / 2; if (Math.hypot(t.x - p.x, cy - p.y) < 700) en = { x: t.x, y: cy, h: Math.atan2(t.vy || 0, t.vx || 0.01), v: Math.hypot(t.vx || 0, t.vy || 0) }; }   // 공중 보스는 적기처럼 기관총으로
   if (auto && en && G.cur && G.cur.goal === 'air' && G.m && G.m.zeros >= (G.cur.zeroN || 12) && parkedLeft() > 0 && Math.hypot(en.x - p.x, en.y - p.y) > 450) en = null;   // 격추 수를 채웠으면 남은 지상 적기부터
+  // 수송대 작전: 트럭이 달리고 있으면 가까이 붙은 적기만 상대하고 트럭부터 잡는다
+  if (auto && en && G.cur && G.cur.goal === 'convoy' && TARGETS.some(t => t.type === 'truck' && t.alive) && Math.hypot(en.x - p.x, en.y - p.y) > 400) en = null;
   if (!en && auto) for (const b of BALLOONS) if (b.alive) { const P = balPos(b), d = Math.hypot(P.x - p.x, P.y - p.y); if ((P.x - p.x) * dir > 90 && d < 650 && p.y > P.y - 40) { en = { x: P.x, y: P.y + 3, h: 0, v: 0 }; break; } }   // 자동 조종: 앞의 방공 기구는 기관총으로 떨어뜨린다
   for (const e of ENE) if (!e.dead && (e.type === 'd4y' || e.type === 'b6n') && !e.rel && Math.hypot(e.x - p.x, e.y - p.y) < 2500) { en = e; if (p.turn <= 0 && kts() > TURN_KT + 5 && (e.x - p.x) * (p.s > 0 ? 1 : -1) < -150) D.turnB = true; break; }   // 폭격기를 먼저 잡는다
   if (D.turnB) { D.turnB = false; if (dir > 0) l = 1; else r = 1; }   // 폭격기가 뒤에 있으면 돌아선다

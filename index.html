@@ -126,6 +126,7 @@ Object.assign(KO, {
   'ISLAND RETAKEN!': '섬 탈환!',
   'Keep more height over the islands; pull up early': '섬 위에서는 더 높이 날고, 일찍 기수를 드세요',
   'Tap the elevator button to go down and finish': '엘리베이터 버튼을 눌러 내려가면 작전이 끝납니다', 'Taxi to the elevator with ◀▶ and tap its button': '◀▶ 로 엘리베이터까지 가서 버튼을 누르세요', 'Elevator button: go down — refuel, repair and choose your weapons': '엘리베이터 버튼: 내려가서 급유·수리하고 무기를 고릅니다', 'Hold ◀ or ▶ to speed up and take off · in the air, hold the fire buttons on the right': '◀ 또는 ▶ 를 누르고 있으면 가속해 이륙 · 하늘에서는 오른쪽 발사 버튼을 누르고 있으세요',
+  'A gold supply truck is escaping! Shoot it before it gets away': '황금 보급 트럭이 달아납니다! 놓치기 전에 쏘세요', 'The gold truck got away…': '황금 트럭을 놓쳤습니다…',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1416,7 +1417,7 @@ const DROP = {
   soldier: [0.04, [85, 13, 2, 0, 0], 15, 1], tower: [0.1, [70, 24, 5, 1, 0], 90, 1], bunker: [0.13, [58, 30, 10, 2, 0], 120, 1], barracks: [0.13, [58, 30, 10, 2, 0], 100, 1],   // 떨어질 확률은 예전의 약 1/3
   fuel: [0.13, [55, 30, 12, 3, 0], 90, 1], pill: [0.25, [38, 36, 19, 6, 1], 220, 1], parked: [0.12, [55, 32, 11, 2, 0], 150, 1],
   light: [0.12, [62, 28, 8, 2, 0], 120, 1], rkt: [0.18, [45, 35, 15, 4, 1], 200, 1], how: [0.18, [45, 35, 15, 4, 1], 200, 1],
-  camo: [0.2, [45, 35, 15, 4, 1], 220, 1], flyboat: [1, [0, 15, 45, 30, 10], 2500, 3],
+  camo: [0.2, [45, 35, 15, 4, 1], 220, 1], gold: [1, [0, 10, 40, 35, 15], 1500, 4], flyboat: [1, [0, 15, 45, 30, 10], 2500, 3],
   balloon: [0.2, [50, 33, 13, 3, 1], 160, 1],
   zero1: [0.12, [55, 32, 11, 2, 0], 120, 1], zero2: [0.18, [38, 36, 19, 6, 1], 180, 1], ace: [0.5, [12, 33, 33, 18, 4], 600, 1], boss: [1, [0, 0, 25, 45, 30], 3000, 2],
   mech: [1, [0, 0, 40, 40, 20], 3000, 3]   // 보스 로봇: 희귀 이상만 3개
@@ -1797,8 +1798,8 @@ function gh(x) {
   }
   return 0;
 }
-const HP = { camo: 6, light: 4, rkt: 6, how: 7, aa: 4, bunker: 10, fuel: 3, radar: 4, boat: 8, runway: 14, tank: 6, cave: 14, dd: 16, tr: 10, bm: 20, bb: 44, cv: 55 };   // 소형 전함은 어뢰 1발(22), 대형 전함은 2발, 항모는 3발에 가라앉는다
-const BOX = { camo: { w: 9, h: 5 }, light: { w: 6, h: 6 }, rkt: { w: 15, h: 5 }, how: { w: 11, h: 5 }, aa: { w: 6, h: 5 }, bunker: { w: 20, h: 9 }, fuel: { w: 30, h: 10 }, radar: { w: 12, h: 20 }, boat: { w: 26, h: 7 }, runway: { w: 60, h: 3 }, tank: { w: 22.5, h: 10 }, cave: { w: 8, h: 7 }, dd: { w: 44, h: 14 }, tr: { w: 36, h: 10 }, bb: { w: 84, h: 20 }, cv: { w: 96, h: 14 } };
+const HP = { gold: 4, camo: 6, light: 4, rkt: 6, how: 7, aa: 4, bunker: 10, fuel: 3, radar: 4, boat: 8, runway: 14, tank: 6, cave: 14, dd: 16, tr: 10, bm: 20, bb: 44, cv: 55 };   // 소형 전함은 어뢰 1발(22), 대형 전함은 2발, 항모는 3발에 가라앉는다
+const BOX = { gold: { w: 10, h: 5 }, camo: { w: 9, h: 5 }, light: { w: 6, h: 6 }, rkt: { w: 15, h: 5 }, how: { w: 11, h: 5 }, aa: { w: 6, h: 5 }, bunker: { w: 20, h: 9 }, fuel: { w: 30, h: 10 }, radar: { w: 12, h: 20 }, boat: { w: 26, h: 7 }, runway: { w: 60, h: 3 }, tank: { w: 22.5, h: 10 }, cave: { w: 8, h: 7 }, dd: { w: 44, h: 14 }, tr: { w: 36, h: 10 }, bb: { w: 84, h: 20 }, cv: { w: 96, h: 14 } };
 const SK = { boat: 1.5, dd: 2.6, tr: 3.2, bm: 2.6, bb: 2.6, cv: 2.4 }, SP = { boat: 5, dd: 9, tr: 4, bm: 6, bb: 5, cv: 7 };   // 배의 크기 배율, 순항 속도(m/s)
 Object.assign(BOX, { runway: { w: RUNWAY_L, h: 6 }, boat: { w: 40, h: 11 }, dd: { w: 115, h: 36 }, tr: { w: 115, h: 32 }, bm: { w: 260, h: 52 }, bb: { w: 390, h: 52 }, cv: { w: 230, h: 34 } });   // 전함 길이: 우리 항모(520m)의 1/2과 3/4
 const DMG = {
@@ -1808,7 +1809,7 @@ const DMG = {
 };
 Object.assign(HP, { barracks: 12, pill: 14, tower: 8 }); BOX.tower = { w: 8, h: 25 }; DMG.gun.tower = 0; DMG.rocket.tower = 12; DMG.bomb.tower = 8; BOX.pill = { w: 21, h: 7.4 }; DMG.gun.pill = 0.05; DMG.rocket.pill = 4; DMG.bomb.pill = 7;   /* 콘크리트 벙커도 폭탄 직격 2발이면 부서진다 */ DMG.gun.bunker = 0.12;   // 콘크리트 벙커: 체력 14, 로켓 한 발에 4 → 4발을 맞아야 부서진다
 Object.assign(HP, { barracks: 12 }); Object.assign(BOX, { barracks: { w: 40, h: 7 }, aa: { w: 11, h: 9 } }); DMG.gun.barracks = 0.15; DMG.rocket.barracks = 14; DMG.bomb.barracks = 10;
-Object.assign(DMG.gun, { light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
+Object.assign(DMG.gun, { gold: 0.5, light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { gold: 10, light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { gold: 10, light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
 Object.assign(DMG.gun, { bunker: 0.4, barracks: 0.45, tower: 0.35, radar: 0.5, fuel: 0.6, pill: 0.2 });   // 기관총으로도 지상 건물을 부술 수 있다: 일반 벙커·병영·타워는 약 2초, 콘크리트 벙커는 약 4~5초 동안 맞히면 부서진다 (로켓 한 발이 여전히 가장 빠르다)
 const JP = { pill: 1, aa: 1, bunker: 1, cave: 1, radar: 1, barracks: 1, tank: 1 };   // 일본군이 있는 시설
 const SHIPS = { boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 }, DEF_W = { pill: 2, aa: 1, bunker: 1.5, cave: 2, radar: 1 }, AA_N = { pill: 1, aa: 1, dd: 2, bm: 3, bb: 5, cv: 3, tr: 1, cave: 1 }, AA_R = { pill: 500, aa: 500, cave: 500, dd: 500, bm: 500, bb: 500, cv: 500, tr: 500 };
@@ -2516,6 +2517,18 @@ function killEnemy(e) {
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + (Math.random() - 0.5) * 10, y: t.y, isl: t.isl, dir: Math.random() < 0.5 ? -1 : 1, v: 4 + Math.random() * 2.5, alive: true, st: 'walk', t: 0, ph: Math.random() * 6, deadT: 0, gun: null }); }
 function killSoldier(o) { if (!o.alive) return; o.alive = false; o.deadT = G.t; onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
+function goldStep(dt) {   // 황금 보급 트럭: 가끔 섬에 나타나 반대편 끝으로 달아난다 (놓치면 사라진다)
+  const m = G.m, M = G.cur; if (!m || G.scene !== 'play') return;
+  if (m.goldT === undefined) m.goldT = M && M.gen && (M.lvl || 1) >= 3 && M.goal !== 'duel' && ISLANDS.length && Math.random() < 0.45 ? 50 + Math.random() * 120 : 1e9;
+  if (m.t > m.goldT && p.mode === 'air') {
+    m.goldT = 1e9; const open = ISLANDS.map((q, k) => ({ q, k })).filter(o => !o.q.cleared); const o = open.length ? open.reduce((a, b) => Math.abs((a.q.a + a.q.b) / 2 - p.x) < Math.abs((b.q.a + b.q.b) / 2 - p.x) ? a : b) : null;
+    if (o) { const dir = p.x < (o.q.a + o.q.b) / 2 ? 1 : -1, x = dir > 0 ? o.q.a + 60 : o.q.b - 60; TARGETS.push({ type: 'gold', x, y: gh(x), hp: HP.gold, hp0: HP.gold, alive: true, burn: 0, fire: 0, deadT: 0, isl: -1, gIsl: o.k, dir, x0: x, bv: 0 }); G.toast = { text: 'A gold supply truck is escaping! Shoot it before it gets away', grade: 'yellow', until: G.t + 4 }; sfx('siren'); }
+  }
+  for (let i = TARGETS.length - 1; i >= 0; i--) { const t = TARGETS[i]; if (t.type !== 'gold') continue;
+    if (!t.alive) continue; const q = ISLANDS[t.gIsl]; t.x += t.dir * 13 * dt; t.y = gh(t.x); t.wh = (t.wh || 0) + dt * 13;
+    if (!q || (t.dir > 0 ? t.x > q.b - 40 : t.x < q.a + 40)) { TARGETS.splice(i, 1); G.toast = { text: 'The gold truck got away…', grade: 'brown', until: G.t + 2.5 }; }
+  }
+}
 function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고치면 일반 벙커가 다시 싸운다
   for (const t of TARGETS) if (t.type === 'bunker' && !t.alive && t.inside > 0) {
     t.repT -= dt; if (t.repT > 0) continue;
@@ -2524,6 +2537,7 @@ function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고�
   }
 }
 function soldierStep(dt) {
+  goldStep(dt);
   bunkerRepair(dt);   // 일본군: 섬 끝에서 끝까지 왔다 갔다, 부서진 대공포를 만나면 들어가서 살린다
   for (let i = SOLD.length - 1; i >= 0; i--) {
     const o = SOLD[i], s = ISLANDS[o.isl];
@@ -4099,6 +4113,15 @@ function drawTarget(c, t, dead) {
   const bdm = t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.45, bside = t.hitSide || 1;   // 체력이 반 아래면 맞은 쪽 절반이 무너진다
   if (bdm) { c.save(); c.beginPath(); if (bside > 0) c.rect(-60, -10, 60, 80); else c.rect(0, -10, 60, 80); c.clip(); }
   switch (t.type) {
+    case 'gold': {   // 황금 보급 트럭: 짐칸에 금빛 상자, 반짝임
+      c.save(); if (t.dir < 0) c.scale(-1, 1);
+      rect(-5, 1, 7, 2.6, '#5a6a3c'); rect(2, 1, 3, 3.4, '#64764a'); rect(3.2, 2.8, 1.4, 1.1, '#9fc4d0');
+      [-4.2, -1.7].forEach((x, i) => { rect(x, 3.6, 2.2, 1.7, i ? '#e8b923' : '#ffd23f'); rect(x + 0.2, 4.5, 1.8, 0.25, '#b8860b'); });
+      c.fillStyle = '#1f221c'; [-3.5, 3].forEach(x => { c.beginPath(); c.arc(x, 1, 0.95, 0, 7); c.fill(); }); c.fillStyle = '#777'; [-3.5, 3].forEach(x => { c.beginPath(); c.arc(x, 1, 0.35, 0, 7); c.fill(); });
+      c.restore();
+      if (t.alive) { const sp = (G.t * 3) % 1; c.fillStyle = 'rgba(255,240,150,' + (1 - sp) + ')'; c.beginPath(); c.arc(-3 + Math.sin(G.t * 7) * 2, 5.5 + sp * 3, 0.45, 0, 7); c.fill(); }
+      break;
+    }
     case 'camo': {   // 위장 포대: 수풀과 그물 아래 숨은 4연장 기관포, 들키면 그물이 옆으로 걷힌다
       const op = t.open ? clamp((G.t - (t.openT || 0)) / 0.6, 0, 1) : 0;
       if (op > 0) { for (let i = -2; i <= 2; i++) { c.fillStyle = i % 2 ? '#7d8a52' : '#6f7d48'; c.beginPath(); c.ellipse(i * 1.6, 0.7, 1, 0.75, 0, 0, 7); c.fill(); } drawQuad(c, t); }

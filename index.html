@@ -60,9 +60,12 @@ const KO = {"LOOP":"공중제비","At speed (250 km/h+) keep holding ▲ to loop
 const trCache = new Map(); let trRe = null;
 const KO_SHIP = { 'large battleship': '대형 전함', 'small battleship': '소형 전함', 'battleship': '전함', 'carrier': '항공모함', 'transport': '수송선', 'destroyer': '구축함' };
 const koShips = x => x.replace(/(\d+) (large battleship|small battleship|battleship|carrier|transport|destroyer)s?/g, (m, n, k) => KO_SHIP[k] + ' ' + n + '척');
+const eul = w => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; };   // 받침에 맞는 조사
 const KO_RULES = [   // 문장 전체를 한국어 어순으로 바꾸는 규칙
-  [/^Shoot down the enemy ace "(.+)" in a one-on-one dogfight$/, (m, n) => '적 에이스 "' + tr(n) + '"를 1대1 공중전으로 격추하세요'],
+  [/^Shoot down the enemy ace "(.+)" in a one-on-one dogfight$/, (m, n) => '적 에이스 "' + tr(n) + '"' + eul(tr(n)) + ' 1대1 공중전으로 격추하세요'],
   [/^Enemy ace "(.+)" is coming! One on one$/, (m, n) => '적 에이스 "' + tr(n) + '" 출현! 1대1 결투'],
+  [/^Shoot down the enemy ace "(.+)" — he brings two wingmen$/, (m, n) => '적 에이스 "' + tr(n) + '"' + eul(tr(n)) + ' 격추하세요 — 호위기 둘을 데려옵니다'],
+  [/^Enemy ace "(.+)" is coming with two wingmen!$/, (m, n) => '적 에이스 "' + tr(n) + '" 출현! 호위기 둘을 데려왔다'],
   [/^Clear (both islands|all (\d+) islands|the island) of every building and soldier(?: and sink (.+?) with torpedoes( \(strip.*\))?| to force a surrender)$/, (m, sc, n, sh, st) => (sc[0] === 'b' ? '두 섬의' : sc[0] === 'a' ? '섬 ' + n + '개의' : '섬의') + ' 건물과 병사를 모두 없애' + (sh ? '고 ' + koShips(sh) + '을 어뢰로 격침하세요' + (st ? ' (전함은 대공포와 기관총을 먼저 모두 부수세요)' : '') : ' 항복을 받아 내세요')],
   [/^Sink (.+) with torpedoes$/, (m, sh) => koShips(sh) + '을 어뢰로 격침하세요'],
   [/^Shoot down (\d+) Zeros and destroy every enemy aircraft parked on the airfields$/, (m, n) => '제로센 ' + n + '기를 격추하고 비행장의 지상 적기를 모두 파괴하세요'],
@@ -112,6 +115,7 @@ Object.assign(KO, {
   'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)': '현상금·아이템·작전 보수로 정비창(U)에서 무기와 강화를 삽니다',
   'WEAPONS': '무기', 'ENEMIES': '적', 'MONEY': '돈',
   'DOUBLE!': '더블!', 'TRIPLE!': '트리플!', 'QUAD!': '쿼드!', 'RAMPAGE!': '대폭주!', 'UNSTOPPABLE!': '막을 수 없다!', 'LEGENDARY!': '전설!',
+  'Ace squadron': '에이스 편대', 'Open sea · 1 enemy ace · 2 wingmen': '먼바다 · 적 에이스 1 · 호위기 2', 'The ace no longer flies alone: two veteran wingmen guard his tail. Down the leader to win': '이제 에이스는 혼자 오지 않습니다. 노련한 호위기 둘이 꼬리를 지킵니다. 대장을 떨어뜨리면 승리', 'Pick off a wingman first, or catch the leader when he breaks away': '호위기부터 하나씩 떨어뜨리거나, 대장이 떨어져 나올 때를 노리세요', 'This time the ace does not come alone': '이번에는 에이스가 혼자 오지 않는다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1828,6 +1832,7 @@ const INTEL = [
   { k: 'runway', lv: 6, n: 'Enemy airfield', d: 'Zeros wait on the runway and scramble when you come close', tip: 'Strafe the parked planes before they take off', q: 'A long flat strip in the jungle', pt: { plane: 'zero', z: 6, ground: true } },
   { k: 'ace', lv: 7, n: 'Enemy ace', d: 'A named veteran pilot duels you one on one. Smarter moves, tougher plane', tip: 'Read the ◆ maneuver label and cut inside his turn', q: 'A famous pilot has heard your name', pt: { plane: 'ace', z: 7 } },
   { k: 'balloon', lv: 8, n: 'Barrage balloon', d: 'A gas balloon on a steel cable. Fly into the cable or the balloon and your plane is torn up', tip: 'Shoot the balloon down, or fly well above it', q: 'Something is floating over the island on a string', pt: { fn: c => drawBalloonShape(c, 0), z: 7 } },
+  { k: 'squad', lv: 14, n: 'Ace squadron', d: 'The ace no longer flies alone: two veteran wingmen guard his tail. Down the leader to win', tip: 'Pick off a wingman first, or catch the leader when he breaks away', q: 'This time the ace does not come alone', pt: { fn: c => { [[6, 2, 'ace', 1], [-9, 6, 'zero', 0.85], [-9, -3.5, 'zero', 0.85]].forEach(([x, y, t, k]) => { c.save(); c.translate(x, y); c.scale(k, k); drawZero(c, t); c.restore(); }); }, z: 5.4 } },
   { k: 'fuel', lv: 9, n: 'Fuel depot', d: 'Rows of fuel drums. One hit sets off a huge fireball that wrecks everything near it', tip: 'Blow it up while buildings stand beside it', q: 'Something on this island is very flammable', pt: { t: 'fuel', z: 4.2 } },
   { k: 'strider', lv: 10, n: "Iron Strider 'Tetsujin'", d: 'A giant walking war machine strides across the island', tip: 'Hit it with rockets from far away', q: 'The ground shakes. Something huge is walking', pt: { boss: 'strider', z: 5.4 } },
   { k: 'light', lv: 12, n: 'Searchlight', d: 'A powerful lamp sweeps the sky. When the beam catches you, every gun nearby aims much better', tip: 'Stay out of the beam, or shoot the lamp first', q: 'Tonight the sky will not stay dark', pt: { t: 'light', z: 9 } },
@@ -2043,7 +2048,8 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
     M.bonus = () => p.fuel >= 10; M.bonusTxt = 'return with over 10% fuel';
   } else if (goal === 'duel') {   // 이름 붙은 적 에이스와 1대1 공중전
     M.aceName = ACE_NAMES[Math.floor(R() * ACE_NAMES.length)]; M.aceType = L >= 12 ? 'n1k' : 'ace'; M.kind = 'Ace duel'; M.isl = 'Open sea · 1 enemy ace';
-    M.brief = 'Shoot down the enemy ace "' + M.aceName + '" in a one-on-one dogfight'; M.bonus = () => p.hp >= 50; M.bonusTxt = 'finish with over 50% airframe';
+    M.brief = 'Shoot down the enemy ace "' + M.aceName + '" in a one-on-one dogfight'; M.bonus = () => p.hp >= 50;
+    if (unitOn('squad', L)) { M.isl = 'Open sea · 1 enemy ace · 2 wingmen'; M.brief = 'Shoot down the enemy ace "' + M.aceName + '" — he brings two wingmen'; } M.bonusTxt = 'finish with over 50% airframe';
   } else {
     M.kind = 'Fleet defense'; M.brief = 'Stop the incoming bombers and torpedo planes to protect the carrier';
     M.bonus = () => G.carrierHp >= 70; M.bonusTxt = 'carrier above 70%';
@@ -2480,6 +2486,7 @@ function missionStep(dt) {
     const sd = p.mode === 'air' ? (p.vx >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); spawnEnemy(M.aceType || 'ace', p.x + sd * 2400, 320, 5); const e = ENE[ENE.length - 1];   // 내가 날아가는 앞쪽에서 마주 보고 온다
     e.boss = true; e.name = M.aceName; e.hp = e.hpM = Math.max(18, e.hp * 3); e.h = sd > 0 ? Math.PI : 0; m.boss = e;
     G.toast = { text: 'Enemy ace "' + M.aceName + '" is coming! One on one', grade: 'yellow', until: G.t + 4 };
+    if (M.gen && unitOn('squad', M.lvl || 1)) { for (const dy of [-40, 40]) { spawnEnemy(ZR, e.x + sd * 90, 320 + dy, 4); const w = ENE[ENE.length - 1]; w.h = e.h; w.wing = true; } G.toast = { text: 'Enemy ace "' + M.aceName + '" is coming with two wingmen!', grade: 'yellow', until: G.t + 4 }; }   // 14레벨부터: 에이스가 호위기 둘을 데려온다
   }
   if (m.queue && m.queue.length) {
     m.qt = (m.qt || 0) - dt; const nf = ENE.filter(e => !e.dead && e.type !== 'd4y' && e.type !== 'b6n').length, nx = m.queue[0], isB = nx === 'd4y' || nx === 'b6n';
@@ -4757,7 +4764,7 @@ function drawScene() {
     c.fillStyle = '#ffd23f'; c.font = '900 34px system-ui,sans-serif'; c.fillText(cu ? 'Custom ' + (N.empty ? '' : L + ' / ' + nCu) : sk ? 'Skirmish · Level ' + N.lvl : 'Op ' + N.lvl, 480, 150);
     c.font = '700 14px system-ui,sans-serif'; c.fillStyle = st ? '#ffd23f' : '#9fb0c4'; c.fillText(cu ? 'Your own campaign · difficulty ' + (N.empty ? '-' : N.lvl) + ' · no progress saved' : sk ? 'Free play · random level and map · no campaign progress saved' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  cleared' : L === top ? 'New operation' : 'Not cleared yet', 480, 173);
     c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText(N.name, 480, 204);
-    c.fillStyle = '#b9c7d8'; { const kl = N.kind + ' · ' + TINT_KO[N.tint] + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? 1 : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 15, '600', 600); c.fillText(kl, 480, 232); }
+    c.fillStyle = '#b9c7d8'; { const kl = N.kind + ' · ' + TINT_KO[N.tint] + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? (unitOn('squad', N.lvl || 1) && N.gen ? 3 : 1) : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 15, '600', 600); c.fillText(kl, 480, 232); }
     c.fillStyle = '#e6edf5'; fitFont(c, N.brief, 17, '700', 600); c.fillText(N.brief, 480, 268);
     c.fillStyle = '#ffd23f'; fitFont(c, '★3: lose no aircraft and ' + N.bonusTxt, 14, '600', 600); c.fillText('★3: lose no aircraft and ' + N.bonusTxt, 480, 296);
     c.fillStyle = '#9fb0c4'; c.font = '600 13px system-ui,sans-serif'; { const rw = !cu && !sk ? LV_REWARD[L] : null; if (rw && !isUnl(rw)) { c.fillStyle = '#ffc83d'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Clear reward: new weapon — ' + wpnName(rw), 480, 332); } else c.fillText(cu ? 'Missions come from editor.html · ◀ ▶ chooses which one' : sk ? 'R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)' : 'Campaign: levels 1-20 get harder in order · clear Level 20 for the medal ceremony', 480, 332); }

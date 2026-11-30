@@ -127,6 +127,7 @@ Object.assign(KO, {
   'Keep more height over the islands; pull up early': '섬 위에서는 더 높이 날고, 일찍 기수를 드세요',
   'Tap the elevator button to go down and finish': '엘리베이터 버튼을 눌러 내려가면 작전이 끝납니다', 'Taxi to the elevator with ◀▶ and tap its button': '◀▶ 로 엘리베이터까지 가서 버튼을 누르세요', 'Elevator button: go down — refuel, repair and choose your weapons': '엘리베이터 버튼: 내려가서 급유·수리하고 무기를 고릅니다', 'Hold ◀ or ▶ to speed up and take off · in the air, hold the fire buttons on the right': '◀ 또는 ▶ 를 누르고 있으면 가속해 이륙 · 하늘에서는 오른쪽 발사 버튼을 누르고 있으세요',
   'A gold supply truck is escaping! Shoot it before it gets away': '황금 보급 트럭이 달아납니다! 놓치기 전에 쏘세요', 'The gold truck got away…': '황금 트럭을 놓쳤습니다…',
+  'SLOW DOWN': '속도 줄이기', 'ON GLIDE': '진입선 좋음', 'HIGH ▼': '높음 ▼', 'LOW ▲': '낮음 ▲',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1516,6 +1517,20 @@ function comboStep(x, y) {   // 3초 안에 잇달아 부수면 콤보: 화면 �
   const m = G.m; if (!m) return;
   m.cn = m.cT !== undefined && G.t - m.cT < 3 ? (m.cn || 1) + 1 : 1; m.cT = G.t; m.cBest = Math.max(m.cBest || 0, m.cn); if (m.cn >= 2) statAdd('combo', m.cn, true);
   if (m.cn >= 2) { const bonus = 25 * m.cn * (m.cn - 1); addMoney(Math.round(bonus * magK()), x, y + 10); G.combo = { n: m.cn, t0: G.t }; sfx('green'); if (m.cn >= 3) buzz(25, 0); }
+}
+function drawGlide(c) {   // 착함 유도등: 항모로 다가갈 때 비행기 옆에 이상적인 3.5도 진입선보다 높은지 낮은지 보여 준다
+  if (G.scene !== 'play' || p.mode !== 'air' || !p.tookOff || p.turn > 0 || G.result || G.auto) return;
+  const dir = p.vx >= 0 ? 1 : -1, touchXr = dir > 0 ? 60 : 310, d = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
+  if (d < 40 || d > 2200 || p.y > deckH + 240 || Math.abs(p.vx) < 1) return;
+  const err = (p.y - deckH) - d * 0.061, k = clamp(err / 30, -1, 1), fast = kts() > LAND_KT * 0.95, a = clamp((2200 - d) / 300, 0, 1);
+  const X = sx(p.x) - dir * 46, Y = sy(p.y), col = Math.abs(err) < 5 ? '#59d37a' : Math.abs(err) < 15 ? '#ffd23f' : '#ff5a3c';
+  c.save(); c.globalAlpha = 0.9 * a;
+  c.fillStyle = 'rgba(8,14,24,0.7)'; c.beginPath(); c.roundRect(X - 9, Y - 44, 18, 88, 9); c.fill(); c.strokeStyle = fast ? '#ff5a3c' : 'rgba(255,255,255,0.35)'; c.lineWidth = fast ? 2.5 : 1; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(X - 7, Y); c.lineTo(X + 7, Y); c.stroke();   // 가운데가 이상적인 높이
+  const by = Y - k * 36; c.fillStyle = col; c.beginPath(); c.arc(X, by, 6, 0, 7); c.fill();   // 공: 위면 너무 높고 아래면 너무 낮다
+  c.textAlign = 'center'; c.font = '800 13px system-ui,sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.7)';
+  const t = fast ? 'SLOW DOWN' : Math.abs(err) < 5 ? 'ON GLIDE' : err > 0 ? 'HIGH ▼' : 'LOW ▲'; c.strokeText(t, X, Y + 58); c.fillStyle = fast ? '#ff8a73' : col; c.fillText(t, X, Y + 58);
+  c.restore();
 }
 function drawCapPop(c) {   // 섬 탈환: 가운데에 큰 초록 글씨와 보너스
   const C = G.capPop; if (!C || G.t - C.t0 > 2.6 || G.t < C.t0) return;
@@ -5913,7 +5928,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
-  ctx0.save(); try { ctx0.setTransform(m); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
+  ctx0.save(); try { ctx0.setTransform(m); drawGlide(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }

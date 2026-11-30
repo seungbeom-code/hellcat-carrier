@@ -612,6 +612,7 @@ function stepFx(dt) {
     G.burn.next = G.t + 0.07; const onShip = G.burn.ship !== false, bx = (onShip ? ship.x + G.burn.xr : G.burn.x) + (Math.random() - 0.5) * 6;
     FX.push({ k: !G.burn.smokeOnly && Math.random() < 0.35 ? 'fire' : 'smoke', x: bx, y: G.burn.y + Math.random() * 2, vx: (onShip ? ship.v : 0) - 4 + Math.random() * 3, vy: 5 + Math.random() * 5, life: 1.4 + Math.random(), t: 0, s: 2 + Math.random() * 3 });
   }
+  if (FX.length > 600) FX.splice(0, FX.length - 600);   // 큰 폭발이 겹쳐도 휴대폰이 버벅이지 않게 오래된 효과부터 뺀다
   for (let i = FX.length - 1; i >= 0; i--) {
     const q = FX[i]; q.t += dt; q.life -= dt;
     if (q.deb) {

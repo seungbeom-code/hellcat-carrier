@@ -132,6 +132,7 @@ Object.assign(KO, {
   'Veteran': '베테랑', 'Tougher · pay x1.5': '더 강함 · 보상 1.5배', 'Tap to turn on': '눌러서 켜기',
   'Veteran mode unlocked — turn it on in the campaign menu': '베테랑 모드 해금 — 캠페인 메뉴에서 켤 수 있습니다',
   'Rain': '비',
+  'HOLD': '꾹 누르기', 'FIRE': '발사',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1545,6 +1546,16 @@ function drawRain(c) {   // 비: 화면 위에 비스듬한 빗줄기, 밤에는
   c.stroke();
   if (G.cur.tint === 'night' || G.cur.tint === 'dusk') { const ph = (t % 11) / 11; if (ph > 0.96) { c.fillStyle = 'rgba(230,240,255,' + (0.28 * (1 - Math.abs(ph - 0.98) * 50)) + ')'; c.fillRect(x0, y0, w, h); } }
   c.restore();
+}
+function drawCoach(c) {   // 처음 하는 사람의 첫 작전: 눌러야 할 버튼 위에 고동치는 고리와 글
+  const M = G.cur; if (!IS_TOUCH || G.scene !== 'play' || !M || !M.gen || M.skirmish || M.lvl !== 1 || (G.save.best || 0) > 0 || G.paused || G.intro || hangarOpen() || G.result || G.auto) return;
+  let r = null, label = '';
+  if (p.mode === 'taxi' || (p.mode === 'deck' && !p.tookOff)) { r = DPAD.find(d => d.k === (p.s > 0 ? 'right' : 'left')); label = 'HOLD'; }
+  else if (p.mode === 'air' && TARGETS.some(t => t.alive && Math.abs(t.x - p.x) < 700)) { r = fireBtns()[0]; label = 'FIRE'; }
+  if (!r) return;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, ph = (performance.now() / 900) % 1, R = Math.max(r.w, r.h) * 0.55;
+  c.save(); c.strokeStyle = 'rgba(255,210,63,' + (1 - ph) + ')'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, R + ph * 22, 0, 7); c.stroke();
+  c.fillStyle = '#ffd23f'; c.font = '900 16px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(30,20,0,0.8)'; c.strokeText(label, cx, r.y - 14); c.fillText(label, cx, r.y - 14); c.restore();
 }
 function drawCapPop(c) {   // 섬 탈환: 가운데에 큰 초록 글씨와 보너스
   const C = G.capPop; if (!C || G.t - C.t0 > 2.6 || G.t < C.t0) return;
@@ -5952,7 +5963,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
-  ctx0.save(); try { ctx0.setTransform(m); drawGlide(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
+  ctx0.save(); try { ctx0.setTransform(m); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }

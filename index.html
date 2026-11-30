@@ -2052,6 +2052,7 @@ function drawNewTags(c) {   // 처음 나오는 작전에서 새 적 머리 위�
   if (k === 'balloon') { for (const b of BALLOONS) if (b.alive) { const P = balPos(b); pts.push([P.x, P.y + 8]); } }
   else if (k === 'flyboat') { for (const b of BIGS) if (b.alive) pts.push([b.x, b.y + 16 * BIG_K]); }
   else if (ES[k]) { for (const e of ENE) if (!e.dead && e.type === k) pts.push([e.x, e.y + 16]); }
+  else if (k === 'squad') { for (const e of ENE) if (!e.dead && (e.boss || e.wing)) pts.push([e.x, e.y + 16]); }
   else if (k === 'strider' || k === 'twin') { for (const t of TARGETS) if (t.boss && t.alive) pts.push([t.x, t.y + 36]); }
   else for (const t of TARGETS) if (t.alive && t.type === k && !(k === 'camo' && !t.open)) pts.push([t.x, t.y + ((BOX[t.type] && BOX[t.type].h) || 6) + (k === 'pill' ? 20 : k === 'tower' ? 22 : 9)]);
   const bob = Math.sin(G.t * 5) * 2.5, a = 0.75 + 0.25 * Math.sin(G.t * 7);
@@ -2118,6 +2119,7 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
     if (goal === 'defend') { const l = []; for (let j = 0, nb = Math.max(2, Math.round(Math.min(6, 2 + Math.floor(L / 3) + ri(0, 1)) * 0.7)); j < nb; j++) l.push(R() < 0.5 ? 'd4y' : 'b6n'); M.waves.push({ t: 25 + k * 70, l: l.concat(fighters().slice(0, ri(1, 3))) }); }
     else M.waves.push({ t: (L <= 9 ? 70 : 40) + k * 95 + ri(0, 20), l: fighters() });
   }
+  { const nt = ['n1k', 'j2m', 'j1n'].find(k => unitLv(k) === L); if (nt && M.waves.length && !M.waves.some(w => w.l.includes(nt))) { M.waves.forEach((w, i) => { if (i < 2) w.l[0] = nt; }); } }   // 새 적기가 처음 나오는 작전에는 앞 두 무리에 꼭 넣는다
   // 섬
   let x = 6000; spec.isl.forEach(t => { const w = t === 'b' ? 1700 : 1000; M.islands.push([x, w, 20]); x += w + 300; });
   const extra = [];

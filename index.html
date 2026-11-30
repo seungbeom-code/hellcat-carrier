@@ -1092,6 +1092,7 @@ const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
 const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], r3x2: ['rk', 2], hvar: ['rk', 2], hvarx4: ['rk', 3], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
 const LV_REWARD = { 2: 'r3', 3: 'm500', 4: 'ap', 6: 'hvar', 8: 'r3x2', 9: 'nap', 11: 'inc', 12: 'hvy', 13: 'c20', 15: 'clus', 16: 'hvarx4', 17: 'clu', 18: 'gat', 19: 'tiny' };   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
+const unlockHint = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k] === id); return L && G.mode === 'campaign' ? (ko ? '작전 ' + L + ' 클리어' : 'Clear Op ' + L) : (ko ? '아이템으로 해금' : 'item unlock'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
 const wpnName = id => { const w = wpnOf(id); return w ? (LANG === 'ko' ? w.k : w.n) : id; };
 function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 (예전 저장에도)
@@ -1202,7 +1203,7 @@ function drawArsenal(c) {
       card(r, eq, eq ? '#ffd23f' : null); c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(g.ic, r.x + 12, r.y + 33);
       c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(ko ? g.k : g.n, r.x + 50, r.y + 20);
       c.fillStyle = '#9fb3c8'; c.font = '600 12px system-ui,sans-serif'; c.fillText((ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s · ' + (ko ? '위력 ' : 'Power ') + 'x' + g.dm, r.x + 50, r.y + 38);
-      chip(r.x + r.w - 10, r.y + 24, eq ? (ko ? '장착 중' : 'Equipped') : own ? (ko ? '장착' : 'Equip') : (ko ? '🔒 아이템으로 해금' : '🔒 Unlock by item drop'), eq ? '#ffc83d' : own ? 'rgba(52,120,190,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#1c1405' : '#fff');
+      chip(r.x + r.w - 10, r.y + 24, eq ? (ko ? '장착 중' : 'Equipped') : own ? (ko ? '장착' : 'Equip') : '🔒 ' + unlockHint(r.k, ko), eq ? '#ffc83d' : own ? 'rgba(52,120,190,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#1c1405' : '#fff');
     }
   } else {
     const eqN = (G.save.eq || []).length;
@@ -1771,7 +1772,7 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
       const D = shopTab(k)[ch.id], un = isUnl(ch.id), on = ch.id === cur, r = ch.r;
       rr(r.x, r.y, r.w, r.h, 9, on ? 'rgba(255,210,63,0.2)' : un ? 'rgba(44,62,86,0.95)' : 'rgba(30,38,48,0.95)', on ? '#ffd23f' : un ? 'rgba(140,170,210,0.35)' : null);
       c.textAlign = 'center'; c.fillStyle = on ? '#ffe27a' : un ? '#e8eef5' : '#5c6878'; c.font = F(800, 14); c.fillText((un ? '' : '🔒 ') + (ko ? D.sk : D.s), r.x + r.w / 2, r.y + 22);
-      c.font = F(700, 12); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#4c5664'; c.fillText(un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : (ko ? '아이템으로 해금' : 'item unlock'), r.x + r.w / 2, r.y + 40);
+      c.font = F(700, 12); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#4c5664'; c.fillText(un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : unlockHint(ch.id, ko), r.x + r.w / 2, r.y + 40);
     }
     // 고른 종류 설명
     const iy = C.y + 168; rr(C.x + 12, iy, C.w - 24, 88, 10, 'rgba(12,22,36,0.9)');

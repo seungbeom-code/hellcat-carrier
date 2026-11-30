@@ -5638,6 +5638,16 @@ function drawPlaneFront(c) {   // 정면에서 본 아군기: 날개 끝을 위�
   c.fillStyle = '#c9ced4'; c.beginPath(); c.arc(0, 0, 0.3, 0, 7); c.fill();
   c.strokeStyle = '#2b2b2b'; c.lineWidth = 0.38; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.9, 2.4); c.lineTo(0.9, -2.4); c.stroke(); c.lineCap = 'butt';   // 멈춘 프로펠러
 }
+function navLights(c) {   // 어두워지면 꼬리의 흰 등과 날개 끝 항법등(오른쪽으로 날면 왼날개 빨강, 왼쪽이면 오른날개 초록)을 켜서 내 비행기가 잘 보이게 한다
+  const a = clamp(((G.dark || 0) - 0.1) * 5, 0, 1); if (a <= 0) return;
+  const R = 7 / Math.max(0.35, cam.z), blink = (G.t % 1.2) < 0.12 ? 1.6 : 1;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const [x, y, col, k] of [[-9.8, 4.0, '255,248,230', blink], [0.8, -1.0, p.s > 0 ? '255,70,60' : '90,255,130', 1]]) {
+    const r = R * k, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + col + ',' + (0.95 * a) + ')'); g.addColorStop(0.3, 'rgba(' + col + ',' + (0.45 * a) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  c.restore();
+}
 function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 m
   const c = ctx;
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-5.5, -0.8); c.lineTo(-7.5, -2.95); c.lineTo(-7.0, -3.05); c.stroke(); }
@@ -6074,7 +6084,7 @@ function drawWorld() {
         }
         c.rotate(p.th + jit); c.scale(1, p.s);
         if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, p.gear);
-        else drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 });
+        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 }); navLights(c); }
       }
     });
   }

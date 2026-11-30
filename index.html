@@ -127,7 +127,7 @@ Object.assign(KO, {
   'Keep more height over the islands; pull up early': '섬 위에서는 더 높이 날고, 일찍 기수를 드세요',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
-const KO_INTEL_RULES = [[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
+const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
 KO_RULES.push(...KO_INTEL_RULES);
 if (LANG === 'ko') {
   try { document.documentElement.lang = 'ko'; document.title = tr(document.title); } catch (e) {}
@@ -1529,6 +1529,7 @@ function drawCombo(c) {
 function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
   if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
   if (src !== 'soldier') comboStep(x, y);
+  { const kk = src === 'parked' ? 'runway' : src.startsWith('B_') ? 'strider' : src === 'soldier' ? 'soldier' : INTEL.some(it => it.k === src) && !ES[src] ? src : null; if (kk) statAdd('k_' + kk); }
   if (src === 'zero1' || src === 'zero2' || src === 'ace' || src === 'boss' || src === 'flyboat') statAdd('planes');
   if (src === 'flyboat') statAdd('flyboats'); else if (src === 'balloon') statAdd('balloons'); else if (src === 'boss') statAdd('aces'); else if (src.startsWith('B_')) statAdd('giants'); else if (src !== 'soldier' && src !== 'parked' && !src.startsWith('zero') && src !== 'ace') statAdd('bld');   // 병사는 콤보에 넣지 않는다 (너무 쉽게 쌓인다)
   if (src === 'boss' || src.startsWith('B_') || src === 'flyboat') buzz([40, 50, 40, 50, 120], 0); else if (src === 'ace') buzz([30, 40, 30], 0);
@@ -2010,6 +2011,7 @@ function drawIntelCard(c, it, age, foot, badge) {   // 적 카드 한 장: 뒤�
 }
 const FILES_P = { x: 30, y: 24, w: 900, h: 492 }, FILES_CLOSE = { x: 792, y: 34, w: 126, h: 36 };
 const filesCell = i => { const cols = 7, w = 116, h = 132, gx = 10, gy = 10, x0 = 480 - (cols * w + (cols - 1) * gx) / 2; return { x: x0 + (i % cols) * (w + gx), y: 86 + Math.floor(i / cols) * (h + gy), w, h }; };
+const killsOf = k => k === 'twin' ? statOf('k_strider') : k === 'squad' ? statOf('k_ace') : statOf('k_' + k);
 function drawFiles(c) {   // 적 도감: 만난 적은 색으로, 아직 못 만난 적은 그림자와 처음 나오는 작전 번호로
   const F = G.files, nSeen = INTEL.filter(it => intelSeen(it.k)).length;
   c.save(); c.fillStyle = 'rgba(4,10,20,0.75)'; c.fillRect(-OX, -OY, VW, VH);
@@ -2023,9 +2025,10 @@ function drawFiles(c) {   // 적 도감: 만난 적은 색으로, 아직 못 만
     drawIntelPic(c, it, r.x + 4, r.y + 4, r.w - 8, 78, !sn);
     c.fillStyle = sn ? '#fff' : '#7f8ea0'; const nm = sn ? it.n : '???'; fitFont(c, nm, 13, '800', r.w - 8); c.fillText(nm, r.x + r.w / 2, r.y + 100);
     c.fillStyle = sn ? '#9fb3c8' : '#ffd23f'; c.font = '700 11px system-ui,sans-serif'; c.fillText('Op ' + it.lv, r.x + r.w / 2, r.y + 120);
+    { const n = killsOf(it.k); if (sn && n > 0) { c.fillStyle = '#ffd23f'; c.font = '900 11px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('×' + n, r.x + r.w - 7, r.y + 16); c.textAlign = 'center'; } }
   });
   c.restore(); c.textAlign = 'left';
-  if (F.card) { drawIntelCard(c, F.card, (performance.now() - F.t0) / 1000, 'Tap or press any key to go back', intelSeen(F.card.k) ? 'ENEMY FILE' : 'NOT MET YET'); }
+  if (F.card) { const n = killsOf(F.card.k), sd = F.card.k === 'barracks' ? statOf('k_soldier') : 0; drawIntelCard(c, F.card, (performance.now() - F.t0) / 1000, 'Destroyed ' + n + (sd ? ' · soldiers ' + sd : '') + ' · tap or press any key to go back', intelSeen(F.card.k) ? 'ENEMY FILE' : 'NOT MET YET'); }
 }
 function filesTap(m) {
   const F = G.files; if (F.card) { F.card = null; return; }
@@ -2487,6 +2490,7 @@ function hurt(d, why) {
 }
 function killEnemy(e) {
   if (e.dead) return; e.dead = true; if (e.boss && G.m) G.m.bossDown = true;
+  if (G.scene === 'play' && e.type !== 'd4y' && e.type !== 'b6n') statAdd('k_' + (e.boss ? 'ace' : e.type));
   if (e.type !== 'd4y' && e.type !== 'b6n') onKill(e.boss ? 'boss' : e.type === 'ace' || e.type === 'n1k' || e.type === 'j2m' || e.type === 'j1n' ? 'ace' : (e.rk || 1) >= 3 ? 'zero2' : 'zero1', e.x, e.y); e.vx = Math.cos(e.h) * e.v; e.vy = Math.sin(e.h) * e.v * 0.5;
   if (e.rv) {   // 돌아서던 중 격추: 화면 안쪽/바깥쪽으로 돌던 중이라 옆으로는 거의 움직이지 않았다. 그 속도에서 이어서, 돌던 힘(관성)으로 계속 돌며 기수를 숙이고 나선으로 떨어진다
     const R = e.rv, gm = Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h))), ph = (R.f0 > 0 ? 0 : Math.PI) + R.a, cg = Math.cos(gm) * e.v;

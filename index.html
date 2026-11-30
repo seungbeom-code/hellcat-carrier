@@ -1411,12 +1411,61 @@ function drawStrider(c, t) {
   c.restore();
   leg(0, false);
 }
+function drawKurogane(c, t) {   // 가을 보스: 검은 강철 요새 전차 (원점: 바닥 가운데, 앞이 +x, 몸집 약 24×25)
+  const an = t.an || 0, ra = clamp(t.aim !== undefined ? (t.dir > 0 ? angd(t.aim, 0) : angd(Math.PI, t.aim)) : 0, -0.25, 0.7), fire = t.burst > 0, gold = '#c9a23a', iron = '#26282c', iron2 = '#34373c';
+  // 무한궤도: 바퀴는 움직인 만큼 돈다
+  bPoly(c, [[-11, 0], [10.5, 0], [12.6, 2.6], [10.5, 5.2], [-11, 5.2], [-12.8, 2.6]], '#161618', '#060607');
+  for (let k = 0; k < 14; k++) { const x = -11 + ((k * 1.7 + an * 1.2) % 23.8 + 23.8) % 23.8; c.fillStyle = '#2b2b2e'; c.fillRect(x, 4.9, 0.8, 0.5); c.fillRect(x, -0.2, 0.8, 0.45); }
+  for (let k = 0; k < 7; k++) { const x = -8.7 + k * 2.9; c.fillStyle = '#3c3d41'; c.beginPath(); c.arc(x, 2.6, 1.5, 0, 7); c.fill(); c.strokeStyle = '#18191b'; c.lineWidth = 0.3; c.beginPath(); for (let j = 0; j < 3; j++) { const a = -an * 1.6 + j * 2.094; c.moveTo(x, 2.6); c.lineTo(x + Math.cos(a) * 1.3, 2.6 + Math.sin(a) * 1.3); } c.stroke(); c.fillStyle = gold; c.beginPath(); c.arc(x, 2.6, 0.35, 0, 7); c.fill(); }
+  // 차체와 옆 장갑판 (금빛 테두리)
+  bPoly(c, [[-12, 5.2], [10.5, 5.2], [13.4, 8.6], [11.6, 12.4], [-10.8, 12.4], [-12.8, 8.8]], iron2, '#0d0e10');
+  for (let k = 0; k < 5; k++) bPoly(c, [[-11 + k * 4.6, 6], [-7 + k * 4.6, 6], [-7.4 + k * 4.6, 10.6], [-10.6 + k * 4.6, 10.6]], k % 2 ? iron : '#2e3135', '#0d0e10');
+  c.fillStyle = gold; c.fillRect(-11.6, 11.6, 23, 0.45); c.fillRect(-11.6, 5.5, 22.5, 0.35);
+  for (let k = 0; k < 9; k++) { c.fillStyle = '#55585e'; c.beginPath(); c.arc(-10.4 + k * 2.6, 8.4, 0.25, 0, 7); c.fill(); }
+  // 뒤쪽 굴뚝 둘 (검은 연기)
+  for (const x of [-10.2, -8.4]) { bPoly(c, [[x - 0.7, 12.4], [x + 0.7, 12.4], [x + 0.6, 17.2], [x - 0.6, 17.2]], '#1b1c1f'); c.fillStyle = 'rgba(40,40,44,0.45)'; const k = (((G.t * 1.4 + x) % 1) + 1) % 1; c.beginPath(); c.arc(x - k * 2, 17.6 + k * 4, 0.8 + k * 1.6, 0, 7); c.fill(); }
+  // 포탑과 지휘탑
+  bPoly(c, [[-6.8, 12.4], [6.4, 12.4], [8.2, 15], [6.8, 19.6], [-5.6, 19.6], [-7.6, 15.6]], iron2, '#0d0e10');
+  c.fillStyle = '#f2f2ee'; c.beginPath(); c.arc(-1.6, 16, 1.9, 0, 7); c.fill(); c.fillStyle = '#c8262c'; c.beginPath(); c.arc(-1.6, 16, 1.25, 0, 7); c.fill();   // 붉은 원 표식
+  bPoly(c, [[-4.2, 19.6], [1.4, 19.6], [1.2, 24.4], [-3.8, 24.4]], iron, '#0d0e10'); c.fillStyle = gold; c.fillRect(-4.2, 24.1, 5.6, 0.4);
+  c.fillStyle = '#0f1013'; c.fillRect(-2.6, 22, 3.8, 1.1); bGlow(c, -0.6, 22.5, 3, 'rgba(255,60,40,A)', 0.5 + 0.25 * Math.sin(G.t * 5)); c.fillStyle = BCOL.red; c.fillRect(-2.3, 22.3, 3.2, 0.5);   // 붉은 시야창
+  c.strokeStyle = '#1b1c1f'; c.lineWidth = 0.25; c.beginPath(); c.moveTo(-1.2, 24.4); c.lineTo(-1.2, 27.4); c.stroke(); c.fillStyle = '#c8262c'; c.fillRect(-1.2, 26.2, 1.6, 1.1);   // 안테나와 깃발
+  c.fillStyle = '#d8dde2'; c.font = 'bold 2px sans-serif'; c.save(); c.translate(3.4, 13.4); c.scale(t.dir < 0 ? -1 : 1, -1); c.textAlign = 'center'; c.fillText('KG-9', 0, 0); c.restore();
+  // 주포 (조준을 따라 위아래로): 긴 포신과 포구 제퇴기, 위에 작은 쌍열 기관포
+  c.save(); c.translate(5, 16.6); c.rotate(ra);
+  bPoly(c, [[-1, -1.1], [3, -1.1], [3, 1.1], [-1, 1.1]], iron, '#0d0e10'); c.fillStyle = '#1d1e21'; c.fillRect(3, -0.55, 11, 1.1); c.fillStyle = '#2e3035'; c.fillRect(12.6, -0.95, 1.8, 1.9); c.fillStyle = gold; c.fillRect(5, -0.6, 0.4, 1.2);
+  c.fillStyle = '#1a1b1e'; c.fillRect(1, 1.4, 5.4, 0.5); c.fillRect(1, 2.1, 5.4, 0.5);
+  if (fire && Math.random() < 0.6) { c.fillStyle = 'rgba(255,210,90,0.95)'; c.beginPath(); c.moveTo(14.4, -1.3); c.lineTo(18 + Math.random() * 2.5, 0); c.lineTo(14.4, 1.3); c.fill(); c.beginPath(); c.moveTo(6.4, 1.2); c.lineTo(8.6, 1.8); c.lineTo(6.4, 2.8); c.fill(); }
+  c.restore();
+  c.fillStyle = '#3a3d42'; c.beginPath(); c.arc(5, 16.6, 1.4, 0, 7); c.fill(); c.fillStyle = gold; c.beginPath(); c.arc(5, 16.6, 0.5, 0, 7); c.fill();
+}
+const BSKIN = {   // 겨울 쌍둥이의 몸 색
+  fujin: { steel: '#4d8a7a', dark: '#1e3a35', mid: '#2c574e', hi: '#a8e6d4', olive: '#3d6a58', olive2: '#2f5446', red: '#7dffd8' },
+  raijin: { steel: '#9c3c30', dark: '#3a1a18', mid: '#5c2824', hi: '#ffb39c', olive: '#7a3a26', olive2: '#62301f', red: '#ffe14a' }
+};
+function drawWindGod(c, t) {   // 후진(바람의 신): 등에 크게 도는 바람개비 고리, 어깨에서 흩날리는 흰 띠
+  const cx = -4.6, cy = 25.6, sp = G.t * (t.alive ? 9 : 0.5);
+  c.strokeStyle = '#f2fffb'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, 6.2, 0, 7); c.stroke(); c.strokeStyle = '#2c574e'; c.lineWidth = 0.25; c.beginPath(); c.arc(cx, cy, 6.9, 0, 7); c.stroke();
+  for (let k = 0; k < 6; k++) { const a = sp + k * 1.047; c.fillStyle = k % 2 ? '#f2fffb' : '#58c2a6'; c.beginPath(); c.moveTo(cx, cy); c.quadraticCurveTo(cx + Math.cos(a + 0.5) * 4, cy + Math.sin(a + 0.5) * 4, cx + Math.cos(a) * 5.8, cy + Math.sin(a) * 5.8); c.quadraticCurveTo(cx + Math.cos(a - 0.2) * 3, cy + Math.sin(a - 0.2) * 3, cx, cy); c.fill(); }
+  c.fillStyle = '#e8f5f0'; c.beginPath(); c.arc(cx, cy, 1, 0, 7); c.fill();
+  for (let r = 0; r < 2; r++) { c.strokeStyle = r ? 'rgba(240,250,248,0.75)' : 'rgba(255,255,255,0.9)'; c.lineWidth = 0.9 - r * 0.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-6, 22.6 - r); for (let k = 1; k <= 8; k++) c.lineTo(-6 - k * 1.6, 22.6 - r + Math.sin(G.t * 6 + k * 0.9 + r) * (0.4 + k * 0.18)); c.stroke(); }
+}
+function drawThunderGod(c, t) {   // 라이진(번개의 신): 등 뒤 반원에 북 다섯, 북 사이로 번개, 머리에 뿔 둘
+  const cx = -2.5, cy = 21;
+  c.strokeStyle = '#3a1a18'; c.lineWidth = 0.7; c.beginPath(); c.arc(cx, cy, 8.2, 0.15 * Math.PI, 0.95 * Math.PI); c.stroke();
+  const ds = []; for (let k = 0; k < 5; k++) { const a = (0.2 + k * 0.175) * Math.PI, x = cx + Math.cos(a) * 8.2, y = cy + Math.sin(a) * 8.2; ds.push([x, y]); c.fillStyle = '#5c2824'; c.beginPath(); c.arc(x, y, 1.9, 0, 7); c.fill(); c.fillStyle = '#e8c04a'; c.beginPath(); c.arc(x, y, 1.45, 0, 7); c.fill(); c.fillStyle = '#9c3c30'; for (let j = 0; j < 3; j++) { const b = G.t * 2 + j * 2.094; c.beginPath(); c.arc(x + Math.cos(b) * 0.55, y + Math.sin(b) * 0.55, 0.45, 0, 7); c.fill(); } }
+  if (t.alive && Math.random() < 0.45) { const i = Math.floor(Math.random() * 4), [x1, y1] = ds[i], [x2, y2] = ds[i + 1]; c.strokeStyle = 'rgba(255,240,120,0.95)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(x1, y1); for (let k = 1; k < 5; k++) { const u = k / 5; c.lineTo(x1 + (x2 - x1) * u + (Math.random() - 0.5) * 1.6, y1 + (y2 - y1) * u + (Math.random() - 0.5) * 1.6); } c.lineTo(x2, y2); c.stroke(); bGlow(c, (x1 + x2) / 2, (y1 + y2) / 2, 3, 'rgba(255,230,90,A)', 0.35); }
+}
+function drawGodHorns(c) { for (const [x, d] of [[6.6, 1], [9.2, 1]]) { c.fillStyle = '#e8d9b0'; c.beginPath(); c.moveTo(x - 0.6, 24); c.quadraticCurveTo(x + 0.4 * d, 26.4, x + 1.6 * d, 27.4); c.quadraticCurveTo(x + 0.6 * d, 25.6, x + 0.6, 24); c.closePath(); c.fill(); } }
+function drawGodStrider(c, t, k) { const sv = { ...BCOL }; Object.assign(BCOL, BSKIN[k]); try { if (k === 'fujin') drawWindGod(c, t); else drawThunderGod(c, t); drawStrider(c, t); if (k === 'raijin') drawGodHorns(c); } finally { Object.assign(BCOL, sv); } }
+const BOSS_SKIN = { kuro: drawKurogane, fujin: (c, t) => drawGodStrider(c, t, 'fujin'), raijin: (c, t) => drawGodStrider(c, t, 'raijin') };
+const drawBossBody = (c, t) => (t.skin && BOSS_SKIN[t.skin] ? BOSS_SKIN[t.skin] : BOSS_DRAW[t.bk])(c, t);
 const BOSS_DRAW = { strider: drawStrider };
 function drawBosses(c) {
   for (const t of TARGETS) {
     if (!t.boss || t.gone) continue; const B = BOSSES[t.bk]; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + B.w) continue;
-    world(t.x, t.y, () => { if (t.dir < 0) c.scale(-1, 1); if (t.tilt) { if (B.fly) c.rotate(-t.tilt); else { c.translate(0, -t.tilt * 3); c.rotate(-t.tilt * 0.35); } } if (!t.alive) c.filter = 'brightness(0.45) saturate(0.5)'; else if (t.mk2) c.filter = 'sepia(0.55) saturate(2.6) hue-rotate(-28deg)'; BOSS_DRAW[t.bk](c, t); c.filter = 'none';
-      if (t.alive && G.t - (t.hitAt || -9) < 0.06) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; BOSS_DRAW[t.bk](c, t); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } });   // 맞으면 번쩍
+    world(t.x, t.y, () => { if (t.dir < 0) c.scale(-1, 1); if (t.tilt) { if (B.fly) c.rotate(-t.tilt); else { c.translate(0, -t.tilt * 3); c.rotate(-t.tilt * 0.35); } } if (!t.alive) c.filter = 'brightness(0.45) saturate(0.5)'; else if (t.mk2 && !t.skin) c.filter = 'sepia(0.55) saturate(2.6) hue-rotate(-28deg)'; drawBossBody(c, t); c.filter = 'none';
+      if (t.alive && G.t - (t.hitAt || -9) < 0.06) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; drawBossBody(c, t); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } });   // 맞으면 번쩍
   }
   drawBossShots(c);
 }
@@ -2904,8 +2953,8 @@ function missionStep(dt) {
   if (G.scene === 'play' && m.bp.lair && !m.bossDone && p.mode === 'air') { const q = bossIsle(), L = M.lvl || 1;
     if (q && (Math.abs(p.x - (q.a + q.b) / 2) < (q.b - q.a) / 2 + 1300 || (L === 6 && m.t > 100))) { m.bossDone = true; const w = q.b - q.a;
       if (L === 6) bigSpawn();   // 여름: 거대 비행정이 소굴 쪽에서 날아온다
-      else if (L >= MAX_LVL) { spawnBoss('strider', q.a + w * 0.4); const t2 = spawnBoss('strider', q.a + w * 0.6, true); if (t2) { t2.mk2 = true; t2.hp = t2.hp0 = Math.round(t2.hp * 1.3); } }   // 겨울: 둘
-      else { const t1 = spawnBoss('strider', q.a + w * 0.5); if (t1 && L === 9) { t1.mk2 = true; t1.hp = t1.hp0 = Math.round(t1.hp * 1.4); } } } }   // 봄: 테츠진 · 가을: 개량형
+      else if (L >= MAX_LVL) { const t1 = spawnBoss('strider', q.a + w * 0.4); if (t1) t1.skin = 'fujin'; const t2 = spawnBoss('strider', q.a + w * 0.6, true); if (t2) { t2.mk2 = true; t2.skin = 'raijin'; t2.hp = t2.hp0 = Math.round(t2.hp * 1.3); } }   // 겨울: 둘
+      else { const t1 = spawnBoss('strider', q.a + w * 0.5); if (t1 && L === 9) { t1.mk2 = true; t1.skin = 'kuro'; t1.hp = t1.hp0 = Math.round(t1.hp * 1.4); } } } }   // 봄: 테츠진 · 가을: 개량형
   if (G.scene === 'play' && !m.bossDone && m.t > m.bp.t && p.mode === 'air') { m.bossDone = true; spawnRandomBoss(typeof G.forceBoss === 'string' && BOSSES[G.forceBoss] ? G.forceBoss : null); }   // 치트로 부른 보스
   if (G.scene === 'play' && m.bg === undefined) { const L = M.lvl || 1; m.bg = 1e9; }   // 거대 비행정은 여름 보스로만 (소굴에서)
   if (G.scene === 'play' && m.t > m.bg && p.mode === 'air') { m.bg = 1e9; bigSpawn(); }

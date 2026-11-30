@@ -2429,7 +2429,7 @@ function endMission(win, why) {
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
 const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -10% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +15% and range +10% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +20% per level' }];
-const UPG_MAX = 3, upgCost = lv => [1200, 3000, 6000][lv] || 1e9;   // 달러로 산다: 1,200 · 3,000 · 6,000
+const UPG_MAX = 3, upgCost = lv => [1200, 3600, 8000][lv] || 1e9;   // 달러로 산다: 1,200 · 3,600 · 8,000 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => (G.save && G.save.up && G.save.up[k]) || 0;
 const gunK = () => 1 + 0.15 * upLv('gun');
 const starsLeft = () => starSum() - ((G.save && G.save.spent) || 0);

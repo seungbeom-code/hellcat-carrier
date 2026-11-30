@@ -1596,6 +1596,13 @@ function drawHurt(c) {   // 맞으면 화면 가장자리가 잠깐 붉게
   const a = (G.hurtA || 0.3) * (1 - age / 0.45) * 0.7, g = c.createRadialGradient(480, 270, 180, 480, 270, 560);
   g.addColorStop(0, 'rgba(255,40,30,0)'); g.addColorStop(1, 'rgba(255,40,30,' + a + ')'); c.save(); c.fillStyle = g; c.fillRect(-OX, -OY, VW, VH); c.restore();
 }
+function drawSnapFx(c) {   // 정찰 사진: 화면이 잠깐 하얗게, 네 귀퉁이에 사진기 테두리
+  if (G.scene !== 'play' || G.snapFx === undefined) return; const age = G.t - G.snapFx; if (age < 0 || age > 0.5) return;
+  const a = 1 - age / 0.5; c.save(); c.fillStyle = 'rgba(255,255,255,' + (0.35 * a * a) + ')'; c.fillRect(-OX, -OY, VW, VH);
+  c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.lineWidth = 4; const L = 46, x0 = 150, y0 = 90, x1 = 810, y1 = 450;
+  [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, sx, sy]) => { c.beginPath(); c.moveTo(x + sx * L, y); c.lineTo(x, y); c.lineTo(x, y + sy * L); c.stroke(); });
+  c.restore();
+}
 function drawCapPop(c) {   // 섬 탈환: 가운데에 큰 초록 글씨와 보너스
   const C = G.capPop; if (!C || G.t - C.t0 > 2.6 || G.t < C.t0) return;
   const age = G.t - C.t0, pop = age < 0.2 ? 0.5 + age / 0.2 * 0.6 : age < 0.35 ? 1.1 - (age - 0.2) / 0.15 * 0.1 : 1, a = age > 2.1 ? 1 - (age - 2.1) / 0.5 : 1;
@@ -2340,7 +2347,7 @@ function startMission(i) {
   G.loadout = 0;   // 시작 무장: 함대 공격은 어뢰, 나머지는 로켓
   ENE.length = 0; EB.length = 0; FLAK.length = 0; AAT.length = 0; FX.length = 0; PROJ.length = 0; SOLD.length = 0; SHELL.length = 0; ERK.length = 0; BIGS.length = 0; G.litT = -9; WRECKS.length = 0; G.tick = []; G.fmx = undefined; G.depX = undefined; G.fmTask = undefined; G.fmDir = 1;
   ship.x = -500; G.t = 0;
-  G.goldT = undefined; G.shieldHitT = undefined; G.godT = undefined; G.godHitT = undefined; G.snapT = undefined; G.ehitT = undefined; G.gunFireT = undefined; G.faunaGT = undefined; G.faunaLT = undefined; G.shk = 0; G.combo = null; G.hurtT = undefined; G.hurtT0 = undefined; G.hurtA = 0; G.capPop = null;   // 작전 시간이 0부터 다시 가므로 지난 작전의 시각 기록을 지운다 (안 지우면 금빛 번쩍임이 화면을 덮는다)
+  G.goldT = undefined; G.snapFx = undefined; G.shieldHitT = undefined; G.godT = undefined; G.godHitT = undefined; G.snapT = undefined; G.ehitT = undefined; G.gunFireT = undefined; G.faunaGT = undefined; G.faunaLT = undefined; G.shk = 0; G.combo = null; G.hurtT = undefined; G.hurtT0 = undefined; G.hurtA = 0; G.capPop = null;   // 작전 시간이 0부터 다시 가므로 지난 작전의 시각 기록을 지운다 (안 지우면 금빛 번쩍임이 화면을 덮는다)
   // 섬은 1.5배 길게, 섬과 섬 사이 바다는 4.5배 넓게 (원래 배치 좌표를 새 좌표로 옮기는 구간별 직선)
   const SC = 1.5, GAP = 4.5, BP = [];
   const ISW = w => (w >= 1500 ? BIG_W : SMALL_W);   // 섬 크기는 두 가지뿐
@@ -2650,7 +2657,7 @@ function reconStep(dt) {   // 정찰 비행: 섬마다 표시(큰 섬 2곳, 작�
   if (!m.ph) { m.ph = []; ISLANDS.forEach((q, k) => { const big = q.b - q.a > 5000, fs = big ? [0.3, 0.72] : [0.5]; fs.forEach(f => { const x = q.a + (q.b - q.a) * f; m.ph.push({ x, k, done: false }); }); }); }
   if (p.mode !== 'air') return;
   for (const q of m.ph) if (!q.done && Math.abs(p.x - q.x) < PH_R && p.y - gh(q.x) < PH_ALT && p.y > gh(p.x)) {
-    q.done = true; q.t0 = G.t; const n = m.ph.filter(o => o.done).length; sfx('click'); buzz(25, 0); addMoney(Math.round(150 * magK()), q.x, gh(q.x) + 30);
+    q.done = true; q.t0 = G.t; G.snapFx = G.t; const n = m.ph.filter(o => o.done).length; sfx('click'); buzz(25, 0); addMoney(Math.round(150 * magK()), q.x, gh(q.x) + 30);
     FX.push({ k: 'flash', x: q.x, y: gh(q.x) + 20, vx: 0, vy: 0, life: 0.25, t: 0 });
     if (n < m.ph.length) G.toast = { text: 'Photo taken (' + n + '/' + m.ph.length + ')', grade: 'green', until: G.t + 2.5 };
     if (n === 1) radio('recon');
@@ -2660,7 +2667,8 @@ function drawRecon(c) {   // 정찰 표시: 땅에서 사진 높이까지 노란
   const m = G.m, M = G.cur; if (!M || M.goal !== 'recon' || !m || !m.ph) return; const span = VW / cam.z;
   for (const q of m.ph) { if (Math.abs(q.x - cam.x) > span / 2 + 60) continue; const g0 = gh(q.x), pu = 0.5 + 0.5 * Math.sin(G.t * 4 + q.x);
     world(q.x, g0, () => {
-      if (!q.done) { c.fillStyle = 'rgba(255,214,80,' + (0.1 + 0.08 * pu) + ')'; c.fillRect(-PH_R, 0, PH_R * 2, PH_ALT); c.strokeStyle = 'rgba(255,214,80,0.55)'; c.lineWidth = 0.6; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(-PH_R, PH_ALT); c.lineTo(PH_R, PH_ALT); c.stroke(); c.setLineDash([]); }
+      if (!q.done) { const g = c.createLinearGradient(0, 0, 0, PH_ALT); g.addColorStop(0, 'rgba(255,214,80,' + (0.12 + 0.06 * pu) + ')'); g.addColorStop(1, 'rgba(255,214,80,0.02)'); c.fillStyle = g; c.fillRect(-PH_R, 0, PH_R * 2, PH_ALT);
+        c.strokeStyle = 'rgba(255,214,80,' + (0.5 + 0.3 * pu) + ')'; c.lineWidth = 0.7; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(-PH_R, 0); c.lineTo(-PH_R, PH_ALT); c.lineTo(PH_R, PH_ALT); c.lineTo(PH_R, 0); c.stroke(); c.setLineDash([]); }
       c.translate(0, PH_ALT + 10); c.scale(1.6, 1.6);
       c.fillStyle = q.done ? '#59d37a' : '#ffd23f'; c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.5; c.stroke();
       if (q.done) { c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2.4, 0); c.lineTo(-0.6, -1.9); c.lineTo(2.6, 1.8); c.stroke(); }
@@ -6145,7 +6153,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
-  ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
+  ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }

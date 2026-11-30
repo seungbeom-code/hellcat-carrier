@@ -2968,7 +2968,7 @@ function lightStep(dt) {
     if (inSky && G.t - t.lockT < 1.6) { t.ba += clamp(angd(pa, t.ba), -1.25 * dt, 1.25 * dt); if (Math.abs(angd(pa, t.ba)) < 0.1) { t.lockT = G.t; lit = true; } }   // 빛이 나를 따라온다
     else { t.ph += dt * 0.45; const want = 1.57 + Math.sin(t.ph) * 1.05; t.ba += clamp(angd(want, t.ba), -0.7 * dt, 0.7 * dt); }   // 하늘을 천천히 훑는다
   }
-  if (lit) { if (G.t - (G.litT || -9) > 3 && (!G.toast || G.toast.until < G.t)) G.toast = { text: 'A searchlight has you! Enemy guns aim better', grade: 'brown', until: G.t + 2.5 }; G.litT = G.t; }
+  if (lit) { if (G.t - (G.litT || -9) > 3 && (!G.toast || G.toast.until < G.t)) G.toast = { text: 'A searchlight has you! Enemy guns aim better', grade: 'brown', until: G.t + 2.5 }; if (G.t - (G.litT || -9) > 3) sfx('yellow'); G.litT = G.t; }
 }
 function drawLightBeams(c) {   // 탐조등 빛줄기: 밤에는 밝게, 낮에는 희미하게
   const tint = G.cur ? G.cur.tint : 'day', a0 = tint === 'night' ? 0.32 : tint === 'dusk' ? 0.18 : tint === 'dawn' ? 0.14 : 0.07;
@@ -3092,7 +3092,7 @@ function towerStep(dt) {   // 보초 타워의 병사가 기관총으로 쏜다 
 function quadStep(dt) {   // 일반 벙커의 4연장 기관포: 포신이 내 비행기를 따라 돌고, 맞춰지면 짧게 연사한다 (탄은 보이지 않는다)
   for (const t of TARGETS) {
     if ((t.type !== 'bunker' && t.type !== 'pill' && t.type !== 'camo') || !t.alive) continue;
-    if (t.type === 'camo' && !t.open) { if (p.mode === 'air' && Math.abs(p.x - t.x) < 480 && p.y - t.y < 320) { t.open = true; t.openT = G.t; t.qcd = 0.8; if (!G.toast || G.toast.until < G.t) G.toast = { text: 'A hidden gun throws off its net!', grade: 'brown', until: G.t + 2.5 }; } else continue; }
+    if (t.type === 'camo' && !t.open) { if (p.mode === 'air' && Math.abs(p.x - t.x) < 480 && p.y - t.y < 320) { t.open = true; t.openT = G.t; t.qcd = 0.8; sfx('clunk'); if (!G.toast || G.toast.until < G.t) G.toast = { text: 'A hidden gun throws off its net!', grade: 'brown', until: G.t + 2.5 }; } else continue; }
     const pl = t.type === 'pill', off = pl ? 9 : 8.5, gx = t.x, gy = t.y + (pl ? 6.6 : 4.7), d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520;
     const want = p.mode === 'air' && d < 700 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.05, Math.PI - 0.05) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.4 * dt, 1.4 * dt);

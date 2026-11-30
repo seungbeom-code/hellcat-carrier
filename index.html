@@ -130,6 +130,7 @@ Object.assign(KO, {
   'SLOW DOWN': '속도 줄이기', 'ON GLIDE': '진입선 좋음', 'HIGH ▼': '높음 ▼', 'LOW ▲': '낮음 ▲',
   'Tap the screen to start': '화면을 눌러 시작',
   'Veteran': '베테랑', 'Tougher · pay x1.5': '더 강함 · 보상 1.5배', 'Tap to turn on': '눌러서 켜기',
+  'Veteran mode unlocked — turn it on in the campaign menu': '베테랑 모드 해금 — 캠페인 메뉴에서 켤 수 있습니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -4916,7 +4917,7 @@ function drawEnding() {
   // 글자
   c.textAlign = 'center';
   if (t > 4.4) { const a = clamp((t - 4.4) / 1, 0, 1); c.fillStyle = 'rgba(0,0,0,' + (0.45 * a) + ')'; c.fillRect(-OX, 30, VW, 74); c.globalAlpha = a; c.fillStyle = '#f2d36b'; c.font = '800 30px system-ui,sans-serif'; c.fillText('DISTINGUISHED FLYING CROSS', 480, 68); c.fillStyle = '#fff'; c.font = '600 15px system-ui,sans-serif'; c.fillText('Awarded to the pilot who freed every island of the Pacific', 480, 94); c.globalAlpha = 1; }
-  if (t > 8.5) { const a = clamp((t - 8.5) / 1.2, 0, 1); c.fillStyle = 'rgba(8,16,30,' + (0.6 * a) + ')'; c.fillRect(-OX, 478, VW, 62 + OY); c.globalAlpha = a; c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText('THE END', 480, 505); c.fillStyle = '#cfd9e8'; c.font = '600 13px system-ui,sans-serif'; c.fillText('Thank you for flying · Stars ' + starSum() + ' · Press any key', 480, 526); c.globalAlpha = 1; }
+  if (t > 8.5) { const a = clamp((t - 8.5) / 1.2, 0, 1); c.fillStyle = 'rgba(8,16,30,' + (0.72 * a) + ')'; c.fillRect(-OX, 452, VW, 88 + OY); c.globalAlpha = a; c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText('THE END', 480, 505); c.fillStyle = '#cfd9e8'; c.font = '600 13px system-ui,sans-serif'; c.fillText('Thank you for flying · Stars ' + starSum() + ' · Press any key', 480, 526); c.fillStyle = '#ffd23f'; c.font = '800 15px system-ui,sans-serif'; c.fillText('Veteran mode unlocked — turn it on in the campaign menu', 480, 470); c.globalAlpha = 1; }
   if (t < 1.2) { c.fillStyle = 'rgba(0,0,0,' + (1 - t / 1.2) + ')'; c.fillRect(-OX, -OY, VW, VH); }
   c.restore();
 }

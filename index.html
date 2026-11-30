@@ -2676,7 +2676,7 @@ function reconStep(dt) {   // 정찰 비행: 섬마다 표시(큰 섬 2곳, 작�
   if (!m.ph) { m.ph = []; ISLANDS.forEach((q, k) => { const big = q.b - q.a > 5000, fs = big ? [0.3, 0.72] : [0.5]; fs.forEach(f => { const x = q.a + (q.b - q.a) * f; m.ph.push({ x, k, done: false }); }); }); }
   if (p.mode !== 'air') return;
   for (const q of m.ph) if (!q.done && Math.abs(p.x - q.x) < PH_R && p.y - gh(q.x) < PH_ALT && p.y > gh(p.x)) {
-    q.done = true; q.t0 = G.t; G.snapFx = G.t; const n = m.ph.filter(o => o.done).length; sfx('click'); buzz(25, 0); addMoney(Math.round(150 * magK()), q.x, gh(q.x) + 30);
+    q.done = true; q.t0 = G.t; G.snapFx = G.t; const n = m.ph.filter(o => o.done).length; sfx('click'); setTimeout(() => { try { sfx('click'); } catch (_) {} }, 70); buzz(25, 0); addMoney(Math.round(150 * magK()), q.x, gh(q.x) + 30);
     FX.push({ k: 'flash', x: q.x, y: gh(q.x) + 20, vx: 0, vy: 0, life: 0.25, t: 0 });
     if (n < m.ph.length) G.toast = { text: 'Photo taken (' + n + '/' + m.ph.length + ')', grade: 'green', until: G.t + 2.5 };
     if (n === 1) radio('recon');

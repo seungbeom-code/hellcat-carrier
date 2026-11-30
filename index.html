@@ -98,6 +98,8 @@ Object.assign(KO, {
   'Searchlight': '탐조등', 'A powerful lamp sweeps the sky. When the beam catches you, every gun nearby aims much better': '강한 불빛이 하늘을 훑습니다. 빛줄기에 잡히면 주변의 모든 포가 훨씬 정확해집니다', 'Stay out of the beam, or shoot the lamp first': '빛줄기를 피하거나 등부터 쏘세요', 'Tonight the sky will not stay dark': '오늘 밤 하늘은 어둡지 않을 것이다', 'A searchlight has you! Enemy guns aim better': '탐조등에 잡혔습니다! 적의 포가 더 정확해집니다',
   'Rocket battery': '로켓 발사대', 'A truck that fires a salvo of six rockets at you': '로켓 여섯 발을 한꺼번에 쏘아 올리는 트럭', 'Turn hard the moment you see the launch smoke': '발사 연기가 보이면 바로 크게 꺾으세요', 'Six tubes, all pointing at the sky': '하늘을 겨눈 발사관 여섯 개', 'Shot down by a rocket battery.': '로켓 발사대에 격추되었습니다.',
   'Howitzer battery': '곡사포 진지', 'A big gun lobs time-fused shells that burst where you are about to be': '시한신관 포탄을 쏘아 당신이 갈 곳에서 터뜨리는 큰 포', 'Keep changing height and direction': '높이와 방향을 계속 바꾸세요', 'Shells that know where you will be': '당신이 갈 곳을 아는 포탄', 'Shot down by a howitzer shell.': '곡사포탄에 격추되었습니다.',
+  'J2M Raiden': 'J2M 라이덴', 'A barrel-shaped interceptor built to climb. It zooms up from below, fires, and dives away': '오르는 데 특화된 술통 모양 요격기. 아래에서 치솟아 쏘고 다시 내리꽂습니다', 'Keep your height and never let it get under you': '높이를 지키고 절대 아래를 내주지 마세요', 'Something climbs faster than anything you have seen': '본 적 없는 속도로 치솟는 무언가',
+  'J1N Gekko': 'J1N 겟코', 'A twin-engine night fighter: a tough airframe and a rear gunner who shoots back': '쌍발 야간 전투기. 기체가 튼튼하고 뒷자리 사수가 반격합니다', 'Do not sit on its tail. Attack from the side or from above': '꼬리 뒤에 붙지 말고 옆이나 위에서 공격하세요', 'Two engines in the dark, and an eye looking backward': '어둠 속의 엔진 두 개, 그리고 뒤를 보는 눈', 'Shot down by a Gekko tail gunner.': '겟코의 후방 사수에게 격추되었습니다.',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1718,8 +1720,9 @@ function drawCustomShip(c, t, U) {
 }
 const BUSH = [];   // 덤불: 숲 바닥을 채우는 장식 (부딪히지 않는다)
 const TARGETS = [], PROJ = [], TREES = [], ENE = [], EB = [], FLAK = [], SOLD = [], AAT = [];   // AAT: 우리 항모 대공포탄 (예광탄이 날아가 터진다)
-const ES = { zero: { v: 149, n: 6.5, hp: 3 }, ace: { v: 162, n: 7.5, hp: 6 }, n1k: { v: 167, n: 7.0, hp: 7 }, d4y: { v: 105, n: 2.6, hp: 6 }, b6n: { v: 100, n: 2.2, hp: 7 } };   // 속도(m/s), 견딜 수 있는 선회 g, 체력
+const ES = { zero: { v: 149, n: 6.5, hp: 3 }, ace: { v: 162, n: 7.5, hp: 6 }, n1k: { v: 167, n: 7.0, hp: 7 }, j2m: { v: 176, n: 6.6, hp: 6, cl: 1.4 }, j1n: { v: 150, n: 4.8, hp: 13 }, d4y: { v: 105, n: 2.6, hp: 6 }, b6n: { v: 100, n: 2.2, hp: 7 } };   // 속도(m/s), 견딜 수 있는 선회 g, 체력
 const TINTS = { day: ['#4f9ad6', '#bfe4f5'], dawn: ['#3b5f99', '#f0b49a'], dusk: ['#4a4f8c', '#f2a65a'], night: ['#0b1430', '#2a3f66'] };
+const ESC = { zero: 1, ace: 1, n1k: 1.1, j2m: 1.05, j1n: 1.45, d4y: 1.2, b6n: 1.3 };   // 적기 그림 크기
 const ACE_NAMES = ['Black Kite', 'Crimson Fox', 'Silver Crane', 'Thunder Wolf', 'Night Heron', 'Iron Hawk'];   // 지어낸 적 에이스 별명
 const ZR = 'zero', OFF = 3000;   // 작전 배치 좌표에서 3km를 빼서 섬을 항모에 가깝게 둔다
 // 기획서의 미션 10개
@@ -1786,6 +1789,8 @@ const INTEL = [
   { k: 'light', lv: 12, n: 'Searchlight', d: 'A powerful lamp sweeps the sky. When the beam catches you, every gun nearby aims much better', tip: 'Stay out of the beam, or shoot the lamp first', q: 'Tonight the sky will not stay dark', pt: { t: 'light', z: 9 } },
   { k: 'rkt', lv: 13, n: 'Rocket battery', d: 'A truck that fires a salvo of six rockets at you', tip: 'Turn hard the moment you see the launch smoke', q: 'Six tubes, all pointing at the sky', pt: { t: 'rkt', z: 7.5 } },
   { k: 'how', lv: 16, n: 'Howitzer battery', d: 'A big gun lobs time-fused shells that burst where you are about to be', tip: 'Keep changing height and direction', q: 'Shells that know where you will be', pt: { t: 'how', z: 8 } },
+  { k: 'j2m', lv: 15, n: 'J2M Raiden', d: 'A barrel-shaped interceptor built to climb. It zooms up from below, fires, and dives away', tip: 'Keep your height and never let it get under you', q: 'Something climbs faster than anything you have seen', pt: { plane: 'j2m', z: 7 } },
+  { k: 'j1n', lv: 19, n: 'J1N Gekko', d: 'A twin-engine night fighter: a tough airframe and a rear gunner who shoots back', tip: 'Do not sit on its tail. Attack from the side or from above', q: 'Two engines in the dark, and an eye looking backward', pt: { plane: 'j1n', z: 5.2 } },
   { k: 'n1k', lv: 11, n: 'N1K Shiden', d: 'A fast, tough new fighter that out-climbs a Zero', tip: 'Never chase it into a climb', q: 'A faster fighter has reached the front', pt: { plane: 'n1k', z: 6.4 } }
 ];
 INTEL.sort((a, b) => a.lv - b.lv);   // 도감 번호는 처음 나오는 레벨 순서
@@ -1903,9 +1908,9 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
   }
   spec = { ...spec, ships: [] };   // 적 함정과 적 공습(폭격기)은 게임에서 뺐다: 함대 작전은 섬 공략으로 바꾼다
   if (spec.goal === 'fleet' || spec.goal === 'defend') spec = { ...spec, goal: 'capture', isl: L < 10 ? ['s', 'b'] : L < 16 ? ['s', 'b', 'b'] : ['b', 'b', 'b'] };
-  const goal = spec.goal, tint = L < 3 ? 'day' : !rnd && L === unitLv('light') ? 'night' : pick(L >= 5 ? ['day', 'day', 'dawn', 'dusk', 'night'] : ['day', 'day', 'dawn', 'dusk']);
+  const goal = spec.goal, tint = L < 3 ? 'day' : !rnd && (L === unitLv('light') || L === unitLv('j1n')) ? 'night' : pick(L >= 5 ? ['day', 'day', 'dawn', 'dusk', 'night'] : ['day', 'day', 'dawn', 'dusk']);
   const place = pick(PLACES), M = { gen: true, skirmish: !!rnd, lvl: L, seed, name: 'Operation ' + pick(OPS) + ' · ' + place, place, tint, goal, islands: [], waves: [] };
-  const fighters = () => { const l = []; for (let k = 0, n = L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7)); k < n; k++) l.push(unitOn('n1k', L) && R() < 0.2 ? 'n1k' : unitOn('ace', L) && R() < 0.15 ? 'ace' : ZR); return l; };
+  const fighters = () => { const l = []; for (let k = 0, n = L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7)); k < n; k++) l.push(unitOn('j1n', L) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', L) && R() < 0.22 ? 'j2m' : unitOn('n1k', L) && R() < 0.2 ? 'n1k' : unitOn('ace', L) && R() < 0.15 ? 'ace' : ZR); return l; };
   const nWave = !unitOn('zero', L) ? 0 : goal === 'defend' || L > 14 ? spec.waves : Math.min(spec.waves, L <= 5 ? 1 : L <= 9 ? 2 : 3);   // 적기 순찰은 5레벨부터 조금씩
   for (let k = 0; k < nWave; k++) {
     if (goal === 'defend') { const l = []; for (let j = 0, nb = Math.max(2, Math.round(Math.min(6, 2 + Math.floor(L / 3) + ri(0, 1)) * 0.7)); j < nb; j++) l.push(R() < 0.5 ? 'd4y' : 'b6n'); M.waves.push({ t: 25 + k * 70, l: l.concat(fighters().slice(0, ri(1, 3))) }); }
@@ -2274,7 +2279,7 @@ function hurt(d, why) {
 }
 function killEnemy(e) {
   if (e.dead) return; e.dead = true; if (e.boss && G.m) G.m.bossDown = true;
-  if (e.type !== 'd4y' && e.type !== 'b6n') onKill(e.boss ? 'boss' : e.type === 'ace' || e.type === 'n1k' ? 'ace' : (e.rk || 1) >= 3 ? 'zero2' : 'zero1', e.x, e.y); e.vx = Math.cos(e.h) * e.v; e.vy = Math.sin(e.h) * e.v * 0.5;
+  if (e.type !== 'd4y' && e.type !== 'b6n') onKill(e.boss ? 'boss' : e.type === 'ace' || e.type === 'n1k' || e.type === 'j2m' || e.type === 'j1n' ? 'ace' : (e.rk || 1) >= 3 ? 'zero2' : 'zero1', e.x, e.y); e.vx = Math.cos(e.h) * e.v; e.vy = Math.sin(e.h) * e.v * 0.5;
   if (e.rv) {   // 돌아서던 중 격추: 화면 안쪽/바깥쪽으로 돌던 중이라 옆으로는 거의 움직이지 않았다. 그 속도에서 이어서, 돌던 힘(관성)으로 계속 돌며 기수를 숙이고 나선으로 떨어진다
     const R = e.rv, gm = Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h))), ph = (R.f0 > 0 ? 0 : Math.PI) + R.a, cg = Math.cos(gm) * e.v;
     e.vx = Math.cos(ph) * cg; e.vy = Math.min(Math.sin(e.h) * e.v * 0.5, 0);
@@ -2436,7 +2441,7 @@ const MV = { bnz: { n: 'Boom & Zoom', k: '붐 앤 줌' }, lyy: { n: 'Low Yo-Yo',
 function enemyRank(type, L) {   // 임무 레벨 4단계마다 한 계급씩 오르고, 개체마다 ±1 차이가 난다 (에이스·시덴은 한 계급 위)
   let r = clamp(Math.ceil(L / 4), 1, 5);
   if (L >= 3) { const q = Math.random(); if (q < 0.25) r++; else if (q > 0.85 && r > 1) r--; }
-  if (type === 'ace' || type === 'n1k') r++;
+  if (type === 'ace' || type === 'n1k' || type === 'j2m') r++;
   return clamp(r, 1, 5);
 }
 function mvStart(e, k) {
@@ -2594,7 +2599,7 @@ function enemyStep(dt) {
       e.rvCd = (e.rvCd || 0) - dt;
       if (!e.rv && !e.mv && e.rvCd <= 0 && !e.stall && Math.abs(Math.sin(e.h)) < 0.75 && (tx - e.x) * f < -220) e.rv = { a: 0, f0: f, w: 0 };   // 목표가 한참 뒤에 있으면 돌아선다
       let gamT = Math.atan2(ty - e.y, Math.max(80, (tx - e.x) * f)); if (e.rv) gamT = clamp(gamT, -0.3, 0.3);
-      const gamMax = clamp((e.v / S.v - 0.6) * 1.6, 0.05, 0.85) * clamp((MAX_ALT - 60 - e.y) / 150, 0, 1);   // 속도가 있어야 가파르게 오른다, 천장 가까이에서는 오르지 않는다
+      const gamMax = clamp((e.v / S.v - 0.6) * 1.6 * (S.cl || 1), 0.05, S.cl ? 1.05 : 0.85) * clamp((MAX_ALT - 60 - e.y) / 150, 0, 1);   // 속도가 있어야 가파르게 오른다, 천장 가까이에서는 오르지 않는다
       gamT = clamp(gamT, diving ? -1.3 : -0.95, gamMax);
       let wUp = wm, wDn = Math.max(0.14, wm * (diving ? 1 : 0.5));
       if (e.stall) { gamT = -0.55; wDn = 0.7; }
@@ -2787,6 +2792,17 @@ function drawEnemyRockets(c) {   // 날아오는 적 로켓과 곡사포탄: 화
     world(q.x, q.y, () => { c.rotate(a); c.fillStyle = '#4a4d48'; c.fillRect(-2.4, -0.28, 2.8, 0.56); c.fillStyle = 'rgba(255,190,80,0.95)'; c.beginPath(); c.ellipse(-2.9, 0, 1.1, 0.5, 0, 0, 7); c.fill(); });
     c.fillStyle = 'rgba(255,210,120,0.85)'; c.beginPath(); c.arc(sx(q.x), sy(q.y), 2.4, 0, 7); c.fill(); }
   for (const q of SHELL) { if (Math.abs(q.x - cam.x) > W / cam.z / 2 + 20) continue; c.fillStyle = 'rgba(30,30,30,0.9)'; c.beginPath(); c.arc(sx(q.x), sy(q.y), Math.max(1.8, 0.8 * cam.z), 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx(q.x), sy(q.y)); c.lineTo(sx(q.x - q.vx * 0.06), sy(q.y - q.vy * 0.06)); c.stroke(); }
+}
+function tailGunStep(dt) {   // 겟코의 뒷자리 기관총: 꼬리 뒤에 붙으면 쏜다
+  if (p.mode !== 'air' || G.result) return;
+  for (const e of ENE) {
+    if (e.dead || e.type !== 'j1n') continue;
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > 480 || d < 25) { e.tgn = 0; continue; }
+    const a = Math.atan2(dy, dx); if (Math.abs(angd(a, e.h)) < 2.2) continue;   // 꼬리 뒤쪽 140도만 쏜다
+    e.tgc = (e.tgc === undefined ? 1 + Math.random() : e.tgc) - dt;
+    if (e.tgn > 0) { e.tgt -= dt; if (e.tgt <= 0) { e.tgt = 0.09; e.tgn--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x) + (Math.random() - 0.5) * (0.05 + d / 5000); EB.push({ x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.4, why: 'Shot down by a Gekko tail gunner.', dmg: 1.5 }); FX.push({ k: 'muz', x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (e.tgn % 2) sfx('eshot', { g: 'mg7', x: e.x, y: e.y }); } }
+    else if (e.tgc <= 0) { e.tgn = 6; e.tgt = 0; e.tgc = 2.4 + Math.random() * 1.2; }
+  }
 }
 function towerStep(dt) {   // 보초 타워의 병사가 기관총으로 쏜다 (탄은 보이지 않고 포구 화염만)
   for (const t of TARGETS) {
@@ -4066,7 +4082,7 @@ function drawLanding(c) {
   });
 }
 function drawZero(c, type) {
-  const sc = { zero: 1, ace: 1, n1k: 1.1, d4y: 1.2, b6n: 1.3 }[type] || 1, top = type === 'd4y' ? '#5d6f58' : type === 'b6n' ? '#44524a' : type === 'n1k' ? '#566452' : '#6f8062';
+  const sc = ESC[type] || 1, top = zeroPal(type).body;
   c.scale(sc, sc);
   c.fillStyle = top; c.beginPath(); c.moveTo(7, 0.4); c.bezierCurveTo(3, 2.6, -3, 2.2, -8, 0.8); c.lineTo(-8, 0); c.bezierCurveTo(-3, -1.8, 3, -2, 7, -0.4); c.closePath(); c.fill();
   c.fillStyle = '#c5cbb8'; c.beginPath(); c.ellipse(-0.5, -0.9, 7, 0.7, 0, 0, 7); c.fill();
@@ -4074,7 +4090,14 @@ function drawZero(c, type) {
   c.beginPath(); c.ellipse(0.5, -0.3, 3.2, 0.55, 0, 0, 7); c.fill();
   c.fillStyle = '#bfe3f2'; c.beginPath(); c.ellipse(0.8, 1.7, 1.8, 0.8, 0, 0, 7); c.fill();
   c.fillStyle = '#c8262c'; c.beginPath(); c.arc(-2.5, 0.7, 0.9, 0, 7); c.fill();
-  if (type === 'ace') c.fillRect(-8.6, 1, 2.2, 0.6);
+  if (type === 'ace') { c.fillStyle = '#b8262a'; c.beginPath(); c.moveTo(-6.5, 0.8); c.lineTo(-8.4, 3.2); c.lineTo(-9.2, 3.2); c.lineTo(-8.6, 0.6); c.closePath(); c.fill(); c.fillRect(-6.4, -0.9, 0.7, 2.6); c.fillStyle = '#1d2024'; c.beginPath(); c.ellipse(6.2, 0, 1.3, 1.25, 0, 0, 7); c.fill(); }   // 에이스: 붉은 꼬리와 띠, 검은 엔진 덮개
+  else if (type === 'n1k') { c.fillStyle = '#2b2f33'; c.beginPath(); c.ellipse(6.1, -0.1, 1.5, 1.6, 0, 0, 7); c.fill(); c.fillStyle = '#e3c13a'; c.fillRect(1.6, -0.75, 2.6, 0.35); }   // 시덴: 굵은 엔진과 노란 날개 앞전
+  else if (type === 'j2m') { c.fillStyle = '#2b2f33'; c.beginPath(); c.ellipse(5.4, 0, 2.3, 2.1, 0, 0, 7); c.fill(); c.fillStyle = '#4f5e47'; c.beginPath(); c.ellipse(1, 0.5, 4.8, 2.2, 0, 0, 7); c.fill(); c.fillStyle = '#bfe3f2'; c.beginPath(); c.ellipse(0.2, 2.1, 1.3, 0.7, 0, 0, 7); c.fill(); c.fillStyle = '#c8262c'; c.beginPath(); c.arc(-2.5, 0.7, 0.9, 0, 7); c.fill(); }   // 라이덴: 뚱뚱한 술통 동체, 큰 엔진
+  else if (type === 'j1n') {   // 겟코: 쌍발 엔진, 긴 유리 덮개, 꼬리 쪽 기관총
+    c.fillStyle = '#23292a'; c.beginPath(); c.ellipse(3, -0.55, 2.9, 0.95, 0, 0, 7); c.fill(); c.fillStyle = '#151819'; c.beginPath(); c.ellipse(5.6, -0.55, 0.55, 0.85, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(220,220,220,0.35)'; c.beginPath(); c.ellipse(6.2, -0.55, 0.3, 2, 0, 0, 7); c.fill();
+    c.fillStyle = '#9fc4d0'; c.beginPath(); c.ellipse(-0.6, 1.75, 3.6, 0.65, 0, 0, 7); c.fill(); c.strokeStyle = '#1c2224'; c.lineWidth = 0.15; for (const x of [-2.5, -0.6, 1.3]) { c.beginPath(); c.moveTo(x, 1.2); c.lineTo(x, 2.35); c.stroke(); }
+    c.strokeStyle = '#111'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(-4.2, 1.9); c.lineTo(-6.2, 2.5); c.stroke(); }
   c.fillStyle = 'rgba(220,220,220,0.4)'; c.beginPath(); c.ellipse(7.3, 0, 0.4, 2.6, 0, 0, 7); c.fill();
 }
 // 적기 표시: 화면 안이면 머리 위에 빨간 화살표, 밖이면 화면 가장자리에 방향 화살표와 거리
@@ -4087,7 +4110,7 @@ function fireBtns() {   // 화면의 발사 버튼: 기관총과, 이번에 실�
   return out;   // 오른쪽 아래: 기관총 + 이번에 실은 무기 하나
 }
 const SMOKY = { air: 1, deck: 1, taxi: 1, lift: 1, slide: 1, dslide: 1 };   // 연기·체력바가 보이는 상태 (추락 중에는 제외)
-const ENEMY_NAME = { zero: 'Zero', ace: 'Ace Zero', n1k: 'N1K Shiden', d4y: 'D4Y Dive Bomber', b6n: 'B6N Torpedo Bomber' }, ENEMY_NAME_KO = { zero: '제로센', ace: '에이스 제로센', n1k: 'N1K 시덴', d4y: 'D4Y 급강하 폭격기', b6n: 'B6N 뇌격기' };
+const ENEMY_NAME = { zero: 'Zero', ace: 'Ace Zero', n1k: 'N1K Shiden', j2m: 'J2M Raiden', j1n: 'J1N Gekko', d4y: 'D4Y Dive Bomber', b6n: 'B6N Torpedo Bomber' }, ENEMY_NAME_KO = { zero: '제로센', ace: '에이스 제로센', n1k: 'N1K 시덴', j2m: 'J2M 라이덴', j1n: 'J1N 겟코', d4y: 'D4Y 급강하 폭격기', b6n: 'B6N 뇌격기' };
 const enemyCol = fr => { const k = clamp(fr, 0, 1); return 'rgb(' + Math.round(20 + 215 * k) + ',' + Math.round(4 + 46 * k) + ',' + Math.round(4 + 41 * k) + ')'; };   // 적 체력바: 빨강 → 체력이 줄수록 검정
 let HP_K = 1;   // 체력바 두께 배수 (작은 확대창에서는 두껍게)
 function hpBar(c, X, Y, bw, fr, col) {   // 체력바: 물체보다 좁고, 화면 확대율에 따라 같이 커지고 작아진다
@@ -4179,21 +4202,21 @@ function drawEnemyMarks(c) {
 const ZPAL = {};
 function zeroPal(type) {   // 적기 입체 모형의 색: 위는 짙은 녹색, 아래는 회백색, 검은 엔진 덮개, 붉은 히노마루
   if (ZPAL[type]) return ZPAL[type];
-  const top = type === 'd4y' ? '#5d6f58' : type === 'b6n' ? '#44524a' : type === 'n1k' ? '#566452' : '#6f8062';
-  return (ZPAL[type] = { body: top, belly: '#c5cbb8', cowl: '#2b2f33', top: top, topE: '#4c5a42', bot: '#c5cbb8', botE: '#a3a996', tail: top, mark: '#c8262c' });
+  const top = type === 'd4y' ? '#5d6f58' : type === 'b6n' ? '#44524a' : type === 'n1k' ? '#566452' : type === 'j2m' ? '#4f5e47' : type === 'j1n' ? '#2f3a33' : '#6f8062';
+  return (ZPAL[type] = { body: top, belly: type === 'j1n' ? '#3a4440' : '#c5cbb8', cowl: '#2b2f33', top: top, topE: '#4c5a42', bot: type === 'j1n' ? '#3a4440' : '#c5cbb8', botE: '#a3a996', tail: type === 'ace' ? '#b8262a' : top, mark: '#c8262c' });
 }
 function drawEnemies(c) {
   const span = W / cam.z;
   for (const e of ENE) {
     if (Math.abs(e.x - cam.x) > span / 2 + 40 || Math.abs(e.y - cam.y) > H / cam.z) continue;
     if (!e.dead) { world(e.x, e.y, () => {   // 방향을 바꿀 때는 입체 모형으로: 수평으로 돌 때는 기수가 화면 안쪽/바깥쪽을 거쳐 돌고, 뒤집혔을 때는 옆으로 굴러 바로 선다
-      const inv = e.fl !== undefined ? e.fl : Math.cos(e.h) < 0, s3 = 0.85 * ({ zero: 1, ace: 1, n1k: 1.1, d4y: 1.2, b6n: 1.3 }[e.type] || 1), pal = zeroPal(e.type);
+      const inv = e.fl !== undefined ? e.fl : Math.cos(e.h) < 0, s3 = 0.85 * (ESC[e.type] || 1), pal = zeroPal(e.type);
       if (e.rv) { const gm = Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h))), ph = (e.rv.f0 > 0 ? 0 : Math.PI) + e.rv.a; c.rotate(gm * Math.cos(ph)); c.scale(s3, s3); drawPlane3D(ph, Math.sin(e.rv.a) * 0.9, false, pal); return; }
       c.rotate(e.h); const ra = e.ra === undefined ? (inv ? Math.PI : 0) : e.ra;
       if (Math.abs(angd(ra, inv ? Math.PI : 0)) > 0.04) { c.scale(s3, s3); drawPlane3D(0, ra, false, pal); return; }
       if (inv) c.scale(1, -1); c.scale(1, 1 - 0.3 * Math.abs(e.bank || 0)); drawZero(c, e.type);
     }); continue; }
-    if (e.spin) { const C = e.spin, s3 = 0.85 * ({ zero: 1, ace: 1, n1k: 1.1, d4y: 1.2, b6n: 1.3 }[e.type] || 1); world(e.x, e.y, () => { c.rotate(C.pit * Math.cos(C.ph)); c.scale(s3, s3); drawPlane3D(C.ph, C.bank, false, zeroPal(e.type)); }); continue; }   // 돌아서던 중 격추: 빙글빙글 돌며 떨어진다
+    if (e.spin) { const C = e.spin, s3 = 0.85 * (ESC[e.type] || 1); world(e.x, e.y, () => { c.rotate(C.pit * Math.cos(C.ph)); c.scale(s3, s3); drawPlane3D(C.ph, C.bank, false, zeroPal(e.type)); }); continue; }   // 돌아서던 중 격추: 빙글빙글 돌며 떨어진다
     world(e.x, e.y, () => { c.rotate(e.h); if (e.fl !== undefined ? e.fl : Math.cos(e.h) < 0) c.scale(1, -1); let rs = 1; if (e.mv === 'brl') { rs = Math.cos(e.mvT * 13); if (Math.abs(rs) < 0.12) rs = rs < 0 ? -0.12 : 0.12; } if (e.rv) c.scale(Math.max(0.3, Math.abs(Math.cos(e.rv.a))), 1 + 0.3 * Math.sin(e.rv.a)); c.scale(1, (1 - 0.3 * Math.abs(e.bank || 0)) * rs); drawZero(c, e.type); });   // 선회할 때 날개를 기울인다
   }
 }
@@ -4866,7 +4889,7 @@ function update(dt) {
   G.pCloud = p.mode === 'air' ? inCloud(p.x, p.y) : 0; if (G.pCloud > 0.5 && G.scene === 'play' && !G.cloudHint) { G.cloudHint = 1; G.msg = { text: 'In the clouds — enemies cannot see you', until: G.t + 3 }; }
   lootStep(dt); stepArsenal(dt); bossStep(dt); G.lso = lsoSignal(); fireStep(dt); stepProj(dt); missionStep(dt); wingStep(dt);
   { const rp = p; p = foePick(); try { enemyStep(dt); ebStep(dt); flakStep(dt); myAAStep(dt); shellStep(dt); quadStep(dt); towerStep(dt); shipMgStep(dt); } finally { p = rp; } }
-  balloonStep(dt); lightStep(dt); rktStep(dt);
+  balloonStep(dt); lightStep(dt); rktStep(dt); tailGunStep(dt);
   stepFx(dt);
 }
 

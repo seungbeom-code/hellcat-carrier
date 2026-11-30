@@ -1482,7 +1482,7 @@ const COMBO_NAME = ['', '', 'DOUBLE!', 'TRIPLE!', 'QUAD!', 'RAMPAGE!', 'UNSTOPPA
 function comboStep(x, y) {   // 3초 안에 잇달아 부수면 콤보: 화면 가운데에 크게, 보너스 돈
   const m = G.m; if (!m) return;
   m.cn = m.cT !== undefined && G.t - m.cT < 3 ? (m.cn || 1) + 1 : 1; m.cT = G.t; m.cBest = Math.max(m.cBest || 0, m.cn); if (m.cn >= 2) statAdd('combo', m.cn, true);
-  if (m.cn >= 2) { const bonus = 25 * m.cn * (m.cn - 1); addMoney(Math.round(bonus * magK()), x, y + 10); G.combo = { n: m.cn, t0: G.t }; if (m.cn >= 3) buzz(25, 0); }
+  if (m.cn >= 2) { const bonus = 25 * m.cn * (m.cn - 1); addMoney(Math.round(bonus * magK()), x, y + 10); G.combo = { n: m.cn, t0: G.t }; sfx('green'); if (m.cn >= 3) buzz(25, 0); }
 }
 function drawCombo(c) {
   const C = G.combo; if (!C || G.t - C.t0 > 1.4 || G.t < C.t0) return;
@@ -6022,9 +6022,9 @@ function updateCam(dt) {
   cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.3 * H / cam.z, p.y - 0.36 * H / cam.z));   // 바다가 화면 밖으로 나가지 않게 (아주 높으면 비행기를 따라간다)
 }
 
-let RS = 1, OX = 0, OY = 0, VW = W, VH = H;   // RS: 그리기 배율 · OX/OY: 설계 화면 바깥으로 남는 폭 · VW/VH: 실제로 보이는 넓이 (설계 단위)
+let RS = 1, OX = 0, OY = 0, VW = W, VH = H, DPR_CAP = 2, slowT = 0, frEma = 0.016;   // DPR_CAP: 느린 기기에서는 해상도를 스스로 낮춘다   // RS: 그리기 배율 · OX/OY: 설계 화면 바깥으로 남는 폭 · VW/VH: 실제로 보이는 넓이 (설계 단위)
 function fit() {
-  const iw = Math.max(1, innerWidth), ih = Math.max(1, innerHeight), dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  const iw = Math.max(1, innerWidth), ih = Math.max(1, innerHeight), dpr = Math.min(DPR_CAP, Math.max(1, window.devicePixelRatio || 1));
   cv.style.width = iw + 'px'; cv.style.height = ih + 'px';
   let pw = iw * dpr, ph = ih * dpr; const s0 = Math.min(pw / W, ph / H); if (s0 < 1) { pw /= s0; ph /= s0; }   // 너무 작으면 설계 해상도까지는 올린다
   if (pw * ph > 2.6e6) { const f = Math.sqrt(2.6e6 / (pw * ph)); pw *= f; ph *= f; }   // 너무 크면 줄인다 (속도)
@@ -6038,6 +6038,7 @@ let last = 0, acc = 0;
 const STEP = 1 / 120;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (dt > 0 && !document.hidden) { frEma += (dt - frEma) * 0.05; if (G.scene === 'play' && !G.paused && frEma > 0.026 && DPR_CAP > 1) { slowT += dt; if (slowT > 4) { DPR_CAP = DPR_CAP > 1.5 ? 1.5 : 1; slowT = 0; frEma = 0.016; fit(); } } else slowT = 0; }   // 4초 넘게 느리면 해상도를 한 단계 낮춘다
   if (!G.paused) {
     readKeys(dt); acc += dt;
     try { while (acc >= STEP) { update(STEP); acc -= STEP; } updateCam(dt); } catch (err) { acc = 0; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }   // 오류가 나도 게임이 멈추지 않게 한다

@@ -1518,11 +1518,11 @@ function comboStep(x, y) {   // 3초 안에 잇달아 부수면 콤보: 화면 �
   m.cn = m.cT !== undefined && G.t - m.cT < 3 ? (m.cn || 1) + 1 : 1; m.cT = G.t; m.cBest = Math.max(m.cBest || 0, m.cn); if (m.cn >= 2) statAdd('combo', m.cn, true);
   if (m.cn >= 2) { const bonus = 25 * m.cn * (m.cn - 1); addMoney(Math.round(bonus * magK()), x, y + 10); G.combo = { n: m.cn, t0: G.t }; sfx('green'); if (m.cn >= 3) buzz(25, 0); }
 }
-function drawGlide(c) {   // 착함 유도등: 항모로 다가갈 때 비행기 옆에 이상적인 3.5도 진입선보다 높은지 낮은지 보여 준다
+function drawGlide(c) {   // 착함 유도등: 항모로 다가갈 때 비행기 옆에 이상적인 진입선(자동조종과 같은 약 1.7도)보다 높은지 낮은지 보여 준다
   if (G.scene !== 'play' || p.mode !== 'air' || !p.tookOff || p.turn > 0 || G.result || G.auto) return;
   const dir = p.vx >= 0 ? 1 : -1, touchXr = dir > 0 ? 60 : 310, d = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
   if (d < 40 || d > 2200 || p.y > deckH + 240 || Math.abs(p.vx) < 1) return;
-  const err = (p.y - deckH) - d * 0.061, k = clamp(err / 30, -1, 1), fast = kts() > LAND_KT * 0.95, a = clamp((2200 - d) / 300, 0, 1);
+  const err = (p.y - deckH) - d * 0.06 / TOL, k = clamp(err / 30, -1, 1), fast = kts() > LAND_KT * 0.95, a = clamp((2200 - d) / 300, 0, 1);
   const X = sx(p.x) - dir * 46, Y = sy(p.y), col = Math.abs(err) < 5 ? '#59d37a' : Math.abs(err) < 15 ? '#ffd23f' : '#ff5a3c';
   c.save(); c.globalAlpha = 0.9 * a;
   c.fillStyle = 'rgba(8,14,24,0.7)'; c.beginPath(); c.roundRect(X - 9, Y - 44, 18, 88, 9); c.fill(); c.strokeStyle = fast ? '#ff5a3c' : 'rgba(255,255,255,0.35)'; c.lineWidth = fast ? 2.5 : 1; c.stroke();

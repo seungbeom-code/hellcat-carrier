@@ -2283,7 +2283,7 @@ function customMission(def, i) {
   const L = clamp(Math.round(def.lvl || 1), 1, MAX_LVL), isl = (def.islands || []).slice(0, 5).map(q => ({ size: q.size === 'b' ? 'b' : 's', items: (q.items || []).filter(it => CUS_ITEMS.includes(it.t) && isFinite(it.u)).slice(0, 80) }));
   let seed0 = 7; for (const ch of (def.name || '') + i) seed0 = (seed0 * 31 + ch.charCodeAt(0)) >>> 0;
   const rs = rngOf(seed0 ^ 0x2545f491), uk = userShipKeys();   // 'ur' = 내가 만든 배 중 무작위
-  let ships = [], goal = ['capture', 'air'].includes(def.goal) ? def.goal : 'capture';   // 적 함정·공습은 뺐다
+  let ships = [], goal = ['capture', 'air', 'convoy', 'recon'].includes(def.goal) ? def.goal : 'capture';   // 적 함정·공습은 뺐다
   if (!isl.length) isl.push({ size: 's', items: [{ t: 'bunker', u: 0.5 }, { t: 'barracks', u: 0.3 }] });
   if (goal === 'capture' && !isl.length) goal = ships.length ? 'fleet' : 'defend';
   if (goal === 'air' && !isl.some(q => q.items.some(it => it.t === 'runway'))) goal = isl.length ? 'capture' : ships.length ? 'fleet' : 'defend';
@@ -2302,6 +2302,8 @@ function customMission(def, i) {
   const fleetT = [...new Set(ships)];
   if (goal === 'capture') { M.kind = ships.length ? 'Island + fleet' : 'Island assault'; if (ships.length) { M.fleet = fleetT; M.landAfter = true; } M.brief = def.brief || 'Clear every island of buildings and soldiers' + (ships.length ? ' and sink ' + shipTxt : ''); M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored'; }
   else if (goal === 'air') { M.kind = 'Airbase strike'; M.zeroN = clamp(Math.round(def.zeroN || 5 + L), 1, 40); M.brief = def.brief || 'Shoot down ' + M.zeroN + ' Zeros and destroy every enemy aircraft parked on the airfields'; M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored'; }
+  else if (goal === 'convoy') { M.kind = 'Convoy raid'; M.cvN = clamp(Math.round(def.cvN || 8), 2, 30); M.cvMax = Math.max(3, Math.ceil(M.cvN * 0.7)); M.cvSize = L >= 12 ? 3 : 2; M.cvGap = L >= 12 ? 8 : 10; M.cvV = 10; M.brief = def.brief || 'Destroy ' + M.cvN + ' supply trucks before ' + M.cvMax + ' get through'; M.bonus = m => !!m.cv && m.cv.esc === 0; M.bonusTxt = 'no truck gets through'; }
+  else if (goal === 'recon') { M.kind = 'Recon flight'; M.phN = isl.reduce((n, q) => n + (q.size === 'b' ? 2 : 1), 0); M.brief = def.brief || 'Fly low over ' + M.phN + ' marked sites to photograph them'; M.bonus = () => p.hp >= 50; M.bonusTxt = 'finish with over 50% airframe'; }
   else if (goal === 'fleet') { M.fleet = fleetT.filter(t => CLS(t) !== 'dd').length ? fleetT.filter(t => CLS(t) !== 'dd') : fleetT; M.landAfter = true; M.kind = 'Fleet strike'; M.brief = def.brief || 'Sink ' + shipTxt + ' with torpedoes'; M.bonus = () => p.fuel >= 10; M.bonusTxt = 'return with over 10% fuel'; }
   else { M.kind = 'Fleet defense'; M.brief = def.brief || 'Stop the incoming bombers and torpedo planes to protect the carrier'; M.bonus = () => G.carrierHp >= 70; M.bonusTxt = 'carrier above 70%'; }
   return M;

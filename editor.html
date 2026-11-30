@@ -113,7 +113,7 @@ const KO = {
   'destroyer': '구축함', 'battleship': '전함', 'carrier': '항공모함', 'Destroyer': '구축함', 'Battleship': '전함', 'Carrier': '항공모함',
   'Enemy air raids': '적 공습', 'No air raids.': '공습이 없습니다.', 'Time (s)': '시간 (초)', '+ Add wave': '+ 공습 추가',
   'Time is in seconds after takeoff. Fleet defense needs at least one wave with bombers (D4Y / B6N).': '시간은 이륙 후 몇 초인지입니다. 함대 방어에는 폭격기(D4Y / B6N)가 있는 공습이 하나 이상 필요합니다.',
-  'Capture islands': '섬 점령', 'Airbase strike': '비행장 공습', 'Fleet strike': '함대 공격', 'Fleet defense': '함대 방어',
+  'Capture islands': '섬 점령', 'Airbase strike': '비행장 공습', 'Convoy raid': '수송대 차단', 'Recon flight': '정찰 비행', 'Trucks to destroy': '부술 트럭 수', 'Fleet strike': '함대 공격', 'Fleet defense': '함대 방어',
   'Day': '낮', 'Dawn': '새벽', 'Dusk': '해질녘', 'Night': '밤',
   'Zero': '제로센', 'Ace Zero': '에이스 제로센', 'N1K': 'N1K', 'Bomber (D4Y)': '폭격기 (D4Y)', 'Torpedo (B6N)': '뇌격기 (B6N)',
   'Searchlight': '탐조등', 'Rocket battery': '로켓 발사대', 'Howitzer': '곡사포 진지', 'Camouflaged gun': '위장 포대', 'J2M Raiden': 'J2M 라이덴', 'J1N Gekko': 'J1N 겟코',
@@ -160,7 +160,7 @@ const TYPES = {   // 섬 시설: 색, 이름, 너비(m)
 const SHIPS = { dd: 'Destroyer', bb: 'Battleship', cv: 'Carrier' };
 const PLANES = { zero: 'Zero', ace: 'Ace Zero', n1k: 'N1K', j2m: 'J2M Raiden', j1n: 'J1N Gekko' };   // 게임에서 쓰는 적기만 (폭격기는 게임에서 뺐다)
 const ISLAND_LEN = { s: 3000, b: 7200 };
-const GOALS = { capture: 'Capture islands', air: 'Airbase strike' };   // 함대 작전은 게임에서 뺐다 (예전 작전의 함대 목표는 게임에서 섬 점령으로 바뀐다)
+const GOALS = { capture: 'Capture islands', air: 'Airbase strike', convoy: 'Convoy raid', recon: 'Recon flight' };   // 함대 작전은 게임에서 뺐다 (예전 작전의 함대 목표는 게임에서 섬 점령으로 바뀐다)
 const TINTS = { day: 'Day', dawn: 'Dawn', dusk: 'Dusk', night: 'Night' };
 const U_MIN = 0.04, U_MAX = 0.96;
 function shipList() {   // 기본 3종 + 내가 shipyard.html 에서 만든 배 + 무작위 내 배
@@ -171,12 +171,12 @@ function shipList() {   // 기본 3종 + 내가 shipyard.html 에서 만든 배 
 
 // ───── 데이터 정리: 깨지거나 오래된 파일이 와도 편집기가 멈추지 않게 ─────
 const clampN = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-function blank(n) { return { name: T('Mission {0}', n + 1), brief: '', lvl: 3, goal: 'capture', tint: 'day', zeroN: 8, islands: [{ size: 's', items: [] }], ships: [], waves: [] }; }
+function blank(n) { return { name: T('Mission {0}', n + 1), brief: '', lvl: 3, goal: 'capture', tint: 'day', zeroN: 8, cvN: 8, islands: [{ size: 's', items: [] }], ships: [], waves: [] }; }
 function normMission(m, i) {
   m = m && typeof m === 'object' ? m : {};
   return {
     name: String(m.name == null ? T('Mission {0}', i + 1) : m.name).slice(0, 60), brief: String(m.brief || '').slice(0, 300),
-    lvl: Math.round(clampN(m.lvl, 1, 20, 3)), goal: GOALS[m.goal] ? m.goal : 'capture', tint: TINTS[m.tint] ? m.tint : 'day', zeroN: Math.round(clampN(m.zeroN, 1, 40, 8)),
+    lvl: Math.round(clampN(m.lvl, 1, 20, 3)), goal: GOALS[m.goal] ? m.goal : 'capture', tint: TINTS[m.tint] ? m.tint : 'day', zeroN: Math.round(clampN(m.zeroN, 1, 40, 8)), cvN: Math.round(clampN(m.cvN, 2, 30, 8)),
     islands: (Array.isArray(m.islands) ? m.islands : []).filter(q => q && typeof q === 'object').slice(0, 5).map(q => ({ size: q.size === 'b' ? 'b' : 's', items: (Array.isArray(q.items) ? q.items : []).filter(it => it && TYPES[it.t] && isFinite(+it.u)).slice(0, 80).map(it => ({ t: it.t, u: +clampN(it.u, U_MIN, U_MAX, 0.5).toFixed(4) })) })),
     ships: (Array.isArray(m.ships) ? m.ships : []).filter(s => typeof s === 'string').map(s => s === 'tr' ? 'dd' : s === 'bm' ? 'bb' : s).slice(0, 8),
     waves: (Array.isArray(m.waves) ? m.waves : []).filter(w => w && typeof w === 'object').slice(0, 12).map(w => ({ t: Math.round(clampN(w.t, 5, 1200, 40)), l: (Array.isArray(w.l) ? w.l : []).filter(k => PLANES[k]).slice(0, 14) }))
@@ -249,6 +249,7 @@ function renderMain() {
       <label>${T('Goal')} <select id="fGoal">${opt(GOALS, m.goal)}</select></label>
       <label>${T('Time of day')} <select id="fTint">${opt(TINTS, m.tint)}</select></label>
       <label id="lZero" ${m.goal === 'air' ? '' : 'hidden'}>${T('Zeros to shoot down')} <input type="number" id="fZero" min="1" max="40" value="${m.zeroN}"></label>
+      <label id="lTruck" ${m.goal === 'convoy' ? '' : 'hidden'}>${T('Trucks to destroy')} <input type="number" id="fTruck" min="2" max="30" value="${m.cvN || 8}"></label>
     </div>
     <div class="row"><label style="flex:1">${T('Briefing text (optional)')} <input type="text" id="fBrief" maxlength="300" style="width:min(640px,60vw)" value="${esc(m.brief)}" placeholder="${esc(T('Leave empty for an automatic briefing'))}"></label></div>
     <p class="hint">${T('Difficulty sets enemy strength and how many bunker shots the gunners fire, like campaign level numbers. Concrete bunkers are only used where you place them.')}</p>
@@ -272,6 +273,7 @@ function renderMain() {
   $('#fGoal').onchange = e => { m.goal = e.target.value; touch(); renderMain(); };
   $('#fTint').onchange = e => { m.tint = e.target.value; touch(); };
   $('#fZero').oninput = e => { m.zeroN = Math.round(clampN(e.target.value, 1, 40, 1)); touch(); };
+  $('#fTruck').oninput = e => { m.cvN = Math.round(clampN(e.target.value, 2, 30, 8)); touch(); };
   renderIslands(); renderShips(); renderWaves(); renderWarns();
 }
 

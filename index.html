@@ -124,6 +124,7 @@ Object.assign(KO, {
   'Deck Veteran': '갑판의 베테랑', 'Land on the carrier 50 times': '항모에 50번 착함', 'Flawless': '완벽한 작전', 'Earn 3 stars in an operation': '작전에서 별 3개 받기', 'Hero of the Pacific': '태평양의 영웅', 'Clear Operation 20': '작전 20 클리어',
   "What's new": '업데이트 소식', 'New enemy in every operation': '작전마다 새로운 적', '20 enemy types, from guard towers to flying boats and the Tetsujin pair. Each one gets a card the first time you meet it': '보초 타워부터 거대 비행정, 테츠진 두 대까지 20종. 처음 만날 때마다 소개 카드가 나옵니다', 'Enemy files (E)': '적 도감 (E)', 'Collect every enemy you meet, with tips for beating them': '만난 적을 모두 모으고, 이기는 요령을 봅니다', 'Clear rewards': '클리어 보상', 'The first clear of each operation unlocks a new weapon. The win screen shows what comes next': '작전을 처음 깨면 새 무기가 풀립니다. 승리 화면에서 다음 작전을 미리 봅니다', 'Medals (Q)': '훈장 (Q)', '16 long-term goals with cash rewards': '상금이 걸린 16가지 목표', 'Combos': '콤보', 'Wreck things back to back for DOUBLE, TRIPLE, RAMPAGE and bonus money': '잇달아 부수면 더블·트리플·대폭주와 보너스 돈', 'Sharper, full-screen graphics': '더 선명한 전체 화면', 'The game now uses the whole phone screen at full resolution': '이제 휴대폰 화면 전체를 원래 해상도로 씁니다', 'Phone vibration': '휴대폰 진동', 'Short buzz when hit, long on a crash (off when sound is off)': '맞으면 짧게, 추락하면 길게 (소리를 끄면 꺼짐)',
   'ISLAND RETAKEN!': '섬 탈환!',
+  'Keep more height over the islands; pull up early': '섬 위에서는 더 높이 날고, 일찍 기수를 드세요',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1495,6 +1496,12 @@ function drawMedals(c) {   // 훈장 화면: 16개, 딴 것은 금색, 못 딴 �
     if (!ok) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 310, y + 30, 104, 6); c.fillStyle = '#59d37a'; c.fillRect(x + 310, y + 30, 104 * v / md.g, 6); c.fillStyle = '#9fb3c8'; c.font = '700 10px system-ui,sans-serif'; c.fillText(v + ' / ' + md.g, x + 304, y + 37); }
   });
   c.restore(); c.textAlign = 'left';
+}
+const CRASH_TIP = [[/guard-tower/, 'tower'], [/bunker cannon/, 'bunker'], [/infantry/, 'barracks'], [/rocket battery/, 'rkt'], [/howitzer/, 'how'], [/balloon/, 'balloon'], [/flying boat/, 'flyboat'], [/Gekko/, 'j1n'], [/Iron Strider/, 'strider'], [/enemy fighters/, 'zero']];
+function crashTip(why) {   // 무엇에 당했는지 보고, 그 적을 이기는 요령을 알려 준다
+  if (!why) return null; for (const [re, k] of CRASH_TIP) if (re.test(why)) { const it = INTEL.find(q => q.k === k); return it ? it.tip : null; }
+  if (/tree|hills|too low|Hit the hull/i.test(why)) return 'Keep more height over the islands; pull up early';
+  return null;
 }
 const COMBO_NAME = ['', '', 'DOUBLE!', 'TRIPLE!', 'QUAD!', 'RAMPAGE!', 'UNSTOPPABLE!', 'LEGENDARY!'];
 function comboStep(x, y) {   // 3초 안에 잇달아 부수면 콤보: 화면 가운데에 크게, 보너스 돈
@@ -6027,6 +6034,7 @@ function drawHUD() {
     } else {
       c.fillStyle = '#fff'; c.font = '800 26px system-ui,sans-serif'; c.fillText(r.kind === 'ditch' ? 'Ditched' : 'Crashed', 480, 225);
       c.font = '700 16px system-ui,sans-serif'; c.fillText(r.why, 480, 282);
+      { const tip = crashTip(r.why); if (tip) { c.fillStyle = '#8df0a8'; fitFont(c, 'Tip: ' + tip, 14, '700', 420); c.fillText('Tip: ' + tip, 480, 310); } }
     }
     c.fillStyle = '#ffd23f'; c.font = '800 16px system-ui,sans-serif'; c.fillText(G.lives > 0 ? 'Tap here to fly again (Enter) · Planes left ' + G.lives : 'All aircraft lost (Enter)', 480, 368);
   }

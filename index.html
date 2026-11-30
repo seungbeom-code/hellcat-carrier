@@ -145,6 +145,7 @@ function koWrap(cx) {   // 글자를 그리는 캔버스마다 한국어 변환�
   if (LANG !== 'ko' && !IS_TOUCH) return cx;
   ['fillText', 'strokeText'].forEach(f => { const o = cx[f].bind(cx); cx[f] = (t, ...a) => o(txOut(t), ...a); });
   { const o = cx.measureText.bind(cx); cx.measureText = t => o(txOut(t)); }
+  if (IS_TOUCH) { const fd = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font'); if (fd && fd.set) Object.defineProperty(cx, 'font', { configurable: true, get() { return fd.get.call(this); }, set(v) { fd.set.call(this, String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => { n = +n; return (n <= 13 ? n + 1.5 : n <= 16 ? n + 1 : n) + 'px'; })); } }); }   // 휴대폰은 작은 글씨를 조금 키운다
   return cx;
 }
 koWrap(ctx);

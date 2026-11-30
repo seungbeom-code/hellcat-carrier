@@ -4243,6 +4243,15 @@ function drawTarget(c, t, dead) {
   const rect = (x, y, w, h, fill) => { c.fillStyle = fill; c.fillRect(x, y, w, h); };
   const line = (x1, y1, x2, y2, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
   if (dead && t.type === 'bunker') { drawBunkerBody(c, t, true); return; }
+  if (dead && t.type === 'truck') {   // 불탄 트럭: 검게 그을린 운전석, 천막이 타 버린 짐칸 뼈대, 기울어진 차체
+    const rr = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+    c.save(); if (t.dir < 0) c.scale(-1, 1); c.rotate(-0.06);
+    rr(-6, 0.7, 8.6, 1.2, '#2a2622'); rr(2.6, 0.7, 3.3, 2.9, '#34302a'); rr(3.8, 2.2, 1.6, 1, '#151311');
+    [-5.8, -4.3, -1.7, 0.9, 2.3].forEach(x => rr(x, 1.9, 0.3, 2.4, '#1c1a17')); rr(-5.8, 4.1, 8.4, 0.3, '#1c1a17');
+    c.fillStyle = '#121110'; [-4.4, 4].forEach(x => { c.beginPath(); c.arc(x, 0.8, 0.85, 0, 7); c.fill(); });
+    if (G.t < t.burn) { const f = 0.5 + 0.5 * Math.sin(G.t * 17 + t.x); c.fillStyle = 'rgba(255,' + (120 + 60 * f | 0) + ',40,0.85)'; c.beginPath(); c.ellipse(-2, 2.2, 2.2 + f, 1 + f * 0.8, 0, 0, 7); c.fill(); }
+    c.restore(); return;
+  }
   if (dead && !SHIPS[t.type]) { drawRuin(c, t); return; }
   if (SHIPS[t.type] && !dead) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.ellipse(-BOX[t.type].w / (2 * SK[t.type]) - 4, 0.2, 7, 0.9, 0, 0, 7); c.fill(); }   // 항적
   const bdm = t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.45, bside = t.hitSide || 1;   // 체력이 반 아래면 맞은 쪽 절반이 무너진다

@@ -2550,7 +2550,7 @@ const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (
 function radio(k) {
   if (!G.m || G.scene !== 'play' || G.auto) return; const L = RADIO[k]; if (!L) return;
   G.m.rT = G.m.rT || {}; if (G.t - (G.m.rT[k] || -999) < (k === 'fuel' ? 90 : 20)) return; G.m.rT[k] = G.t;
-  chatPush(L[Math.floor(Math.random() * L.length)], { col: '#8fd0ff', tag: '📻' });
+  chatPush(L[Math.floor(Math.random() * L.length)], { col: '#8fd0ff', tag: '📻' }); sfx('click');
 }
 function spawnWave(l) { const m = G.m; (m.queue = m.queue || []).push(...l); }
 function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrierHp - d); explode(ship.x + 60 + Math.random() * (DECK_L - 120), DECK_Y + 2, 18, 'none', false); G.toast = { text: 'The carrier is hit!', grade: 'brown', until: G.t + 3 }; }

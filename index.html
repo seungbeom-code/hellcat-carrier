@@ -385,6 +385,7 @@ function dslideStep(dt) {   // 동체로 갑판 위를 미끄러진다: 불꽃, 
   }
 }
 function crash(why, ditch) {
+  buzz([90, 60, 160], 0);
   if (CHEAT.god && p !== WP && p.mode === 'air' && !G.result) { godBounce(); return; }
   const xr = p.x - ship.x, onShip = xr > -12 && xr < DECK_L + 12 && p.y < DECK_Y + 30;
   if (!ditch && p.mode === 'air' && !onShip && p.y > 3) {   // 바로 터지지 않는다: 떨어지거나(공중) 땅에 닿으면 관성으로 미끄러진다
@@ -898,6 +899,10 @@ function musicStep(t) {
   while (MUS.next < t + 0.6) { if (!sound.muted) musBar(S, S.bars[MUS.step % S.bars.length], MUS.next, bd, out, MUS.int); MUS.step++; MUS.next += bd; }
 }
 const IS_PHONE = (() => { try { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches); } catch (_) { return false; } })();   // 폰·태블릿(터치 기기)이면 비행 중 엔진·바람 소리를 내지 않는다
+let buzzT = 0;
+function buzz(pat, gap) {   // 휴대폰 진동: 맞을 때 짧게, 추락은 길게 (소리를 끄면 진동도 끈다)
+  try { if (!IS_PHONE || sound.muted || !navigator.vibrate || (G.scene !== 'play' && G.scene !== 'result') || G.auto) return; const now = performance.now(); if (now - buzzT < (gap || 120)) return; buzzT = now; navigator.vibrate(pat); } catch (_) {}
+}
 // 첫 화면의 데모 비행에서도 소리가 나도록 시작하자마자 오디오를 준비한다. 브라우저가 막으면 처음 화면을 만지거나 키를 누르는 순간 켠다
 try { initAudio(); } catch (_) {}
 ['pointerdown', 'keydown', 'touchend', 'click'].forEach(t => window.addEventListener(t, () => { try { initAudio(); } catch (_) {} }, { passive: true }));
@@ -1401,6 +1406,7 @@ function dropItems(src, x, y) {
 }
 function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
   if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
+  if (src === 'boss' || src === 'mech' || src === 'flyboat') buzz([40, 50, 40, 50, 120], 0); else if (src === 'ace') buzz([30, 40, 30], 0);
   addMoney(Math.round(D[2] * magK()), x, y); dropItems(src, x, y);
 }
 function applyItem(id) {
@@ -2137,7 +2143,7 @@ function endMission(win, why) {
   if (win) addMoney(800 + 150 * ((G.cur && G.cur.lvl) || (G.mi + 1) || 1));   // 작전 성공 보수
   let reward = null;
   if (win && G.cur && G.cur.gen && !G.cur.skirmish) { const rw = LV_REWARD[G.cur.lvl]; if (rw && !isUnl(rw)) { G.save.unl = G.save.unl || {}; G.save.unl[rw] = 1; saveProg(); reward = rw; } }   // 작전 보상: 새 무기
-  G.res = { win, why: why || '', stars, reward }; G.scene = 'result'; if (reward) sfx('loot', { r: 3 });
+  G.res = { win, why: why || '', stars, reward }; G.scene = 'result'; if (reward) { sfx('loot', { r: 3 }); buzz([40, 60, 40, 60, 90], 0); }
   if (win && G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) { G.scene = 'ending'; G.endT0 = performance.now(); }   // 마지막 레벨을 깨면 시상식 엔딩
 }
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
@@ -2340,7 +2346,7 @@ function hurt(d, why) {
   d *= 0.65 * (1 - 0.1 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
-  p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit');   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
+  p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
   for (let i = 0, n = 3 + Math.min(4, Math.round(d)); i < n; i++) FX.push({ k: 'dirt', x: p.x + (Math.random() - 0.5) * 7, y: p.y + (Math.random() - 0.5) * 2.5, vx: p.vx * 0.5 + (Math.random() - 0.5) * 22, vy: (Math.random() - 0.4) * 14 + 2, life: 0.25 + Math.random() * 0.3, t: 0, s: 0.18 + Math.random() * 0.16, c: i % 2 ? '#c9ced4' : '#3f72b8' });   // 작은 티끌
   if (p.hp <= 0) crash(why || 'Shot down.');
 }

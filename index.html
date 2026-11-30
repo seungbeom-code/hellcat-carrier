@@ -2213,11 +2213,17 @@ const GOALS = {
   defend: (m, M) => m.wave >= M.waves.length && !(m.queue && m.queue.length) && !ENE.some(e => !e.dead && (e.type === 'd4y' || e.type === 'b6n')),
   fleet: (m, M) => !TARGETS.some(t => M.fleet.includes(t.type) && t.alive)
 };
-function loadSave() { let v = null; try { v = JSON.parse(localStorage.getItem('hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; v.lvl = Math.min(20, v.lvl || 1); if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; } return v; }
-function saveProg() { try { localStorage.setItem('hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
+const saveKeyOf = m => m === 'skirmish' ? 'hellcat-save-sk' : m === 'custom' ? 'hellcat-save-cus' : 'hellcat-save';   // 모드마다 따로 저장한다 (메인 캠페인은 예전 저장 그대로)
+function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem(key || 'hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; v.lvl = Math.min(20, v.lvl || 1); if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; } return v; }
+function saveProg() { try { localStorage.setItem(G.saveKey || 'hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
+function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
+  const k = saveKeyOf(G.mode); if (G.saveKey === k) return;
+  G.save = loadSave(k); G.saveKey = k; try { grantPastRewards(); } catch (_) {}
+}
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 3 ? 'Ensign' : n < 6 ? 'Lt (jg)' : n < 10 ? 'Lieutenant' : n < 15 ? 'Lt Cmdr' : n < 20 ? 'Commander' : n < 30 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
 function startMission(i) {
+  syncSave();
   const M = typeof i === 'number' ? MISSIONS[i] : i; G.cur = M; G.mi = typeof i === 'number' ? i : -1; G.scene = 'play'; G.res = null; G.sink = null; G.lives = 3; G.carrierHp = 100; G.land = null; G.dark = 0;
   G.m = { earn: 0, loot: [0, 0, 0, 0, 0], t: 0, kills: 0, zeros: 0, ace: false, landings: 0, greens: 0, crashes: 0, wave: 0, hits: [], done: false, obj: false, flag: 0, runwayFirst: false, revived: 0 };
   p.loop = null; p.rollEnd = 0; G.gunHint = 0; G.gunHintT = 0; G.camWing = false; G.auto = null; G.demoFire = false; LOOT.length = 0; FLOATS.length = 0; FIREZ.length = 0; G.bossT = null; G.bossKillT = 0; G.bossWarn = -99; G.shield = 30; G.lastHitT = -99; G.bufRage = 0; G.ban = null; G.banQ = []; G.bufDmg = 0; G.bufThr = 0; G.bufArm = 0; G.buy = { rk: 0, bm: 0 };
@@ -4855,6 +4861,7 @@ function drawScene() {
   if (G.scene === 'ending') return drawEnding();
   const c = ctx; c.fillStyle = 'rgba(6,14,26,0.88)'; c.fillRect(-OX, -OY, VW, VH); c.textAlign = 'left';
   if (G.scene === 'menu') {
+    syncSave();
     const cu = G.mode === 'custom', sk = G.mode === 'skirmish' || cu, N = menuMission(), nCu = customList().length, L = cu ? (G.cusIdx | 0) + 1 : N.lvl, top = cu ? Math.max(1, nCu) : sk ? MAX_LVL : G.save.lvl, st = sk ? 0 : (G.save.st || {})[L] || 0;
     const card = (r, fill, line) => { c.fillStyle = fill; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = 2; c.stroke(); } };
     const tip = G.menuMsg || (cu ? '◀ ▶ pick a mission · Enter launch · M campaign · H how to play · Esc title · Build missions in editor.html (PC)' : sk ? '◀ ▶ difficulty · R random mission · M campaign · Enter launch · H how to play · Esc title' : '◀ ▶ pick any operation you have unlocked · Enter launch · R new map · M skirmish · H how to play · Esc title');

@@ -6145,6 +6145,7 @@ function drawMiniMap(c) {
   TARGETS.forEach(t => { if (t.alive && SHIPS[t.type]) { const w = Math.max(3, BOX[t.type].w * (x1 - x0) / (wmax - wmin)), hh = CLS(t.type) === 'dd' ? 2 : 3; c.fillStyle = '#ff5a3c'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, hh); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, 0.7); } });   // 배는 실제 길이에 비례한 막대
   c.fillStyle = '#ffe14a'; SOLD.forEach(o => { if (o.alive && o.st !== 'enter') c.fillRect(mx(o.x) - 0.75, base - gh(o.x) * vf - 4.5, 1.5, 2.5); });   // 일본군 병사: 노란 작은 점
   c.fillStyle = '#ffe14a'; TARGETS.forEach(t => { if (t.inside > 0) c.fillRect(mx(t.x) - 0.75, base - gh(t.x) * vf - 6.5, 1.5, 2.5); });   // 벙커 안에서 수리 중인 병사
+  if (G.m && G.m.ph) { const pu = 0.6 + 0.4 * Math.sin(G.t * 5); c.fillStyle = 'rgba(255,214,80,' + pu + ')'; G.m.ph.forEach(q => { if (!q.done) { c.beginPath(); c.arc(mx(q.x), base - gh(q.x) * vf - 7, 2.2, 0, 7); c.fill(); } }); }   // 정찰: 아직 안 찍은 곳
   c.fillStyle = '#ff8a5c'; ENE.forEach(e => { if (!e.dead) c.fillRect(mx(e.x) - 1, base - clamp(e.y / CEIL, 0, 1) * (h - 7) - 3, 2, 2); });
   PROJ.forEach(q => { if (q.k !== 'r' && q.k !== 'm' && q.k !== 't') return; c.fillStyle = q.k === 'r' ? '#ffb347' : q.k === 't' ? '#7fd8ff' : '#f2f2f2'; c.beginPath(); c.arc(mx(q.x), base - clamp(Math.max(0, q.y) / CEIL, 0, 1) * (h - 7) - 2, 1.6, 0, 7); c.fill(); });   // 내가 쏜 로켓(주황), 폭탄(흰색), 어뢰(하늘색)
   drawMiniBoss(c);

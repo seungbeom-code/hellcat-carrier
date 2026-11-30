@@ -64,7 +64,7 @@ const eul = w => { const c = String(w).charCodeAt(String(w).length - 1); return 
 const KO_RULES = [   // 문장 전체를 한국어 어순으로 바꾸는 규칙
   [/^Shoot down the enemy ace "(.+)" in a one-on-one dogfight$/, (m, n) => '적 에이스 "' + tr(n) + '"' + eul(tr(n)) + ' 1대1 공중전으로 격추하세요'],
   [/^Enemy ace "(.+)" is coming! One on one$/, (m, n) => '적 에이스 "' + tr(n) + '" 출현! 1대1 결투'],
-  [/^Shoot down the enemy ace "(.+)" — he brings two wingmen$/, (m, n) => '적 에이스 "' + tr(n) + '"' + eul(tr(n)) + ' 격추하세요 — 호위기 둘을 데려옵니다'],
+  [/^Shoot down the enemy ace "(.+)" \(he brings two wingmen\)$/, (m, n) => '적 에이스 "' + tr(n) + '"' + eul(tr(n)) + ' 격추하세요 (호위기 둘을 데려옵니다)'],
   [/^Enemy ace "(.+)" is coming with two wingmen!$/, (m, n) => '적 에이스 "' + tr(n) + '" 출현! 호위기 둘을 데려왔다'],
   [/^Clear (both islands|all (\d+) islands|the island) of every building and soldier(?: and sink (.+?) with torpedoes( \(strip.*\))?| to force a surrender)$/, (m, sc, n, sh, st) => (sc[0] === 'b' ? '두 섬의' : sc[0] === 'a' ? '섬 ' + n + '개의' : '섬의') + ' 건물과 병사를 모두 없애' + (sh ? '고 ' + koShips(sh) + '을 어뢰로 격침하세요' + (st ? ' (전함은 대공포와 기관총을 먼저 모두 부수세요)' : '') : ' 항복을 받아 내세요')],
   [/^Sink (.+) with torpedoes$/, (m, sh) => koShips(sh) + '을 어뢰로 격침하세요'],
@@ -2282,7 +2282,7 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
   } else if (goal === 'duel') {   // 이름 붙은 적 에이스와 1대1 공중전
     M.aceName = ACE_NAMES[Math.floor(R() * ACE_NAMES.length)]; M.aceType = L >= 12 ? 'n1k' : 'ace'; M.kind = 'Ace duel'; M.isl = 'Open sea · 1 enemy ace';
     M.brief = 'Shoot down the enemy ace "' + M.aceName + '" in a one-on-one dogfight'; M.bonus = () => p.hp >= 50;
-    if (unitOn('squad', L)) { M.isl = 'Open sea · 1 enemy ace · 2 wingmen'; M.brief = 'Shoot down the enemy ace "' + M.aceName + '" — he brings two wingmen'; } M.bonusTxt = 'finish with over 50% airframe';
+    if (unitOn('squad', L)) { M.isl = 'Open sea · 1 enemy ace · 2 wingmen'; M.brief = 'Shoot down the enemy ace "' + M.aceName + '" (he brings two wingmen)'; } M.bonusTxt = 'finish with over 50% airframe';
   } else {
     M.kind = 'Fleet defense'; M.brief = 'Stop the incoming bombers and torpedo planes to protect the carrier';
     M.bonus = () => G.carrierHp >= 70; M.bonusTxt = 'carrier above 70%';

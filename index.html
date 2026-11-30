@@ -1573,6 +1573,11 @@ function drawCoach(c) {   // 처음 하는 사람의 첫 작전: 눌러야 할 �
   c.save(); c.strokeStyle = 'rgba(255,210,63,' + (1 - ph) + ')'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, R + ph * 22, 0, 7); c.stroke();
   c.fillStyle = '#ffd23f'; c.font = '900 16px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(30,20,0,0.8)'; c.strokeText(label, cx, r.y - 14); c.fillText(label, cx, r.y - 14); c.restore();
 }
+function drawHurt(c) {   // 맞으면 화면 가장자리가 잠깐 붉게
+  if (G.scene !== 'play' || G.hurtT === undefined) return; const age = G.t - G.hurtT; if (age < 0 || age > 0.45) return;
+  const a = (G.hurtA || 0.3) * (1 - age / 0.45) * 0.7, g = c.createRadialGradient(480, 270, 180, 480, 270, 560);
+  g.addColorStop(0, 'rgba(255,40,30,0)'); g.addColorStop(1, 'rgba(255,40,30,' + a + ')'); c.save(); c.fillStyle = g; c.fillRect(-OX, -OY, VW, VH); c.restore();
+}
 function drawCapPop(c) {   // 섬 탈환: 가운데에 큰 초록 글씨와 보너스
   const C = G.capPop; if (!C || G.t - C.t0 > 2.6 || G.t < C.t0) return;
   const age = G.t - C.t0, pop = age < 0.2 ? 0.5 + age / 0.2 * 0.6 : age < 0.35 ? 1.1 - (age - 0.2) / 0.15 * 0.1 : 1, a = age > 2.1 ? 1 - (age - 2.1) / 0.5 : 1;
@@ -2569,7 +2574,7 @@ function hurt(d, why) {
   d *= 0.65 * (1 - 0.1 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
-  p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
+  p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); G.hurtT = G.t; G.hurtA = Math.min(1, (G.hurtA && G.t - G.hurtT0 < 0.4 ? G.hurtA : 0) + d / 12); G.hurtT0 = G.t; buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
   for (let i = 0, n = 3 + Math.min(4, Math.round(d)); i < n; i++) FX.push({ k: 'dirt', x: p.x + (Math.random() - 0.5) * 7, y: p.y + (Math.random() - 0.5) * 2.5, vx: p.vx * 0.5 + (Math.random() - 0.5) * 22, vy: (Math.random() - 0.4) * 14 + 2, life: 0.25 + Math.random() * 0.3, t: 0, s: 0.18 + Math.random() * 0.16, c: i % 2 ? '#c9ced4' : '#3f72b8' });   // 작은 티끌
   if (p.hp <= 0) crash(why || 'Shot down.');
 }
@@ -5997,7 +6002,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
-  ctx0.save(); try { ctx0.setTransform(m); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
+  ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }

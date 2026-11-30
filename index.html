@@ -111,9 +111,10 @@ Object.assign(KO, {
   'A new enemy joins in almost every operation. Each one is filed with tips in Enemy files (E)': '거의 모든 작전마다 새로운 적이 합류합니다. 적마다 요령이 적 도감(E)에 기록됩니다',
   'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)': '현상금·아이템·작전 보수로 정비창(U)에서 무기와 강화를 삽니다',
   'WEAPONS': '무기', 'ENEMIES': '적', 'MONEY': '돈',
+  'DOUBLE!': '더블!', 'TRIPLE!': '트리플!', 'QUAD!': '쿼드!', 'RAMPAGE!': '대폭주!', 'UNSTOPPABLE!': '막을 수 없다!', 'LEGENDARY!': '전설!',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
-const KO_INTEL_RULES = [[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
+const KO_INTEL_RULES = [[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
 KO_RULES.push(...KO_INTEL_RULES);
 if (LANG === 'ko') {
   try { document.documentElement.lang = 'ko'; document.title = tr(document.title); } catch (e) {}
@@ -1411,8 +1412,24 @@ function dropItems(src, x, y) {
     LOOT.push({ x: x + (k - (D[3] - 1) / 2) * 9, y: y + 4, it: id, t: -k * 0.25 }); if (ri >= 2) sfx('lootdrop', { r: ri });
   }
 }
+const COMBO_NAME = ['', '', 'DOUBLE!', 'TRIPLE!', 'QUAD!', 'RAMPAGE!', 'UNSTOPPABLE!', 'LEGENDARY!'];
+function comboStep(x, y) {   // 3초 안에 잇달아 부수면 콤보: 화면 가운데에 크게, 보너스 돈
+  const m = G.m; if (!m) return;
+  m.cn = m.cT !== undefined && G.t - m.cT < 3 ? (m.cn || 1) + 1 : 1; m.cT = G.t; m.cBest = Math.max(m.cBest || 0, m.cn);
+  if (m.cn >= 2) { const bonus = 25 * m.cn * (m.cn - 1); addMoney(Math.round(bonus * magK()), x, y + 10); G.combo = { n: m.cn, t0: G.t }; if (m.cn >= 3) buzz(25, 0); }
+}
+function drawCombo(c) {
+  const C = G.combo; if (!C || G.t - C.t0 > 1.4 || G.t < C.t0) return;
+  const age = G.t - C.t0, pop = age < 0.15 ? 0.6 + age / 0.15 * 0.6 : age < 0.3 ? 1.2 - (age - 0.15) / 0.15 * 0.2 : 1, a = age > 1.0 ? 1 - (age - 1.0) / 0.4 : 1;
+  const name = COMBO_NAME[Math.min(C.n, COMBO_NAME.length - 1)], hue = C.n >= 5 ? '#ff5ad8' : C.n >= 4 ? '#ff7a3c' : C.n >= 3 ? '#ffb43c' : '#ffd23f';
+  c.save(); c.globalAlpha = clamp(a, 0, 1); c.translate(480, 150); c.scale(pop, pop); c.textAlign = 'center';
+  c.font = '900 40px system-ui,sans-serif'; c.lineWidth = 6; c.strokeStyle = 'rgba(20,10,0,0.75)'; c.strokeText(name, 0, 0); c.fillStyle = hue; c.fillText(name, 0, 0);
+  c.font = '800 16px system-ui,sans-serif'; c.lineWidth = 4; const sub = C.n + ' in a row'; c.strokeText(sub, 0, 24); c.fillStyle = '#fff'; c.fillText(sub, 0, 24);
+  c.restore();
+}
 function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
   if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
+  if (src !== 'soldier') comboStep(x, y);   // 병사는 콤보에 넣지 않는다 (너무 쉽게 쌓인다)
   if (src === 'boss' || src === 'mech' || src === 'flyboat') buzz([40, 50, 40, 50, 120], 0); else if (src === 'ace') buzz([30, 40, 30], 0);
   addMoney(Math.round(D[2] * magK()), x, y); dropItems(src, x, y);
 }
@@ -3126,6 +3143,7 @@ function damageAt(x, y, r, kind) {
 }
 function explode(x, y, r, kind, sea) {
   alarmFauna(x, y, 170);
+  if (r >= 12 && G.scene === 'play' && Math.abs(x - cam.x) < W / cam.z / 2 + 60) G.shk = Math.max(G.shk || 0, Math.min(7, r / 5));   // 큰 폭발은 화면을 흔든다
   if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); for (let i = 0; i < 7; i++) FX.push({ k: 'splash', x: x + (Math.random() - 0.5) * r * 0.9, y: 0, vx: 0, vy: 0, life: 0.9, t: 0 }); }
   else {
     FX.push({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.25, t: 0 });
@@ -4760,7 +4778,7 @@ function drawScene() {
     if (!R.win) { c.fillStyle = '#ffb4a2'; c.font = '600 15px system-ui,sans-serif'; c.fillText(R.why, 480, 208); }
     else { c.fillStyle = '#ffd23f'; c.font = '800 34px system-ui,sans-serif'; c.fillText('★'.repeat(R.stars) + '☆'.repeat(3 - R.stars), 480, 226); }
     c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif';
-    c.fillText('Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives), 480, 262);
+    c.fillText('Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives) + (m.cBest >= 2 ? ' · Best combo ' + m.cBest : ''), 480, 262);
     { const lt = m.loot || [0, 0, 0, 0, 0], ko = LANG === 'ko'; c.fillStyle = '#ffe27a'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '번 돈 ' : 'Earned ') + fmt$(m.earn || 0) + (ko ? ' · 가진 돈 ' : ' · Wallet ') + fmt$(money()), 480, 284); const x0 = 480 - 2 * 64; c.font = '800 13px system-ui,sans-serif'; RAR.forEach((r, i) => { c.fillStyle = r.c; c.fillText((ko ? r.k : r.n) + ' ' + lt[i], x0 + i * 64, 304); }); c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif'; }
     fitFont(c, '★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ' + (G.cur.bonusTxt || BONUS_TXT[G.mi]), 12, '600', 440); c.fillText('★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ' + (G.cur.bonusTxt || BONUS_TXT[G.mi]), 480, 328);
     if (R.win && M.gen && !M.skirmish) { const it = intelAt(M.lvl + 1)[0]; if (it) drawIntelSide(c, it, 774, 90, 176, 360, 'Next: Op ' + (M.lvl + 1), !intelSeen(it.k), LV_REWARD[M.lvl + 1] && !isUnl(LV_REWARD[M.lvl + 1]) ? 'Reward: ' + wpnName(LV_REWARD[M.lvl + 1]) : 'Coming in the next operation'); }
@@ -5729,6 +5747,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
+  ctx0.save(); try { ctx0.setTransform(m); drawCombo(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(0, 0, W, H); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }
@@ -5938,7 +5957,8 @@ function frame(ts) {
     try { while (acc >= STEP) { update(STEP); acc -= STEP; } updateCam(dt); } catch (err) { acc = 0; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }   // 오류가 나도 게임이 멈추지 않게 한다
   }
   try { updateSound(dt); } catch (_) {}
-  const shake = p.mode === 'deck' && !p.landing && p.thr > 0.7 ? 1.6 : 0;
+  if (G.shk > 0) G.shk = Math.max(0, G.shk - dt * 14);   // 폭발 흔들림은 금방 가라앉는다
+  const shake = Math.max(p.mode === 'deck' && !p.landing && p.thr > 0.7 ? 1.6 : 0, G.paused ? 0 : (G.shk || 0));
   ctx.save(); if (shake) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   try { drawWorld(); ctx.restore(); if (G.scene === 'play') drawHudFaded(); else drawScene(); } catch (err) { try { ctx.restore(); } catch (_) {} if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
   requestAnimationFrame(frame);

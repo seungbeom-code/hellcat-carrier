@@ -3513,6 +3513,11 @@ function deckArmOk() {   // 갑판 위에서는 기수가 수평이거나 위를
   const pit = Math.cos(p.th) >= 0 ? angd(p.th, 0) : angd(Math.PI, p.th); return pit >= -0.01;
 }
 const fireVel = () => p.mode === 'air' ? [p.vx, p.vy] : [ship.v + (p.vr || 0), 0];   // 갑판 위에서는 배와 같이 움직이는 속도
+function rkAimOk(t) {   // 자동 조종: 로켓이 날아갈 선이 표적에 걸리는가 (표적의 보이는 크기 = 폭×sin + 높이×cos)
+  const bx = BOX[t.type] || { w: 16, h: 8 }, cy = t.y + Math.min(bx.h * 0.4, 8), a = Math.atan2(cy - p.y, t.x - p.x), d = Math.max(1, Math.hypot(t.x - p.x, cy - p.y));
+  const ext = bx.w * Math.abs(Math.sin(a)) + bx.h * Math.abs(Math.cos(a));
+  return Math.abs(angd(a, rkAng())) < clamp(ext * 0.35 / d, 0.012, 0.045);
+}
 const rkAng = () => { const [vx, vy] = fireVel(); return Math.atan2(vy + Math.sin(p.th) * 130, vx + Math.cos(p.th) * 130); };   // 로켓이 실제로 날아가는 방향: 비행기 속도에 발사 속도가 더해져 기수보다 진행 방향 쪽으로 쏠린다
 const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 사거리 약 900m (예전 600m의 1.5배)
 const GUN_HEAT_T = 4.5, GUN_COOL = 0.32, GUN_RESUME = 0.3;   // 기관총: 탄약은 무한, 대신 약 4.5초 쉬지 않고 쏘면 과열 → 열이 30%로 식을 때까지(약 2초) 못 쏜다
@@ -4899,7 +4904,7 @@ function demoBot(dt, auto) {
   const hunt = auto && !tks.length && !TARGETS.some(t => t.alive && !SHIPS[t.type] && t.type !== 'runway') && SOLD.some(o => o.alive), ext = hunt ? 500 : 0;   // 병사 사냥 중
   let l = 0, r = 0; const wantTurn = (dir > 0 && p.x > B + 250 + ext) || (dir < 0 && p.x < A - 500 - ext);   // 섬 끝을 지났다: 돌아서야 한다
   if (p.turn <= 0 && kts() > TURN_KT + 5 && p.y - Math.max(0, gh(p.x)) > 100) { if (dir > 0 && p.x > B + 250 + ext) l = 1; else if (dir < 0 && p.x < A - 500 - ext) r = 1; }   // 섬 끝에서 돌아선다 (돌아서는 동안은 조종이 안 되므로 충분히 높을 때만)
-  let tgt = null; for (const t of TARGETS) if (t.alive && (t.x - p.x) * dir > 80 && (t.x - p.x) * dir < 900 && (!tgt || Math.abs(t.x - p.x) < Math.abs(tgt.x - p.x))) tgt = t;
+  let tgt = null; for (const t of TARGETS) if (t.alive && t.type !== 'runway' && (t.x - p.x) * dir > 80 && (t.x - p.x) * dir < 900 && (!tgt || Math.abs(t.x - p.x) < Math.abs(tgt.x - p.x))) tgt = t;
   let en = null; { let ed = auto ? 5000 : 600, fd = 1500, fe = null; for (const e of ENE) { if (e.dead) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < ed) { ed = d; en = e; } if (auto && (e.x - p.x) * dir > 30 && d < fd) { fd = d; fe = e; } } if (fe) en = fe; }   // 자동 조종은 적기를 맨 먼저 노린다: 앞쪽 1.5km 안의 적기, 없으면 5km 안의 가장 가까운 적기
   if (!en && auto && G.bossT && G.bossT.alive && BOSSES[G.bossT.bk].fly) { const t = G.bossT, cy = t.y + BOSSES[t.bk].h / 2; if (Math.hypot(t.x - p.x, cy - p.y) < 700) en = { x: t.x, y: cy, h: Math.atan2(t.vy || 0, t.vx || 0.01), v: Math.hypot(t.vx || 0, t.vy || 0) }; }   // 공중 보스는 적기처럼 기관총으로
   if (auto && en && G.cur && G.cur.goal === 'air' && G.m && G.m.zeros >= (G.cur.zeroN || 12) && parkedLeft() > 0 && Math.hypot(en.x - p.x, en.y - p.y) > 450) en = null;   // 격추 수를 채웠으면 남은 지상 적기부터
@@ -4937,7 +4942,7 @@ function demoBot(dt, auto) {
   if ((gunOnly || !tgt || (sTg && sTg.parked)) && auto && !en && sTg) { const dx = (sTg.x - p.x) * dir; if (dx > 70 && dx < 900 && p.y - sTg.y > 12) { const a = Math.atan2(sTg.y + (sTg.type ? 3 : 1.5) - p.y, sTg.x - p.x), pt = clamp(dir > 0 ? angd(a, 0) : angd(Math.PI, a), -0.42, 0.15), now = dir > 0 ? angd(p.th, 0) : angd(Math.PI, p.th); u = clamp((pt - now) * 16 - (D.rate || 0) * 1.6, -1, 1); D.strafe = true; } }   // 기총 소사: 기수를 표적에 맞추고 비스듬히 내려가며 쏜다
   if (diveMode && gt && !(ld && ld.dist < 1000)) {   // 급강하 공격: 목표가 앞쪽 비스듬히 아래(약 20~45도)에 오면 내리꽂는다
     const dxT = (gt.x - p.x) * dir, h = p.y - (gt.y + 2);
-    if (!D.atk && p.y >= (gunOnly ? 160 : 290) && dxT > h * (gunOnly ? 1.6 : 0.9) && dxT < h * (gunOnly ? 4.2 : 2.6)) { D.atk = 'dive'; D.bTgt = null; }
+    if (!D.atk && p.y >= (gunOnly ? 160 : 290) && dxT > h * (gunOnly ? 1.6 : 0.9) && dxT < h * (gunOnly ? 4.2 : 3.6)) { D.atk = 'dive'; D.bTgt = null; }
     if (D.atk === 'dive') { const a = Math.atan2(gt.y + 2 + (bombDive ? 28 : 0) - p.y, gt.x - p.x),   // 폭탄은 떨어지며 아래로 처지므로 목표 조금 위를 겨눈다
       pt = clamp(dir > 0 ? angd(a, 0) : angd(Math.PI, a), -0.75, 0.3), ra = rkAng(), er = pt - (bombDive || !(p.ammo.rk > 0) ? levelPitch() : Math.atan2(Math.sin(p.s > 0 ? ra : Math.PI - ra), Math.cos(p.s > 0 ? ra : Math.PI - ra))); u = clamp(er * 14 - (D.rate || 0) * 1.4, -1, 1); if (dxT < 60) D.atk = 'pull'; }
   }
@@ -4966,7 +4971,7 @@ function demoBot(dt, auto) {
   K(u, l, r, fire);
   if (!fire && tgt) {
     if (p.ammo.tp > 0 && SHIPS[tgt.type] && p.y < TORP_H - 3 && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.15 && Math.abs(tgt.x - p.x) < 600 && G.t > (D.tpT || 0)) { fireTorpedo(); D.tpT = G.t + 3; }   // 배는 어뢰로
-    else if (p.ammo.rk > 0 && (!diveMode || D.atk === 'dive') && Math.abs(angd(Math.atan2(tgt.y + 2 - p.y, tgt.x - p.x), rkAng())) < clamp((BOX[tgt.type] ? BOX[tgt.type].w * 0.3 : 8) / Math.max(1, Math.hypot(tgt.x - p.x, tgt.y - p.y)), 0.012, 0.045) && Math.abs(tgt.x - p.x) < 900 && Math.abs(tgt.x - p.x) > 100 && G.t > (D.rkT || 0) && (!SHIPS[tgt.type] || (tgt.guns && tgt.guns.some(g => g.alive)))) { fireRocket(); D.rkT = G.t + 0.3; }
+    else if (p.ammo.rk > 0 && (!diveMode || D.atk === 'dive') && rkAimOk(tgt) && Math.abs(tgt.x - p.x) < 900 && Math.abs(tgt.x - p.x) > 100 && G.t > (D.rkT || 0) && (!SHIPS[tgt.type] || (tgt.guns && tgt.guns.some(g => g.alive)))) { fireRocket(); D.rkT = G.t + 0.3; }
     else if (!bombDive && p.ammo.bm > 0 && !SHIPS[tgt.type] && p.y > tgt.y + 15) { const h = p.y - 2.5 - (tgt.y + BOX[tgt.type].h * 0.6), gg = GRAV * 2.4, v0 = p.vy - 15, tf = (v0 + Math.sqrt(Math.max(0, v0 * v0 + 2 * gg * h))) / gg, lead = (tgt.x - p.x) - p.vx * tf; if (lead < 26 && lead > -4 && G.t > (D.bmT || 0) && !(D.salvo > 0)) { D.salvo = 3; D.salvoT = 0; D.bmT = G.t + 2.4; } }   // 3발 연속 투하
   }
 }

@@ -4304,6 +4304,7 @@ function drawBossHp(c) {   // 보스 머리 위에 항상 보이는 체력바: �
 function drawEnemyMarks(c) {
   if (G.scene !== 'play' && G.scene !== 'title') return;
   drawHpBars(c); drawPlayerHp(c); if (G.scene === 'play') { drawEnemyHp(c); drawNewTags(c); }
+  if (G.scene === 'play' && p.mode === 'air' && G.t - (G.litT || -9) < 0.3) { const X = sx(p.x), Y = sy(p.y), R = 16 + 8 * cam.z, g = c.createRadialGradient(X, Y, 2, X, Y, R); g.addColorStop(0, 'rgba(255,250,215,0.55)'); g.addColorStop(1, 'rgba(255,250,215,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); c.restore(); }   // 탐조등에 잡히면 내 비행기가 환하게 빛난다
   c.save(); c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center';
   // 섬에 남은 것이 5개 이하가 되면 남은 건물과 병사 위에 노란 화살표 (마지막 몇 개를 찾기 쉽게)
   if (G.scene === 'play') ISLANDS.forEach((q, k) => {

@@ -116,6 +116,7 @@ const KO = {
   'Capture islands': '섬 점령', 'Airbase strike': '비행장 공습', 'Fleet strike': '함대 공격', 'Fleet defense': '함대 방어',
   'Day': '낮', 'Dawn': '새벽', 'Dusk': '해질녘', 'Night': '밤',
   'Zero': '제로센', 'Ace Zero': '에이스 제로센', 'N1K': 'N1K', 'Bomber (D4Y)': '폭격기 (D4Y)', 'Torpedo (B6N)': '뇌격기 (B6N)',
+  'Searchlight': '탐조등', 'Rocket battery': '로켓 발사대', 'Howitzer': '곡사포 진지', 'Camouflaged gun': '위장 포대', 'J2M Raiden': 'J2M 라이덴', 'J1N Gekko': 'J1N 겟코',
   'Bunker': '벙커', 'Concrete bunker': '콘크리트 벙커', 'Barracks': '막사', 'AA gun': '대공포', 'Radar': '레이더', 'Fuel tanks': '연료 탱크', 'Tank': '전차', 'Cave gun': '동굴 포', 'Watch tower': '감시탑', 'Airfield': '비행장',
   'Untitled': '이름 없음', 'Mission {0}': '작전 {0}', '{0} copy': '{0} 복사본', 'Delete "{0}"?': '"{0}" 작전을 삭제할까요?',
   'Saved. Pick the Custom tab in the game.': '저장했습니다. 게임에서 사용자 캠페인 탭을 고르세요.', 'Could not save: {0}': '저장하지 못했습니다: {0}',
@@ -148,18 +149,18 @@ const TYPES = {   // 섬 시설: 색, 이름, 너비(m)
   bunker:   { n: 'Bunker',           c: '#8a7a55', w: 20 },
   pill:     { n: 'Concrete bunker',  c: '#9a9a96', w: 21 },
   barracks: { n: 'Barracks',         c: '#a0623c', w: 40 },
-  aa:       { n: 'AA gun',           c: '#5f8f5a', w: 11 },
-  radar:    { n: 'Radar',            c: '#55a0c8', w: 12 },
   fuel:     { n: 'Fuel tanks',       c: '#d0a030', w: 30 },
-  tank:     { n: 'Tank',             c: '#6f7f3f', w: 22.5 },
-  cave:     { n: 'Cave gun',         c: '#6a5a78', w: 8 },
   tower:    { n: 'Watch tower',      c: '#c0824a', w: 8 },
+  light:    { n: 'Searchlight',      c: '#e8e2a0', w: 6 },
+  rkt:      { n: 'Rocket battery',   c: '#7a8a4a', w: 15 },
+  how:      { n: 'Howitzer',         c: '#8a6a48', w: 11 },
+  camo:     { n: 'Camouflaged gun',  c: '#3f6b35', w: 9 },
   runway:   { n: 'Airfield',         c: '#555d69', w: 520 }
 };
 const SHIPS = { dd: 'Destroyer', bb: 'Battleship', cv: 'Carrier' };
-const PLANES = { zero: 'Zero', ace: 'Ace Zero', n1k: 'N1K', d4y: 'Bomber (D4Y)', b6n: 'Torpedo (B6N)' };
+const PLANES = { zero: 'Zero', ace: 'Ace Zero', n1k: 'N1K', j2m: 'J2M Raiden', j1n: 'J1N Gekko' };   // 게임에서 쓰는 적기만 (폭격기는 게임에서 뺐다)
 const ISLAND_LEN = { s: 3000, b: 7200 };
-const GOALS = { capture: 'Capture islands', air: 'Airbase strike', fleet: 'Fleet strike', defend: 'Fleet defense' };
+const GOALS = { capture: 'Capture islands', air: 'Airbase strike' };   // 함대 작전은 게임에서 뺐다 (예전 작전의 함대 목표는 게임에서 섬 점령으로 바뀐다)
 const TINTS = { day: 'Day', dawn: 'Dawn', dusk: 'Dusk', night: 'Night' };
 const U_MIN = 0.04, U_MAX = 0.96;
 function shipList() {   // 기본 3종 + 내가 shipyard.html 에서 만든 배 + 무작위 내 배

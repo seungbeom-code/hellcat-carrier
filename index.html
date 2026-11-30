@@ -2216,7 +2216,7 @@ function genMission(L, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무
 }
 
 // ───────── 사용자 캠페인 (editor.html 에서 만든 작전) ─────────
-const CUS_KEY = 'hellcat-custom', CUS_ITEMS = ['bunker', 'pill', 'barracks', 'fuel', 'tower', 'runway'], CUS_SHIPS = ['dd', 'bb', 'cv'];
+const CUS_KEY = 'hellcat-custom', CUS_ITEMS = ['bunker', 'pill', 'barracks', 'fuel', 'tower', 'runway', 'light', 'rkt', 'how', 'camo'], CUS_SHIPS = ['dd', 'bb', 'cv'];
 const cleanCus = v => { v.missions = v.missions.filter(m => m && typeof m === 'object').slice(0, 60); v.missions.forEach(m => { m.islands = (Array.isArray(m.islands) ? m.islands : []).filter(q => q && typeof q === 'object').map(q => (q.items = (Array.isArray(q.items) ? q.items : []).filter(it => it && typeof it === 'object'), q)); if (!Array.isArray(m.ships)) m.ships = []; if (!Array.isArray(m.waves)) m.waves = []; m.waves = m.waves.filter(w => w && typeof w === 'object'); }); return v; };   // 깨진 파일이 와도 게임이 멈추지 않게 정리
 function loadCustom() { try { const v = JSON.parse(localStorage.getItem(CUS_KEY)); if (v && Array.isArray(v.missions)) return cleanCus(v); } catch (_) {} return { name: 'My Campaign', missions: [] }; }
 function importCustomFromUrl() {   // index.html?cmp=<base64 JSON> 로 열면 사용자 캠페인을 이 기기에 저장한다

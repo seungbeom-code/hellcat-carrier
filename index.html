@@ -129,6 +129,7 @@ Object.assign(KO, {
   'A gold supply truck is escaping! Shoot it before it gets away': '황금 보급 트럭이 달아납니다! 놓치기 전에 쏘세요', 'The gold truck got away…': '황금 트럭을 놓쳤습니다…',
   'SLOW DOWN': '속도 줄이기', 'ON GLIDE': '진입선 좋음', 'HIGH ▼': '높음 ▼', 'LOW ▲': '낮음 ▲',
   'Tap the screen to start': '화면을 눌러 시작',
+  'Veteran': '베테랑', 'Tougher · pay x1.5': '더 강함 · 보상 1.5배', 'Tap to turn on': '눌러서 켜기',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -985,7 +986,7 @@ const START_MONEY = 3000;   // 처음 지급: 기본 로켓을 가득 싣고도 
 const money = () => (G.save && G.save.money !== undefined ? G.save.money : START_MONEY);
 const fmt$ = n => '$' + Math.round(n).toLocaleString('en-US');
 function addMoney(n, x, y) {
-  if (!G.save) return; G.save.money = Math.max(0, money() + n); if (n > 0 && G.m) G.m.earn = (G.m.earn || 0) + n;
+  if (!G.save) return; if (n > 0 && G.scene === 'play' && vetOn()) n = Math.round(n * 1.5);   // 베테랑 보상 1.5배 G.save.money = Math.max(0, money() + n); if (n > 0 && G.m) G.m.earn = (G.m.earn || 0) + n;
   if (n > 0 && x !== undefined) FLOATS.push({ x, y: y + 6, text: '+' + fmt$(n), col: '#ffd84a', t: 0, life: 1.4 });
   saveProg();
 }
@@ -2303,7 +2304,7 @@ function endMission(win, why) {
   if (G.scene === 'title') return;
   const m = G.m; if (!m || m.done) return; m.done = true; const rank0 = rankOf((G.save && G.save.best) || 0);
   let stars = 0;
-  if (win) { stars = 1 + (G.lives >= 2 ? 1 : 0) + (G.lives === 3 && G.cur.bonus(m) ? 1 : 0); if (G.cur.skirmish) { /* 자유 대전은 진행 기록을 바꾸지 않는다 */ } else if (G.cur.gen) { G.save.lvl = Math.min(MAX_LVL, Math.max(G.save.lvl, G.cur.lvl + 1)); G.save.best = Math.max(G.save.best, G.cur.lvl); G.save.st[G.cur.lvl] = Math.max(G.save.st[G.cur.lvl] || 0, stars); G.save.sum = starSum(); G.next = null; G.pick = Math.min(MAX_LVL, G.cur.lvl + 1); } else G.save.stars[G.mi] = Math.max(G.save.stars[G.mi] || 0, stars); saveProg(); }
+  if (win) { stars = 1 + (G.lives >= 2 ? 1 : 0) + (G.lives === 3 && G.cur.bonus(m) ? 1 : 0); if (G.cur.skirmish) { /* 자유 대전은 진행 기록을 바꾸지 않는다 */ } else if (G.cur.gen) { G.save.lvl = Math.min(MAX_LVL, Math.max(G.save.lvl, G.cur.lvl + 1)); G.save.best = Math.max(G.save.best, G.cur.lvl); if (vetOn()) { G.save.vst = G.save.vst || {}; G.save.vst[G.cur.lvl] = Math.max(G.save.vst[G.cur.lvl] || 0, stars); } else G.save.st[G.cur.lvl] = Math.max(G.save.st[G.cur.lvl] || 0, stars); G.save.sum = starSum(); G.next = null; G.pick = Math.min(MAX_LVL, G.cur.lvl + 1); } else G.save.stars[G.mi] = Math.max(G.save.stars[G.mi] || 0, stars); saveProg(); }
   if (win) addMoney(800 + 150 * ((G.cur && G.cur.lvl) || (G.mi + 1) || 1));   // 작전 성공 보수
   let reward = null;
   if (win && G.cur && G.cur.gen && !G.cur.skirmish) { const rw = LV_REWARD[G.cur.lvl]; if (rw && !isUnl(rw)) { G.save.unl = G.save.unl || {}; G.save.unl[rw] = 1; saveProg(); reward = rw; } }   // 작전 보상: 새 무기
@@ -2452,6 +2453,7 @@ function makeTargets(M) {
   });
   spawnFauna();
   makeBalloons(M);
+  if (vetOn()) for (const t of TARGETS) if (!SHIPS[t.type] && t.type !== 'runway') { t.hp *= 1.3; t.hp0 = t.hp; }   // 베테랑: 건물이 더 튼튼하다
 }
 const isOpen = t => ((G.t + t.x * 0.37) % 9) < 4;   // 동굴 포대 문이 열린 때
 function defPct() { const M = G.cur; let tot = 0, al = 0; for (const t of TARGETS) if (DEF_W[t.type] && t.isl === M.cap) { tot += DEF_W[t.type]; if (t.alive) al += DEF_W[t.type]; } return tot ? al / tot * 100 : 0; }
@@ -2694,10 +2696,13 @@ function missionStep(dt) {
 const RANK_COL = ['', '#cfd6df', '#8fd0ff', '#7be07f', '#ffd23f', '#ff6b4a'];   // 신참 · 정규 · 베테랑 · 에이스 · 달인
 const RK_HP = [0, 0.85, 1, 1.15, 1.3, 1.5], RK_ERR = [0, 1.5, 1.2, 1, 0.75, 0.5], RK_V = [0, 0.96, 1, 1.03, 1.06, 1.09], RK_G = [0, 0.85, 0.95, 1, 1.07, 1.15];   // 체력·조준 오차·속도·선회력 배율
 const MV = { bnz: { n: 'Boom & Zoom', k: '붐 앤 줌' }, lyy: { n: 'Low Yo-Yo', k: '로우 요요' }, hyy: { n: 'High Yo-Yo', k: '하이 요요' }, ssp: { n: 'Split-S', k: '스플릿 S' }, imm: { n: 'Immelmann', k: '이멜만 턴' }, scs: { n: 'Scissors', k: '시저스' }, brl: { n: 'Barrel Roll', k: '배럴 롤' }, hin: { n: 'Hineri-komi', k: '힌네리코미' }, ham: { n: 'Hammerhead', k: '해머헤드' }, luf: { n: 'Lufbery Circle', k: '루프베리 서클' } };
+const vetOk = () => G.mode === 'campaign' && G.save && (G.save.best || 0) >= MAX_LVL;   // 베테랑 모드를 켤 수 있는가 (캠페인 20 클리어)
+const vetOn = () => vetOk() && !!G.save.vet && !!(G.cur ? G.cur.gen && !G.cur.skirmish : true);   // 베테랑: 적기 계급 +1, 건물 체력 +30%, 보상 1.5배
 function enemyRank(type, L) {   // 임무 레벨 4단계마다 한 계급씩 오르고, 개체마다 ±1 차이가 난다 (에이스·시덴은 한 계급 위)
   let r = clamp(Math.ceil(L / 4), 1, 5);
   if (L >= 3) { const q = Math.random(); if (q < 0.25) r++; else if (q > 0.85 && r > 1) r--; }
   if (type === 'ace' || type === 'n1k' || type === 'j2m') r++;
+  if (vetOn()) r++;
   return clamp(r, 1, 5);
 }
 function mvStart(e, k) {
@@ -4759,7 +4764,7 @@ function drawTitle() {
 }
 
 // 작전 선택 화면과 결과 화면
-const MENU_MEDALS = { x: 24, y: 442, w: 126, h: 44 }, MENU_FILES = { x: 160, y: 442, w: 130, h: 44 }, MENU_UP = { x: 670, y: 442, w: 130, h: 44 }, MENU_GO = { x: 300, y: 372, w: 360, h: 58 }, MENU_RE = { x: 300, y: 442, w: 175, h: 44 }, MENU_HELP = { x: 485, y: 442, w: 175, h: 44 }, MENU_PREV = { x: 184, y: 124, w: 66, h: 50 }, MENU_NEXT = { x: 710, y: 124, w: 66, h: 50 };
+const VET_BTN = { x: 24, y: 290, w: 126, h: 62 }, MENU_MEDALS = { x: 24, y: 442, w: 126, h: 44 }, MENU_FILES = { x: 160, y: 442, w: 130, h: 44 }, MENU_UP = { x: 670, y: 442, w: 130, h: 44 }, MENU_GO = { x: 300, y: 372, w: 360, h: 58 }, MENU_RE = { x: 300, y: 442, w: 175, h: 44 }, MENU_HELP = { x: 485, y: 442, w: 175, h: 44 }, MENU_PREV = { x: 184, y: 124, w: 66, h: 50 }, MENU_NEXT = { x: 710, y: 124, w: 66, h: 50 };
 const RES_BTN = [{ x: 240, y: 380, w: 230, h: 50 }, { x: 490, y: 380, w: 230, h: 50 }];
 function sceneKey(e) {
   if (G.scene === 'title') { goMenu(); return; }
@@ -4781,6 +4786,7 @@ function sceneKey(e) {
     else if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; }
     else if (e.code === 'KeyE') G.files = { sel: null, card: null };
     else if (e.code === 'KeyQ') G.medals = true;
+    else if (e.code === 'KeyV' && G.mode === 'campaign' && vetOk()) { G.save.vet = !G.save.vet; saveProg(); }
   } else if (G.scene === 'result') {
     if (e.code === 'Enter' || e.code === 'Escape') goMenu();
     else if (e.code === 'KeyN' || e.code === 'Space') resultGo();
@@ -4802,6 +4808,7 @@ function sceneTap(m) {
     if (G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
     if (G.medals) { G.medals = false; return; }
     if (inR(m, MENU_MEDALS)) { G.medals = true; return; }
+    if (G.mode === 'campaign' && vetOk() && inR(m, VET_BTN)) { G.save.vet = !G.save.vet; saveProg(); sfx('click'); return; }
     if (inR(m, MENU_FILES)) { G.files = { sel: null, card: null }; return; }
     if (inR(m, MENU_UP)) { G.upg = true; G.upMsg = ''; return; }
     if (inR(m, MODE_CAM)) G.mode = 'campaign'; else if (inR(m, MODE_SK)) G.mode = 'skirmish'; else if (inR(m, MODE_CU)) G.mode = 'custom';
@@ -4942,6 +4949,7 @@ function drawScene() {
     { const nm = MEDALS.filter(md => G.save.med && G.save.med[md.k]).length; card(MENU_MEDALS, 'rgba(120,96,24,0.95)'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.fillText('Medals', MENU_MEDALS.x + MENU_MEDALS.w / 2, MENU_MEDALS.y + 20); c.fillStyle = '#ffd23f'; c.font = '800 11px system-ui,sans-serif'; c.fillText(nm + ' / ' + MEDALS.length + ' (Q)', MENU_MEDALS.x + MENU_MEDALS.w / 2, MENU_MEDALS.y + 36); c.font = '700 15px system-ui,sans-serif'; }
     { const ns = INTEL.filter(it => intelSeen(it.k)).length; card(MENU_FILES, 'rgba(120,52,52,0.95)'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.fillText('Enemy files', MENU_FILES.x + MENU_FILES.w / 2, MENU_FILES.y + 20); c.fillStyle = '#ffd23f'; c.font = '800 11px system-ui,sans-serif'; c.fillText(ns + ' / ' + INTEL.length + ' (E)', MENU_FILES.x + MENU_FILES.w / 2, MENU_FILES.y + 36); c.font = '700 15px system-ui,sans-serif'; }
     card(MENU_UP, 'rgba(160,112,20,0.95)', money() >= 1200 ? '#ffd23f' : null); c.fillStyle = '#fff'; c.fillText('Arsenal (U)', MENU_UP.x + MENU_UP.w / 2, MENU_UP.y + 28);
+    if (!sk && vetOk()) { const on = !!G.save.vet, b = VET_BTN, vs = (G.save.vst || {})[L] || 0; card(b, on ? 'rgba(170,40,40,0.95)' : 'rgba(46,56,70,0.85)', on ? '#ffd23f' : null); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Veteran', b.x + b.w / 2, b.y + 22); c.fillStyle = on ? '#ffd23f' : '#9fb0c4'; c.font = '800 12px system-ui,sans-serif'; c.fillText(on ? 'ON · ' + '★'.repeat(vs) + '☆'.repeat(3 - vs) : 'OFF', b.x + b.w / 2, b.y + 42); c.font = '600 10px system-ui,sans-serif'; c.fillStyle = '#b9c7d8'; c.fillText(on ? 'Tougher · pay x1.5' : 'Tap to turn on', b.x + b.w / 2, b.y + 56); }
     if (!sk) { const it = intelAt(L)[0]; if (it) { const sn = intelSeen(it.k); drawIntelSide(c, it, 812, 108, 138, 248, 'Op ' + L, !sn, sn ? 'In your enemy files' : 'Launch to find out'); } }
     c.textAlign = 'left'; c.fillStyle = G.menuMsg ? '#ff9a7a' : '#9fb0c4'; fitFont(c, tip, 12, '600', 840); if (!IS_TOUCH || G.menuMsg) c.fillText(tip, 60, 514);
     if (G.help) drawHelp(c);

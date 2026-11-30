@@ -5191,7 +5191,7 @@ function drawScene() {
     c.fillStyle = 'rgba(30,44,62,0.98)'; c.beginPath(); c.roundRect(200, 90, 560, 360, 16); c.fill(); c.strokeStyle = R.win ? '#59d37a' : '#ff5a3c'; c.lineWidth = 3; c.stroke();
     c.textAlign = 'center'; c.fillStyle = R.win ? '#8df0a8' : '#ff8a73'; c.font = '800 30px system-ui,sans-serif'; c.fillText(R.win ? 'Mission Success' : 'Mission Failed', 480, 140);
     c.fillStyle = '#fff'; c.font = '700 18px system-ui,sans-serif'; c.fillText(mLabel(M), 480, 174);
-    if (!R.win) { c.fillStyle = '#ffb4a2'; c.font = '600 15px system-ui,sans-serif'; c.fillText(R.why, 480, 208); const tip = crashTip(G.lastWhy); if (tip) { c.fillStyle = '#8df0a8'; fitFont(c, 'Tip: ' + tip, 14, '700', 500); c.fillText('Tip: ' + tip, 480, 232); } }
+    if (!R.win) { c.fillStyle = '#ffb4a2'; fitFont(c, R.why, 17, '700', 520); c.fillText(R.why, 480, 208); const tip = crashTip(G.lastWhy); if (tip) { c.fillStyle = '#8df0a8'; fitFont(c, 'Tip: ' + tip, 16, '700', 520); c.fillText('Tip: ' + tip, 480, 234); } }
     else { c.fillStyle = '#ffd23f'; c.font = '800 34px system-ui,sans-serif'; c.fillText('★'.repeat(R.stars) + '☆'.repeat(3 - R.stars), 480, 226); }
     c.fillStyle = '#c9d4de'; { const sl = 'Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives) + (m.cBest >= 2 ? ' · Best combo ' + m.cBest : ''); fitFont(c, sl, 16, '600', 520); c.fillText(sl, 480, 260); }
     let ry = 0;   // 등급 줄이 없으면 별 조건을 위로 올린다

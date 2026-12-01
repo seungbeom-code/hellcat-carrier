@@ -5116,7 +5116,7 @@ function demoBot(dt, auto) {
   if (auto && en && !en.big && G.cur && G.cur.goal === 'air' && G.m && G.m.zeros >= (G.cur.zeroN || 12) && parkedLeft() > 0 && Math.hypot(en.x - p.x, en.y - p.y) > 450) en = null;   // 격추 수를 채웠으면 남은 지상 적기부터
   // 수송대 작전: 트럭이 달리고 있으면 가까이 붙은 적기만 상대하고 트럭부터 잡는다
   if (auto && en && !en.big && G.cur && G.cur.goal === 'convoy' && TARGETS.some(t => t.type === 'truck' && t.alive) && Math.hypot(en.x - p.x, en.y - p.y) > 400) en = null;
-  if (!en && auto) for (const b of BALLOONS) if (b.alive) { const P = balPos(b), d = Math.hypot(P.x - p.x, P.y - p.y); if ((P.x - p.x) * dir > 90 && d < 650 && p.y > P.y - 40) { en = { x: P.x, y: P.y + 3, h: 0, v: 0 }; break; } }   // 자동 조종: 앞의 방공 기구는 기관총으로 떨어뜨린다
+  if (!en && auto) for (const b of BALLOONS) if (b.alive) { const P = balPos(b), d = Math.hypot(P.x - p.x, P.y - p.y); if ((P.x - p.x) * dir > 90 && d < 650 && d > 140 && p.y > P.y - 40) { en = { x: P.x, y: P.y + 3, h: 0, v: 0 }; break; } }   // 자동 조종: 앞의 방공 기구는 기관총으로 떨어뜨린다
   for (const e of ENE) if (!e.dead && (e.type === 'd4y' || e.type === 'b6n') && !e.rel && Math.hypot(e.x - p.x, e.y - p.y) < 2500) { en = e; if (p.turn <= 0 && kts() > TURN_KT + 5 && (e.x - p.x) * (p.s > 0 ? 1 : -1) < -150) D.turnB = true; break; }   // 폭격기를 먼저 잡는다
   if (D.turnB) { D.turnB = false; if (dir > 0) l = 1; else r = 1; }   // 폭격기가 뒤에 있으면 돌아선다
   if (auto && en && (ENE.includes(en) || en.big)) {   // 적기를 쫓는 중: 섬 끝에서 돌아서지 않고, 앞쪽에 적기가 없고 가장 가까운 적기가 뒤에 있으면 돌아선다 (4초에 한 번까지)
@@ -5159,6 +5159,7 @@ function demoBot(dt, auto) {
     if (lp > -0.2) u = Math.min(u, 0); if (lp > -0.15) u = -1; else if (lp < -0.8) u = 1;   // 급강하 각도는 약 9~46도 사이를 지킨다
     if (h > 0 && agl > 90 && lp < -0.1 && Math.abs(er) < BOX[gt.type].w * 0.3 + 2 && !(D.salvo > 0)) { const per = Math.max(1, (DMG.bomb[gt.type] || 10) * BM().dm); D.salvo = clamp(Math.ceil(gt.hp / per) + 1, 1, 6); D.salvoT = 0; D.bTgt = gt; }
   }
+  if (D.atk === 'dive' || D.strafe) { const fd = p.vx >= 0 ? 1 : -1; for (const b of BALLOONS) { if (!b.alive) continue; const ah = (b.x - p.x) * fd; if (ah > -15 && ah < 70 + Math.abs(p.vx) * 1.6 && p.y < b.gy + b.h + 25) { D.atk = 'pull'; D.strafe = false; break; } } }   // 케이블 피하기
   if (D.atk === 'dive' && (!gt || !gt.alive)) D.atk = 'pull';
   if (D.atk === 'dive' && D.bTgt === gt && !(D.salvo > 0)) D.atk = 'pull';   // 다 떨어뜨렸으면 빠져나온다
   if (D.atk === 'pull') { u = 1; if (Math.atan2(p.vy, Math.abs(p.vx)) > 0.22 || p.y > 260) D.atk = null; }   // 빠져나오기: 기수를 들어 다시 올라간다

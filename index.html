@@ -1510,6 +1510,13 @@ function drawBosses(c) {
   }
   drawBossShots(c);
 }
+function drawRegBan(m) {   // 작전 시작 때 지역 제목 (새 적 카드를 닫은 뒤)
+  const R = G.regBan; if (!R || G.scene !== 'play' || G.intro || G.paused || !G.cur || hangarOpen() || p.mode === 'lift') return; if (!R.t0) R.t0 = performance.now(); const age = (performance.now() - R.t0) / 1000; if (age > 3.4) { G.regBan = null; return; }
+  const a = clamp(Math.min(age / 0.4, (3.4 - age) / 0.8), 0, 1), RG = REGION[R.reg], ko = LANG === 'ko', t1 = ko ? RG.k : RG.n, t2 = mLabel(G.cur), c = ctx0; c.save(); c.setTransform(m); c.globalAlpha = a; c.textAlign = 'center'; c.lineJoin = 'round';
+  const g = c.createLinearGradient(180, 0, 780, 0); g.addColorStop(0, 'rgba(6,12,22,0)'); g.addColorStop(0.5, 'rgba(6,12,22,0.55)'); g.addColorStop(1, 'rgba(6,12,22,0)'); c.fillStyle = g; c.fillRect(180, 150, 600, 74);
+  c.font = '900 34px system-ui,sans-serif'; c.lineWidth = 6; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(t1, 480, 192); c.fillStyle = RG.col; c.fillText(t1, 480, 192);
+  c.font = '700 15px system-ui,sans-serif'; c.lineWidth = 4; c.strokeText(t2, 480, 216); c.fillStyle = '#eef3f9'; c.fillText(t2, 480, 216); c.restore();
+}
 function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (또렷하게). 체력은 보스 머리 위 막대로만 보인다
   if (G.scene !== 'play') return; const c = ctx0, ko = LANG === 'ko', t = G.bossT; c.save(); c.setTransform(m);
   if (t && G.t - (G.bossWarn || -9) < 3.2) {
@@ -2556,7 +2563,7 @@ function startMission(i) {
   syncSave();
   const M = typeof i === 'number' ? MISSIONS[i] : i; G.cur = M; G.mi = typeof i === 'number' ? i : -1; G.scene = 'play'; G.res = null; G.sink = null; G.lives = 3; G.carrierHp = 100; G.land = null; G.dark = 0;
   G.m = { earn: 0, loot: [0, 0, 0, 0, 0], t: 0, kills: 0, zeros: 0, ace: false, landings: 0, greens: 0, crashes: 0, wave: 0, hits: [], done: false, obj: false, flag: 0, runwayFirst: false, revived: 0 };
-  p.loop = null; p.rollEnd = 0; G.gunHint = 0; G.gunHintT = 0; G.camWing = false; G.auto = null; G.demoFire = false; LOOT.length = 0; FLOATS.length = 0; FIREZ.length = 0; G.bossT = null; G.bossKillT = 0; G.bossWarn = -99; G.shield = 30; G.lastHitT = -99; G.bufRage = 0; G.ban = null; G.banQ = []; G.bufDmg = 0; G.bufThr = 0; G.bufArm = 0; G.buy = { rk: 0, bm: 0 };
+  p.loop = null; p.rollEnd = 0; G.gunHint = 0; G.gunHintT = 0; G.camWing = false; G.auto = null; G.demoFire = false; LOOT.length = 0; FLOATS.length = 0; FIREZ.length = 0; G.bossT = null; G.bossKillT = 0; G.bossWarn = -99; G.shield = 30; G.lastHitT = -99; G.bufRage = 0; G.ban = null; G.banQ = []; G.regBan = M.gen && M.reg ? { reg: M.reg, t0: 0 } : null; G.bufDmg = 0; G.bufThr = 0; G.bufArm = 0; G.buy = { rk: 0, bm: 0 };
   G.loadout = 0;   // 시작 무장: 함대 공격은 어뢰, 나머지는 로켓
   ENE.length = 0; EB.length = 0; FLAK.length = 0; AAT.length = 0; FX.length = 0; PROJ.length = 0; SOLD.length = 0; SHELL.length = 0; ERK.length = 0; BIGS.length = 0; G.litT = -9; WRECKS.length = 0; G.tick = []; G.fmx = undefined; G.depX = undefined; G.fmTask = undefined; G.fmDir = 1;
   ship.x = -500; G.t = 0;
@@ -6438,6 +6445,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawChat(m); } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
+  try { drawRegBan(m); } catch (e) {}
   ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawGoalTip(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게

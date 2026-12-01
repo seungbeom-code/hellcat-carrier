@@ -2624,7 +2624,8 @@ function endMission(win, why) {
   let daily = 0; if (win && G.save && !(G.cur && G.cur.custom)) { const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (G.save.dayWin !== day) { G.save.dayWin = day; daily = 1000; addMoney(daily); } }   // 하루 첫 승리 보너스
   let region = null;
   if (win && G.cur && G.cur.gen && !G.cur.skirmish && BOSS_OP[G.cur.lvl]) { const L = G.cur.lvl, first = !(G.save.regC && G.save.regC[L]); let bonus = 0; if (first) { G.save.regC = G.save.regC || {}; G.save.regC[L] = 1; const m0 = money(); addMoney(1500 * (L / 3)); bonus = money() - m0; saveProg(); } region = { reg: G.cur.reg, bonus, next: L < MAX_LVL ? regOf(L + 1) : null }; const du = m.bossDur; if (du !== undefined) { G.save.bossBest = G.save.bossBest || {}; const pb = G.save.bossBest[L]; region.dur = du; region.rec = pb !== undefined && du < pb; if (pb === undefined || du < pb) { G.save.bossBest[L] = du; saveProg(); } } }   // 처음 정복하면 1,500 · 3,000 · 4,500 · 6,000
-  G.res = { win, why: why || '', stars, reward, promo, daily, region };
+  let bossLeftFr = null; if (!win && m.bp && m.bp.lair && m.bossDone) { let f = 0, nm = ''; for (const t of TARGETS) if (t.boss && t.alive && t.hp0) { const q = t.hp / t.hp0; if (q > f) { f = q; nm = bossShort(t); } } for (const b of BIGS) if (b.alive && b.hp0) { const q = b.hp / b.hp0; if (q > f) { f = q; nm = bossShort({ big: true }); } } if (f > 0) bossLeftFr = { f, nm }; }   // 실패 때 보스 남은 체력
+  G.res = { win, why: why || '', stars, reward, promo, daily, region, bossLeftFr };
   if (win && G.cur && !G.cur.custom) { if (stars >= 3) statAdd('perfect'); if (G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) statAdd('final'); } G.scene = 'result'; if (reward) { sfx('loot', { r: 3 }); buzz([40, 60, 40, 60, 90], 0); }
   if (win && G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) { G.scene = 'ending'; G.endT0 = performance.now(); }   // 마지막 레벨을 깨면 시상식 엔딩
 }
@@ -5439,6 +5440,7 @@ function drawScene() {
     c.fillStyle = 'rgba(30,44,62,0.98)'; c.beginPath(); c.roundRect(200, 90, 560, 360, 16); c.fill(); c.strokeStyle = R.win ? '#59d37a' : '#ff5a3c'; c.lineWidth = 3; c.stroke();
     c.textAlign = 'center'; c.fillStyle = R.win ? '#8df0a8' : '#ff8a73'; c.font = '800 30px system-ui,sans-serif'; c.fillText(R.win ? 'Mission Success' : 'Mission Failed', 480, 140);
     c.fillStyle = '#fff'; c.font = '700 18px system-ui,sans-serif'; c.fillText(mLabel(M), 480, 174);
+    if (!R.win && R.bossLeftFr) { const pc = Math.max(1, Math.round(R.bossLeftFr.f * 100)), bt = LANG === 'ko' ? R.bossLeftFr.nm + ' 체력 ' + pc + '% 남음' + (pc <= 30 ? ' — 거의 다 왔습니다!' : '') : R.bossLeftFr.nm + ' had ' + pc + '% left' + (pc <= 30 ? ' — so close!' : ''); c.fillStyle = '#ffd84a'; fitFont(c, bt, 15, '800', 520); c.fillText(bt, 480, 364); }
     if (!R.win) { c.fillStyle = '#ffb4a2'; fitFont(c, R.why, 17, '700', 520); c.fillText(R.why, 480, 208); const tip = crashTip(G.lastWhy); if (tip) { c.fillStyle = '#8df0a8'; fitFont(c, 'Tip: ' + tip, 16, '700', 520); c.fillText('Tip: ' + tip, 480, 234); } }
     else { c.fillStyle = '#ffd23f'; c.font = '800 34px system-ui,sans-serif'; c.fillText('★'.repeat(R.stars) + '☆'.repeat(3 - R.stars), 480, 226); }
     c.fillStyle = '#c9d4de'; { const sl = 'Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives) + (m.cBest >= 2 ? ' · Best combo ' + m.cBest : ''); fitFont(c, sl, 16, '600', 520); c.fillText(sl, 480, 260); }

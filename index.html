@@ -2538,8 +2538,8 @@ function diffOpen(k) {   // 이 난이도가 열렸는가: 앞 난이도의 작�
 G.diff = (() => { try { const v = localStorage.getItem('hellcat-diff'); return DIFF[v] ? v : 'normal'; } catch (_) { return 'normal'; } })();
 function setDiff(k) {
   if (!DIFF[k] || G.diff === k) return;
-  if (!diffOpen(k)) { G.menuMsg = LANG === 'ko' ? DIFF[DIFF[k].need].k + ' 작전 12를 깨면 ' + DIFF[k].k + (k === 'hell' ? '이' : '가') + ' 열립니다' : 'Clear Op 12 on ' + DIFF[DIFF[k].need].n + ' to unlock ' + DIFF[k].n; return; }
-  G.diff = k; try { localStorage.setItem('hellcat-diff', k); } catch (_) {} G.pick = undefined; G.next = null; G.menuMsg = ''; syncSave();
+  if (!diffOpen(k)) { G.menuGood = false; G.menuMsg = LANG === 'ko' ? DIFF[DIFF[k].need].k + ' 작전 12를 깨면 ' + DIFF[k].k + (k === 'hell' ? '이' : '가') + ' 열립니다' : 'Clear Op 12 on ' + DIFF[DIFF[k].need].n + ' to unlock ' + DIFF[k].n; return; }
+  G.diff = k; try { localStorage.setItem('hellcat-diff', k); } catch (_) {} G.pick = undefined; G.next = null; G.menuMsg = ''; G.menuGood = false; syncSave();
 }
 const saveKeyOf = m => m === 'skirmish' ? 'hellcat-save-sk' : m === 'custom' ? 'hellcat-save-cus' : DF().key;   // 모드마다 따로 저장한다 (메인 캠페인은 예전 저장 그대로)
 function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem(key || 'hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; if (!v.v12) { const h = v.v10 ? n => Math.min(MAX_LVL, Math.round((+n || 0) * 1.2)) : n => Math.min(MAX_LVL, Math.ceil((+n || 0) * 0.6)); v.best = h(v.best); v.lvl = Math.max(h(v.lvl), (v.best || 0) + 1); for (const kk of ['st', 'vst']) if (v[kk]) { const o = {}; for (const [L, n] of Object.entries(v[kk])) o[h(L)] = Math.max(o[h(L)] || 0, n); v[kk] = o; } v.v12 = 1; v.v10 = 1; try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {} }   // 작전 20개·10개 저장 → 12개 (바꾼 저장을 바로 써서 두 번 바뀌지 않게)
@@ -2551,7 +2551,7 @@ function inheritSave(fresh) {   // 앞 난이도의 정비창 강화·무기를 
   for (const [u, n] of Object.entries(P.up || {})) if ((+n || 0) > (S.up[u] || 0)) { S.up[u] = +n; got = true; }
   for (const u of Object.keys(P.unl || {})) if (!S.unl[u]) { S.unl[u] = 1; got = true; }
   if (fresh) { const b = Math.min(30000, Math.round((+P.money || 0) * 0.3)); if (b > 0) { S.money = money() + b; got = true; } }   // 처음 들어갈 때 모아 둔 돈의 30% (최대 $30,000)
-  S.inh = 1; saveProg(); if (got) G.menuMsg = LANG === 'ko' ? DIFF[D.need].k + '에서 강화한 비행기와 무기를 그대로 가져왔습니다' : 'Your upgraded plane and weapons carried over from ' + DIFF[D.need].n;
+  S.inh = 1; saveProg(); G.menuGood = got; if (got) G.menuMsg = LANG === 'ko' ? DIFF[D.need].k + '에서 강화한 비행기와 무기를 그대로 가져왔습니다' : 'Your upgraded plane and weapons carried over from ' + DIFF[D.need].n;
 }
 function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
   const k = saveKeyOf(G.mode); if (G.saveKey === k) return;
@@ -5422,7 +5422,7 @@ function drawScene() {
     card(MENU_UP, 'rgba(160,112,20,0.95)', money() >= 1200 ? '#ffd23f' : null); c.fillStyle = '#fff'; c.fillText('Arsenal (U)', MENU_UP.x + MENU_UP.w / 2, MENU_UP.y + 28);
     if (!sk && vetOk()) { const on = !!G.save.vet, b = VET_BTN, vs = (G.save.vst || {})[L] || 0; card(b, on ? 'rgba(170,40,40,0.95)' : 'rgba(46,56,70,0.85)', on ? '#ffd23f' : null); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Veteran', b.x + b.w / 2, b.y + 22); c.fillStyle = on ? '#ffd23f' : '#9fb0c4'; c.font = '800 12px system-ui,sans-serif'; c.fillText(on ? 'ON · ' + '★'.repeat(vs) + '☆'.repeat(3 - vs) : 'OFF', b.x + b.w / 2, b.y + 42); c.font = '600 10px system-ui,sans-serif'; c.fillStyle = '#b9c7d8'; c.fillText(on ? 'Tougher · pay x1.5' : 'Tap to turn on', b.x + b.w / 2, b.y + 56); }
     if (!sk) { const it = intelAt(L)[0]; if (it) { const sn = intelSeen(it.k); drawIntelSide(c, it, 812, 108, 138, 248, 'Op ' + L, !sn, sn ? 'In your enemy files' : 'Launch to find out'); } }
-    c.textAlign = 'left'; c.fillStyle = G.menuMsg ? '#ff9a7a' : '#9fb0c4'; fitFont(c, tip, 12, '600', 840); if (!IS_TOUCH || G.menuMsg) c.fillText(tip, 60, 514);
+    c.textAlign = 'left'; c.fillStyle = G.menuMsg ? (G.menuGood && /가져왔습니다|carried over/.test(G.menuMsg) ? '#8df0a8' : '#ff9a7a') : '#9fb0c4'; fitFont(c, tip, 12, '600', 840); if (!IS_TOUCH || G.menuMsg) c.fillText(tip, 60, 514);
     if (G.help) drawHelp(c);
     if (G.upg) drawArsenal(c);
     if (G.files) drawFiles(c);

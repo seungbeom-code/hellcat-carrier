@@ -1353,7 +1353,7 @@ function bossRage(t, twin) {   // 보스 분노 알림 (한 번만)
 }
 function bossDeath(t, dt) {   // 격파: 연쇄 폭발 → (공중 보스는 추락) → 큰 폭발과 불타는 잔해
   const B = BOSSES[t.bk]; if (t.gone) return;
-  if (!t.dd) { t.dd = G.t; G.bossKillT = G.t; G.bossKillK = t.bk; t.vy = 0; sfx('boom', { k: 'big', x: t.x }); if (G.bossT === t) { const nx = TARGETS.filter(o => o.boss && o.alive && !o.gone).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0]; if (nx) G.bossT = nx; } for (const o of TARGETS) if (o.boss && o.alive && o !== t && !o.rage) bossRage(o, true); }
+  if (!t.dd) { t.dd = G.t; G.bossKillT = G.t; G.slowMoT = performance.now() + 1100; G.bossKillK = t.bk; t.vy = 0; sfx('boom', { k: 'big', x: t.x }); if (G.bossT === t) { const nx = TARGETS.filter(o => o.boss && o.alive && !o.gone).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0]; if (nx) G.bossT = nx; } for (const o of TARGETS) if (o.boss && o.alive && o !== t && !o.rage) bossRage(o, true); }
   const el = G.t - t.dd;
   if (el < 2.6 && Math.random() < dt * 9) { const x = t.x + (Math.random() - 0.5) * B.w, y = t.y + Math.random() * B.h; explode(x, y, 10 + Math.random() * 8, 'none', false); }
   if (B.fly) { t.vy -= 30 * dt; t.y += t.vy * dt; t.tilt = (t.tilt || 0) + dt * 0.25 * t.dir; const g = Math.max(0, gh(t.x)); if (t.y <= g) { explode(t.x, g + 2, 40, 'none', g <= 0); if (g <= 0) splashX(1, 1); for (let k = 0; k < 20; k++) FX.push({ k: 'fire', x: t.x + (Math.random() - 0.5) * B.w, y: g + Math.random() * 6, vx: (Math.random() - 0.5) * 40, vy: 8 + Math.random() * 20, life: 1.5 + Math.random(), t: 0, s: 3 + Math.random() * 3 }); t.gone = true; } }
@@ -3449,7 +3449,7 @@ function bigSpawn(at) {
   G.toast = { text: bossNm(null) ? '⚠ ' + bossNm(null) + (LANG === 'ko' ? ' 출현!' : ' incoming!') : 'An enemy flying boat is coming! Huge bounty', grade: 'yellow', until: G.t + 4 }; sfx('siren');
 }
 function bigKill(b) {
-  b.alive = false; b.fall = { vx: b.dir * b.v, vy: 0, r: 0, t: 0 };
+  b.alive = false; G.slowMoT = performance.now() + 1100; b.fall = { vx: b.dir * b.v, vy: 0, r: 0, t: 0 };
   onKill('flyboat', b.x, b.y); if (G.m) { G.m.kills++; G.m.zeros++; }
   for (let i = 0; i < 30; i++) FX.push({ k: 'fire', x: b.x + (Math.random() - 0.5) * 24, y: b.y + Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.2) * 14, life: 0.8 + Math.random(), t: 0, s: 2 + Math.random() * 4 });
   FX.push({ k: 'flash', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.4, t: 0 }); sfx('boom', { k: 'plane', x: b.x });
@@ -6632,7 +6632,7 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
   if (dt > 0 && !document.hidden) { frEma += (dt - frEma) * 0.05; if (G.scene === 'play' && !G.paused && frEma > 0.026 && DPR_CAP > 1) { slowT += dt; if (slowT > 4) { DPR_CAP = DPR_CAP > 1.5 ? 1.5 : 1; slowT = 0; frEma = 0.016; fit(); } } else slowT = 0; }   // 4초 넘게 느리면 해상도를 한 단계 낮춘다
   if (!G.paused) {
-    readKeys(dt); acc += dt;
+    readKeys(dt); acc += dt * (G.scene === 'play' && performance.now() < (G.slowMoT || 0) ? 0.35 : 1);   // 보스 격파 순간 느리게
     try { while (acc >= STEP) { update(STEP); acc -= STEP; } updateCam(dt); } catch (err) { acc = 0; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }   // 오류가 나도 게임이 멈추지 않게 한다
   }
   try { updateSound(dt); } catch (_) {}

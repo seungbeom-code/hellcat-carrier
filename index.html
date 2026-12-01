@@ -1357,6 +1357,7 @@ function bossShort(t) { const ko = LANG === 'ko'; return t.big ? (ko ? '하늘�
 function bossRage(t, twin) {   // 보스 분노 알림 (한 번만)
   t.rage = true; const ko = LANG === 'ko', nm = bossShort(t);
   G.toast = { text: twin ? (ko ? '⚠ ' + nm + '이 형제를 잃고 분노했다!' : '⚠ ' + nm + ' is enraged by the loss!') : (ko ? '⚠ ' + nm + ' 분노! 공격이 빨라진다' : '⚠ ' + nm + ' is enraged! Faster attacks'), grade: 'red', until: G.t + 3 };
+  { const rk = DF().rank || 0; if (rk > 0 && G.cur && G.cur.gen) { const sd = p.x < t.x ? 1 : -1; for (let k = 0; k <= rk; k++) spawnEnemy('zero', t.x + sd * (1400 + k * 160), 260 + k * 45); G.toast.text += ko ? ' · 호위기 출격!' : ' · Escorts scrambled!'; } }   // 호위기
   sfx('siren'); G.shk = Math.max(G.shk || 0, 5); const B = BOSSES[t.bk]; for (let k = 0; k < 4; k++) explode(t.x + (Math.random() - 0.5) * B.w, t.y + Math.random() * B.h, 6, 'none', false);
 }
 function bossDeath(t, dt) {   // 격파: 연쇄 폭발 → (공중 보스는 추락) → 큰 폭발과 불타는 잔해

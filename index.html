@@ -1286,6 +1286,13 @@ const BOSS_OP = {   // 지역 마지막 작전의 보스 (그 밖의 작전에�
   9: { k: "가을의 보스: 개량형 보행병기 '쿠로가네'", n: "Autumn boss: Strider Mk2 'Kurogane'" },
   12: { k: "겨울의 보스: 쌍둥이 보행병기 '후진·라이진'", n: "Winter boss: twin Striders 'Fujin & Raijin'" }
 };
+function bossGoalX() {   // 보스 작전에서 가야 할 곳: 깨어난 보스(가장 가까운) → 거대 비행정 → 아직 자는 소굴
+  const m = G.m; if (!m || !m.bp || !m.bp.lair) return null; let bx = null, bd = 1e9;
+  for (const t of TARGETS) if (t.boss && t.alive) { const d = Math.abs(t.x - p.x); if (d < bd) { bd = d; bx = t.x; } }
+  for (const b of BIGS) if (b.alive) { const d = Math.abs(b.x - p.x); if (d < bd) { bd = d; bx = b.x; } }
+  if (bx === null && !m.bossDone) { const q = bossIsle(); if (q) bx = (q.a + q.b) / 2; }
+  return bx;
+}
 function bossIsle() { const cx = ship.x + DECK_L / 2; let best = null, bd = -1; for (const q of ISLANDS) { const d = Math.abs((q.a + q.b) / 2 - cx); if (d > bd) { bd = d; best = q; } } return best; }   // 보스 소굴: 항모에서 가장 먼 섬
 const bossNm = B => { const o = G.cur && G.cur.gen && !G.cur.skirmish && BOSS_OP[G.cur.lvl]; return o ? (LANG === 'ko' ? o.k : o.n) : B ? (LANG === 'ko' ? B.k : B.n) : ''; };
 const BOSS_WHY = { strider: 'Shot down by the Iron Strider.' };
@@ -6504,6 +6511,7 @@ function drawHUD() {
   if (!wv && p.mode === 'air') {
     const d = (ship.x + DECK_L / 2) - p.x, far = Math.abs(d) > VW / cam.z * 0.6;
     if (far) { panel(250, 10, 100, 36); c.fillStyle = '#fff'; c.textAlign = 'center'; { const ct = (d < 0 ? '◀ ' : '') + 'Carrier ' + Math.round(Math.abs(d)) + 'm' + (d > 0 ? ' ▶' : ''); fitFont(c, ct, 14, '700', 92); c.fillText(ct, 300, 33); } }
+    const bx = bossGoalX(); if (bx !== null) { const bd = bx - p.x; if (Math.abs(bd) > VW / cam.z * 0.45) { const y0 = far ? 50 : 10, pu = 0.55 + 0.45 * Math.sin(G.t * 5); panel(250, y0, 100, 30); c.strokeStyle = 'rgba(255,80,60,' + pu + ')'; c.lineWidth = 2; c.beginPath(); c.roundRect(250, y0, 100, 30, 9); c.stroke(); c.fillStyle = '#ff9a86'; c.textAlign = 'center'; const ad = Math.abs(bd), bt = (bd < 0 ? '◀ ' : '') + 'BOSS ' + (ad >= 1000 ? (ad / 1000).toFixed(1) + 'km' : Math.round(ad) + 'm') + (bd > 0 ? ' ▶' : ''); fitFont(c, bt, 13, '800', 92); c.fillText(bt, 300, y0 + 20); } }   // 보스 방향
   }
   c.restore();
   // 방향 버튼

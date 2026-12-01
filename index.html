@@ -1120,14 +1120,14 @@ const BMBS = {
   clu: { n: 'Cluster bomb', k: '클러스터 폭탄', s: 'Cluster', sk: '클러스터', price: 34, slot: 1, lb: 550, mul: 0.5, dm: 0.5, R: 23, sp: 0, sz: 1.1, clu: 1, d: 'Opens into 10 bomblets over the target', dk: '목표 위에서 작은 폭탄 10발로 갈라진다' }
 };
 const PASS = {
-  shield: { n: 'Energy Shield', k: '에너지 보호막', ic: '🔵', price: 3000, d: 'Absorbs 30 damage, recharges after 5 s', dk: '피해 30을 막고, 5초 안 맞으면 다시 찬다' },
+  shield: { n: 'Energy Shield', k: '에너지 보호막', ic: '🔵', price: 3000, d: 'Absorbs 30 damage, recharges after 5 s', dk: '피해 30 흡수, 5초 뒤 다시 참' },
   nano: { n: 'Repair Nanites', k: '자가 수리 나노', ic: '🧬', price: 2500, d: '+1.5 airframe/s when not hit for 3 s', dk: '3초 안 맞으면 초당 기체 +1.5' },
   magnet: { n: 'Golden Magnet', k: '황금 자석', ic: '🧲', price: 3500, d: '+50% money from bounties and items', dk: '현상금·아이템 돈 +50%' },
   lucky: { n: 'Lucky Charm', k: '행운의 부적', ic: '🍀', price: 3500, d: 'More drops, rarer items', dk: '아이템이 더 자주, 더 좋게 나온다' },
   burner: { n: 'Afterburner', k: '애프터버너', ic: '🚀', price: 2200, d: 'Thrust +15%', dk: '추력 +15%' },
   flare: { n: 'Flare Dispenser', k: '플레어 발사기', ic: '🎇', price: 1800, d: 'Enemy fighters miss far more', dk: '적 전투기 사격이 훨씬 빗나간다' },
-  stealth: { n: 'Stealth Paint', k: '스텔스 도장', ic: '🌫️', price: 2400, d: 'Ground guns aim far worse', dk: '지상 화기의 조준이 크게 나빠진다' },
-  recycle: { n: 'Ammo Recycler', k: '탄약 재활용기', ic: '♻️', price: 2000, d: '25%: a rocket or bomb is not used up', dk: '25% 확률로 로켓·폭탄이 줄지 않는다' },
+  stealth: { n: 'Stealth Paint', k: '스텔스 도장', ic: '🌫️', price: 2400, d: 'Ground guns aim far worse', dk: '지상 화기 조준이 크게 나빠짐' },
+  recycle: { n: 'Ammo Recycler', k: '탄약 재활용기', ic: '♻️', price: 2000, d: '25%: a rocket or bomb is not used up', dk: '25% 확률로 로켓·폭탄 그대로' },
   rage: { n: 'Combat Adrenaline', k: '전투 아드레날린', ic: '💢', price: 1500, d: 'When hit: damage x1.5 for 6 s', dk: '맞으면 6초 동안 공격력 1.5배' }
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
@@ -1256,7 +1256,7 @@ function drawArsenal(c) {
     for (const r of ARS_PAS) {
       const P = PASS[r.k], own = owned('pass', r.k), eq = (G.save.eq || []).includes(r.k);
       card(r, eq, eq ? '#5ee37a' : null); c.textAlign = 'left'; c.font = '22px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(P.ic, r.x + 10, r.y + 32);
-      c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? P.k : P.n, r.x + 44, r.y + 19); c.fillStyle = '#9fb3c8'; fitFont(c, ko ? P.dk : P.d, 13, '600', 180); c.fillText(ko ? P.dk : P.d, r.x + 44, r.y + 37);
+      c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? P.k : P.n, r.x + 44, r.y + 19); c.fillStyle = '#9fb3c8'; { const ct = eq ? '✓' : own ? (ko ? '장착' : 'Equip') : fmt$(P.price); c.font = '800 13px system-ui,sans-serif'; const cw = c.measureText(ct).width + 18, mw = Math.min(180, (r.w - 44 - cw - 18) * (IS_TOUCH ? 0.8 : 1)); fitFont(c, ko ? P.dk : P.d, 13, '600', mw); c.fillText(ko ? P.dk : P.d, r.x + 44, r.y + 37); }
       chip(r.x + r.w - 8, r.y + 24, eq ? '✓' : own ? (ko ? '장착' : 'Equip') : fmt$(P.price), eq ? '#5ee37a' : own ? 'rgba(52,120,190,0.95)' : money() >= P.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#06210d' : '#fff');
     }
     const r = ARS_SLOT; card(r, false, null); c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText((ko ? '장착 칸 ' : 'Slots ') + eqN + ' / ' + slots(), r.x + 12, r.y + 25);

@@ -1526,10 +1526,11 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
   }
   { const L = []; for (const o of TARGETS) if (o.boss && o.alive && !o.gone && Math.abs(o.x - p.x) < 3000) L.push({ nm: bossShort(o), fr: clamp(o.hp / o.hp0, 0, 1), rage: !!o.rage, hit: G.t - (o.hitAt || -9) < 0.12 });
     for (const b of BIGS) if (b.alive && Math.abs(b.x - p.x) < 3000) L.push({ nm: bossShort({ big: true }), fr: clamp(b.hp / b.hp0, 0, 1), rage: !!b.rage, hit: G.t - (b.hitT || -9) < 0.12 });
+    for (const e of ENE) if (e.boss && !e.dead && e.name && Math.abs(e.x - p.x) < 3000) L.push({ nm: tr(e.name), fr: clamp(e.hp / (e.hpM || e.hp || 1), 0, 1), rage: false, hit: false, ace: true });   // 결투 에이스
     L.slice(0, 2).forEach((q, i) => { const x0 = 370, w = 220, y = 84 + i * 26;   // 보스 체력 막대 (화면 위)
       c.fillStyle = 'rgba(14,6,8,0.82)'; c.beginPath(); c.roundRect(x0 - 6, y - 15, w + 12, 26, 8); c.fill(); if (q.rage) { c.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.5 * Math.sin(G.t * 10)) + ')'; c.lineWidth = 2; c.stroke(); }
-      c.textAlign = 'left'; c.fillStyle = q.rage ? '#ff8a6a' : '#ffd0c8'; c.font = '900 11px system-ui,sans-serif'; c.fillText('☠ ' + q.nm + (q.rage ? (ko ? ' · 분노' : ' · ENRAGED') : ''), x0, y - 3); c.textAlign = 'right'; c.fillText(Math.ceil(q.fr * 100) + '%', x0 + w, y - 3);
-      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x0, y + 1, w, 6); c.fillStyle = q.hit ? '#fff' : q.rage ? '#ff3a2a' : '#ff7a3c'; c.fillRect(x0, y + 1, w * q.fr, 6); if (!q.rage) { c.fillStyle = '#ffe14a'; c.fillRect(x0 + w / 2 - 1, y - 1, 2, 10); } });
+      c.textAlign = 'left'; c.fillStyle = q.rage ? '#ff8a6a' : '#ffd0c8'; c.font = '900 11px system-ui,sans-serif'; c.fillText((q.ace ? '★ ' : '☠ ') + q.nm + (q.rage ? (ko ? ' · 분노' : ' · ENRAGED') : ''), x0, y - 3); c.textAlign = 'right'; c.fillText(Math.ceil(q.fr * 100) + '%', x0 + w, y - 3);
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x0, y + 1, w, 6); c.fillStyle = q.hit ? '#fff' : q.rage ? '#ff3a2a' : '#ff7a3c'; c.fillRect(x0, y + 1, w * q.fr, 6); if (!q.rage && !q.ace) { c.fillStyle = '#ffe14a'; c.fillRect(x0 + w / 2 - 1, y - 1, 2, 10); } });
   }
   if (G.bossKillT && G.t - G.bossKillT < 3) {
     const el = G.t - G.bossKillT, a = clamp(Math.min(el / 0.2, (3 - el) / 0.4), 0, 1), B = BOSSES[G.bossKillK];

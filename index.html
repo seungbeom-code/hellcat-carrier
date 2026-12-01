@@ -1227,6 +1227,9 @@ function drawArsenal(c) {
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
   ['Aircraft', 'Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
+  { const tot = UPG.reduce((q, u) => q + upLv(u.k), 0), gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,' + (0.12 + 0.01 * tot) + ')'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
+    c.save(); c.translate(662, 92); c.scale(4.1, -4.1); drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); c.restore();   // 정비창의 내 비행기
+    c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '800 10px system-ui,sans-serif'; c.fillText('★ ' + tot + ' / ' + UPG.length * UPG_MAX, 662, 117); }
   const card = (r, hi, col) => { c.fillStyle = hi ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); if (col) { c.strokeStyle = col; c.lineWidth = 2; c.stroke(); } };
   const chip = (x, y, txt, col, fg) => { c.font = '800 13px system-ui,sans-serif'; const w = c.measureText(txt).width + 18; c.fillStyle = col; c.beginPath(); c.roundRect(x - w, y - 15, w, 26, 8); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, x - w / 2, y + 3); };
   if (tab === 0) {

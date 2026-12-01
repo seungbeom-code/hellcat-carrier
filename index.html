@@ -3657,6 +3657,7 @@ function dirtBurst(x, y, n) { chips(x, y + 0.3, Math.round(9 * n), ['#6e4e2c', '
 function applyDmg(t, d) {
   if (!t.alive || t.type === 'runway' || !Number.isFinite(d)) return;   // 활주로는 부서지지 않는다 (피해 값이 잘못되면 무시)
   t.hitAt = G.t;   // 맞으면 잠깐 체력바를 보여 준다
+  if (t.boss && d >= 3 && FLOATS.length < 40) { const B = BOSSES[t.bk]; FLOATS.push({ x: t.x + (Math.random() - 0.5) * B.w * 1.4, y: t.y + B.h * (0.5 + Math.random() * 0.6), text: String(Math.round(d)), col: d >= 15 ? '#ffb84a' : '#ffe8d0', t: 0, life: 0.9 }); }   // 보스 피해 숫자
   if (t.type === 'cave' && !isOpen(t)) d *= 0.15;
   t.hp -= d * dmgBuf(); if (t.hp > 0) return;
   if (t.crew > 0) {   // 부서지면 안의 병사 중 1명 이상은 죽고, 나머지는 뛰쳐나와 섬을 떠돈다

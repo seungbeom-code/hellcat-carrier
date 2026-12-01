@@ -2736,7 +2736,7 @@ function makeTargets(M) {
   if (M.gen && !M.custom) {   // 레벨을 만들 때 섬의 유닛(건물·포) 수를 30% 줄인다: 섬마다 활주로를 뺀 것 중 30%를 무작위로 치우되 최소 2개는 남긴다
     const rc = rngOf((M.seed || 1) ^ 0x51ed270b);
     ISLANDS.forEach((q, k) => { const c = TARGETS.filter(t => t.isl === k && !SHIPS[t.type] && t.type !== 'runway' && t.type !== 'fuel' && !(unitLv(t.type) === M.lvl && t.type !== 'tower' && t.type !== 'barracks')); for (let n = Math.min(Math.round(c.length * 0.3), c.length - 2); n > 0; n--) { const j = Math.floor(rc() * c.length), t = c.splice(j, 1)[0]; TARGETS.splice(TARGETS.indexOf(t), 1); } });
-    const cut = t => !SHIPS[t.type] && t.isl >= 0 && t.type !== 'runway' && t.type !== 'fuel' && t.type !== 'barracks' && unitLv(t.type) !== M.lvl, budget = Math.round(8 + opL(M.lvl) * 1.8);   // 작전 3 ≈ 17개, 6 ≈ 26개, 9 ≈ 35개, 12 ≈ 44개
+    const cut = t => !SHIPS[t.type] && t.isl >= 0 && t.type !== 'runway' && t.type !== 'fuel' && t.type !== 'barracks' && unitLv(t.type) !== M.lvl, budget = Math.round((8 + opL(M.lvl) * 1.8) * (M.gen && BOSS_OP[M.lvl] ? 0.8 : 1));   // 작전 3 ≈ 17개, 6 ≈ 26개, 9 ≈ 35개, 12 ≈ 44개
     for (let guard = 0; guard < 200; guard++) { const all = TARGETS.filter(t => !SHIPS[t.type] && t.isl >= 0 && t.type !== 'runway'); if (all.length <= budget) break; const per = ISLANDS.map((q, k) => all.filter(t => t.isl === k).length), k = per.indexOf(Math.max(...per)), c = TARGETS.filter(t => t.isl === k && cut(t)); if (per[k] <= 3 || !c.length) break; const t = c[Math.floor(rc() * c.length)]; TARGETS.splice(TARGETS.indexOf(t), 1); }
   }
   ISLANDS.forEach(q => { q.pads = []; });   // 건물 둘레를 평지로: 건물이 서는 자리의 높이로 땅을 고르고 가장자리는 완만하게 잇는다

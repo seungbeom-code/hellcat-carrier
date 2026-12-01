@@ -3451,6 +3451,8 @@ function bigStep(dt) {
       b.hp -= q.k === 'r' ? 10 : 0.5 * gunK() * dmgBuf(); b.hitT = G.t; PROJ.splice(i, 1);
       if (q.k === 'r') explode(q.x, q.y, 6, 'none', false); else FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 14, vy: Math.random() * 6, life: 0.25, t: 0 });
       if (b.hp <= 0) { bigKill(b); break; } }
+    if (b.alive && !b.rage && b.hp < b.hp0 * 0.5) { b.rage = true; b.v = 92; const ko = LANG === 'ko'; G.toast = { text: ko ? '⚠ 하늘고래 분노! 기관총좌가 미쳐 날뛴다' : '⚠ Sky Whale enraged! Its gunners go wild', grade: 'red', until: G.t + 3 }; sfx('siren'); for (let k = 0; k < 4; k++) explode(b.x + (Math.random() - 0.5) * 40, b.y + Math.random() * 8, 6, 'none', false); }   // 분노
+    if (b.alive && b.rage && Math.random() < dt * 8) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: b.x + (Math.random() - 0.5) * 30, y: b.y + 6, vx: -b.dir * 10, vy: 4, life: 1.4, t: 0, s: 1.6 });
     if (!b.alive || p.mode !== 'air' || G.result) continue;
     if (inBig(b, p.x, p.y)) { hurt(45, 'Collided with an enemy flying boat.'); b.hp -= 25; b.hitT = G.t; if (b.hp <= 0) bigKill(b); continue; }
     for (const tu of b.tur) {
@@ -3459,7 +3461,7 @@ function bigStep(dt) {
       const ok = tu.k === 'nose' ? Math.abs(angd(a, fw)) < 1.1 : tu.k === 'tail' ? Math.abs(angd(a, fw + Math.PI)) < 1.1 : Math.sin(a) > -0.05;
       tu.cd -= dt; if (!ok) { tu.n = 0; continue; }
       if (tu.n > 0) { tu.tt -= dt; if (tu.tt <= 0) { tu.tt = 0.1; tu.n--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * (0.06 + d / 5000); EB.push({ x: gx, y: gy, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.5, why: 'Shot down by flying boat gunners.', dmg: 1.8 }); FX.push({ k: 'muz', x: gx, y: gy, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (tu.n % 2) sfx('eshot', { g: 'mg7', x: gx, y: gy }); } }
-      else if (tu.cd <= 0) { tu.n = 5; tu.tt = 0; tu.cd = 2 + Math.random() * 1.2; }
+      else if (tu.cd <= 0) { tu.n = b.rage ? 7 : 5; tu.tt = 0; tu.cd = (b.rage ? 1.3 : 2) + Math.random() * 1.2; }
     }
   }
 }
@@ -5081,13 +5083,14 @@ function demoBot(dt, auto) {
   let tgt = null; for (const t of TARGETS) if (t.alive && t.type !== 'runway' && (t.x - p.x) * dir > 80 && (t.x - p.x) * dir < 900 && (!tgt || Math.abs(t.x - p.x) < Math.abs(tgt.x - p.x))) tgt = t;
   let en = null; { let ed = auto ? 5000 : 600, fd = 1500, fe = null; for (const e of ENE) { if (e.dead) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < ed) { ed = d; en = e; } if (auto && (e.x - p.x) * dir > 30 && d < fd) { fd = d; fe = e; } } if (fe) en = fe; }   // 자동 조종은 적기를 맨 먼저 노린다: 앞쪽 1.5km 안의 적기, 없으면 5km 안의 가장 가까운 적기
   if (!en && auto && G.bossT && G.bossT.alive && BOSSES[G.bossT.bk].fly) { const t = G.bossT, cy = t.y + BOSSES[t.bk].h / 2; if (Math.hypot(t.x - p.x, cy - p.y) < 700) en = { x: t.x, y: cy, h: Math.atan2(t.vy || 0, t.vx || 0.01), v: Math.hypot(t.vx || 0, t.vy || 0) }; }   // 공중 보스는 적기처럼 기관총으로
-  if (auto && en && G.cur && G.cur.goal === 'air' && G.m && G.m.zeros >= (G.cur.zeroN || 12) && parkedLeft() > 0 && Math.hypot(en.x - p.x, en.y - p.y) > 450) en = null;   // 격추 수를 채웠으면 남은 지상 적기부터
+  if (!en && auto) { let bd = 2600; for (const b of BIGS) if (b.alive) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; en = { x: b.x, y: b.y + 2, h: b.dir > 0 ? 0 : Math.PI, v: b.v, big: true }; } } }   // 거대 비행정
+  if (auto && en && !en.big && G.cur && G.cur.goal === 'air' && G.m && G.m.zeros >= (G.cur.zeroN || 12) && parkedLeft() > 0 && Math.hypot(en.x - p.x, en.y - p.y) > 450) en = null;   // 격추 수를 채웠으면 남은 지상 적기부터
   // 수송대 작전: 트럭이 달리고 있으면 가까이 붙은 적기만 상대하고 트럭부터 잡는다
-  if (auto && en && G.cur && G.cur.goal === 'convoy' && TARGETS.some(t => t.type === 'truck' && t.alive) && Math.hypot(en.x - p.x, en.y - p.y) > 400) en = null;
+  if (auto && en && !en.big && G.cur && G.cur.goal === 'convoy' && TARGETS.some(t => t.type === 'truck' && t.alive) && Math.hypot(en.x - p.x, en.y - p.y) > 400) en = null;
   if (!en && auto) for (const b of BALLOONS) if (b.alive) { const P = balPos(b), d = Math.hypot(P.x - p.x, P.y - p.y); if ((P.x - p.x) * dir > 90 && d < 650 && p.y > P.y - 40) { en = { x: P.x, y: P.y + 3, h: 0, v: 0 }; break; } }   // 자동 조종: 앞의 방공 기구는 기관총으로 떨어뜨린다
   for (const e of ENE) if (!e.dead && (e.type === 'd4y' || e.type === 'b6n') && !e.rel && Math.hypot(e.x - p.x, e.y - p.y) < 2500) { en = e; if (p.turn <= 0 && kts() > TURN_KT + 5 && (e.x - p.x) * (p.s > 0 ? 1 : -1) < -150) D.turnB = true; break; }   // 폭격기를 먼저 잡는다
   if (D.turnB) { D.turnB = false; if (dir > 0) l = 1; else r = 1; }   // 폭격기가 뒤에 있으면 돌아선다
-  if (auto && en && ENE.includes(en)) {   // 적기를 쫓는 중: 섬 끝에서 돌아서지 않고, 앞쪽에 적기가 없고 가장 가까운 적기가 뒤에 있으면 돌아선다 (4초에 한 번까지)
+  if (auto && en && (ENE.includes(en) || en.big)) {   // 적기를 쫓는 중: 섬 끝에서 돌아서지 않고, 앞쪽에 적기가 없고 가장 가까운 적기가 뒤에 있으면 돌아선다 (4초에 한 번까지)
     l = 0; r = 0; if (p.turn <= 0 && kts() > TURN_KT + 5 && p.y - Math.max(0, gh(p.x)) > 70 && (en.x - p.x) * dir < -60 && G.t > (D.enTurnT || 0)) { D.enTurnT = G.t + 4; if (dir > 0) l = 1; else r = 1; }
   }
   let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * 45));   // 앞쪽 언덕까지 본다
@@ -5138,7 +5141,7 @@ function demoBot(dt, auto) {
   const aim = (x, y, tol) => Math.abs(angd(Math.atan2(y - p.y, x - p.x), p.th)) < (tol || 0.03);   // 조준이 충분히 맞았을 때만 쏜다
   // 기관총은 적기와 일본군에게만, 시설과 배에는 로켓·폭탄
   let fire = false;
-  if (en && ld && ld.dist < 560 && Math.abs(angd(ld.ang, p.th)) < 0.03) fire = true;   // 기관총은 선두 지점을 겨눴고 사거리 안일 때만
+  if (en && ld && ld.dist < 560 && Math.abs(angd(ld.ang, p.th)) < (en.big ? 0.07 : 0.03)) fire = true;   // 기관총은 선두 지점을 겨눴고 사거리 안일 때만
   if (!fire) for (const o of SOLD) if (o.alive && o.st !== 'enter' && (o.x - p.x) * dir > 30 && (o.x - p.x) * dir < 480 && aim(o.x, o.y + 3, 0.05)) { fire = true; break; }
   if (!fire && sTg && sTg.parked && D.strafe && Math.hypot(sTg.x - p.x, sTg.y - p.y) < 700 && aim(sTg.x, sTg.y + 1.5, 0.035)) fire = true;
   if (!fire && tgt && (!diveMode || D.atk === 'dive') && !SHIPS[tgt.type] && p.ammo.rk <= 0 && p.ammo.bm <= 0 && Math.hypot(tgt.x - p.x, tgt.y - p.y) < 700 && aim(tgt.x, tgt.y + 3, 0.035)) fire = true;   // 로켓·폭탄이 없으면 기관총으로 건물을 쏜다

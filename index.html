@@ -161,6 +161,7 @@ Object.assign(KO, {
   'Shot down by the Kurogane main gun.': '쿠로가네의 주포에 격추되었습니다.', 'Shot down by Raijin lightning.': '라이진의 번개에 격추되었습니다.',
   'Boss fights': '보스전', 'Each boss attacks differently and enrages at half health': '보스마다 공격이 다르고, 체력 절반에서 분노합니다',
   'Your plane carries over': '비행기는 이어집니다', 'Nightmare and Hell keep your upgrades and weapons': '나이트메어·헬에서도 강화와 무기를 그대로 씁니다',
+  'Defeat the region boss too': '지역 보스도 쓰러뜨리세요', 'Boss marker': '보스 표시', 'A red BOSS pill shows which way the boss is': '빨간 BOSS 표시가 보스 쪽을 알려 줍니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1281,10 +1282,10 @@ const BOSSES = {
   strider: { n: "Iron Strider 'Tetsujin'", k: "강철 보행병기 '테츠진'", w: 20, h: 27, hp: 320, fly: false, sp: 5, bounty: 3000 }
 };
 const BOSS_OP = {   // 지역 마지막 작전의 보스 (그 밖의 작전에는 보스가 나오지 않는다)
-  3: { k: "봄의 보스: 강철 보행병기 '테츠진'", n: "Spring boss: Iron Strider 'Tetsujin'" },
-  6: { k: "여름의 보스: 거대 비행정 '하늘고래'", n: "Summer boss: flying boat 'Sky Whale'" },
-  9: { k: "가을의 보스: 개량형 보행병기 '쿠로가네'", n: "Autumn boss: Strider Mk2 'Kurogane'" },
-  12: { k: "겨울의 보스: 쌍둥이 보행병기 '후진·라이진'", n: "Winter boss: twin Striders 'Fujin & Raijin'" }
+  3: { k: "봄의 보스: 강철 보행병기 '테츠진'", n: "Spring boss: Iron Strider 'Tetsujin'", s: '테츠진', sn: 'Tetsujin' },
+  6: { k: "여름의 보스: 거대 비행정 '하늘고래'", n: "Summer boss: flying boat 'Sky Whale'", s: '하늘고래', sn: 'Sky Whale' },
+  9: { k: "가을의 보스: 개량형 보행병기 '쿠로가네'", n: "Autumn boss: Strider Mk2 'Kurogane'", s: '쿠로가네', sn: 'Kurogane' },
+  12: { k: "겨울의 보스: 쌍둥이 보행병기 '후진·라이진'", n: "Winter boss: twin Striders 'Fujin & Raijin'", s: '후진·라이진', sn: 'Fujin & Raijin' }
 };
 function bossGoalX() {   // 보스 작전에서 가야 할 곳: 깨어난 보스(가장 가까운) → 거대 비행정 → 아직 자는 소굴
   const m = G.m; if (!m || !m.bp || !m.bp.lair) return null; let bx = null, bd = 1e9;
@@ -1611,7 +1612,7 @@ const NEWS_VER = '2026-12-01c', NEWS = [
   ['Medals (Q)', '18 long-term goals with cash rewards'],
   ['Op types', 'Ace duels, convoy raids, airbase strikes and recon flights (Ops 5-10)'],
   ['Your plane carries over', 'Nightmare and Hell keep your upgrades and weapons'],
-  ['Veteran mode', 'Clear Op 12 to unlock tougher ops with bigger pay'],
+  ['Boss marker', 'A red BOSS pill shows which way the boss is'],
   ['Four regions', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end'],
   ['Vibration, view size, bigger text', 'Turn vibration on or off and set the view size on the pause screen']
 ];
@@ -3060,7 +3061,7 @@ function missionStep(dt) {
 const RANK_COL = ['', '#cfd6df', '#8fd0ff', '#7be07f', '#ffd23f', '#ff6b4a'];   // 신참 · 정규 · 베테랑 · 에이스 · 달인
 const RK_HP = [0, 0.85, 1, 1.15, 1.3, 1.5], RK_ERR = [0, 1.5, 1.2, 1, 0.75, 0.5], RK_V = [0, 0.96, 1, 1.03, 1.06, 1.09], RK_G = [0, 0.85, 0.95, 1, 1.07, 1.15];   // 체력·조준 오차·속도·선회력 배율
 const MV = { bnz: { n: 'Boom & Zoom', k: '붐 앤 줌' }, lyy: { n: 'Low Yo-Yo', k: '로우 요요' }, hyy: { n: 'High Yo-Yo', k: '하이 요요' }, ssp: { n: 'Split-S', k: '스플릿 S' }, imm: { n: 'Immelmann', k: '이멜만 턴' }, scs: { n: 'Scissors', k: '시저스' }, brl: { n: 'Barrel Roll', k: '배럴 롤' }, hin: { n: 'Hineri-komi', k: '힌네리코미' }, ham: { n: 'Hammerhead', k: '해머헤드' }, luf: { n: 'Lufbery Circle', k: '루프베리 서클' } };
-const vetOk = () => G.mode === 'campaign' && G.save && (G.save.best || 0) >= MAX_LVL;   // 베테랑 모드를 켤 수 있는가 (캠페인 20 클리어)
+const vetOk = () => false;   // 베테랑 모드를 켤 수 있는가 (캠페인 20 클리어)
 const vetOn = () => vetOk() && !!G.save.vet && !!(G.cur ? G.cur.gen && !G.cur.skirmish : true);   // 베테랑: 적기 계급 +1, 건물 체력 +30%, 보상 1.5배
 function enemyRank(type, L) {   // 임무 레벨 4단계마다 한 계급씩 오르고, 개체마다 ±1 차이가 난다 (에이스·시덴은 한 계급 위)
   let r = clamp(Math.ceil(opL(L) / 4), 1, 5);
@@ -5365,8 +5366,8 @@ function drawScene() {
     c.fillStyle = '#ffd23f'; c.font = '900 34px system-ui,sans-serif'; c.fillText(cu ? 'Custom ' + (N.empty ? '' : L + ' / ' + nCu) : sk ? 'Skirmish · Level ' + N.lvl : 'Op ' + N.lvl, 480, 150);
     c.font = '700 14px system-ui,sans-serif'; c.fillStyle = st ? '#ffd23f' : '#9fb0c4'; c.fillText(cu ? 'Your own campaign · difficulty ' + (N.empty ? '-' : N.lvl) + ' · no progress saved' : sk ? 'Free play · random level and map · no campaign progress saved' : st ? '★'.repeat(st) + '☆'.repeat(3 - st) + '  cleared' : L === top ? 'New operation' : 'Not cleared yet', 480, 173);
     c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText(N.name, 480, 204);
-    c.fillStyle = '#b9c7d8'; { const kl = N.empty ? N.isl : (N.gen && BOSS_OP[N.lvl] && N.goal !== 'duel' ? (LANG === 'ko' ? '⚠ 보스 작전 · ' : '⚠ Boss op · ') : '') + (N.reg ? (LANG === 'ko' ? REGION[N.reg].k : REGION[N.reg].n) + ' · ' : '') + N.kind + ' · ' + TINT_KO[N.tint] + (N.rain ? ' · Rain' : '') + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? (unitOn('squad', N.lvl || 1) && N.gen ? 3 : 1) : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 16, '600', 600); c.fillText(kl, 480, 232); }
-    c.fillStyle = '#e6edf5'; fitFont(c, N.brief, 19, '700', 600); c.fillText(N.brief, 480, 268);
+    c.fillStyle = '#b9c7d8'; { const kl = N.empty ? N.isl : (N.gen && BOSS_OP[N.lvl] && N.goal !== 'duel' ? (LANG === 'ko' ? '⚠ 보스 ' + BOSS_OP[N.lvl].s + ' · ' : '⚠ Boss ' + BOSS_OP[N.lvl].sn + ' · ') : '') + (N.reg ? (LANG === 'ko' ? REGION[N.reg].k : REGION[N.reg].n) + ' · ' : '') + N.kind + ' · ' + TINT_KO[N.tint] + (N.rain ? ' · Rain' : '') + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? (unitOn('squad', N.lvl || 1) && N.gen ? 3 : 1) : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 16, '600', 600); c.fillText(kl, 480, 232); }
+    { const bo = N.gen && BOSS_OP[N.lvl] && N.goal !== 'duel', bf = !bo ? N.brief : LANG === 'ko' ? tr(N.brief) + ' · 지역 보스도 쓰러뜨리세요' : N.brief + ' · Defeat the region boss too'; c.fillStyle = '#e6edf5'; fitFont(c, bf, 19, '700', 600); c.fillText(bf, 480, 268); }   // 보스 작전은 보스 격파도 목표
     if (!N.empty) { c.fillStyle = '#ffd23f'; fitFont(c, '★3: lose no aircraft and ' + N.bonusTxt, 16, '700', 600); c.fillText('★3: lose no aircraft and ' + N.bonusTxt, 480, 296); }
     c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; { const rw = (!cu && !sk ? rwOf(L) : []).filter(id => !isUnl(id)); if (rw.length) { c.fillStyle = '#ffc83d'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Clear reward: new weapon — ' + rw.map(wpnName).join(' · '), 480, 332); } else c.fillText(cu ? 'Missions come from editor.html · ◀ ▶ chooses which one' : sk ? 'R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)' : 'Campaign: 12 operations get harder in order · clear Op 12 for the medal ceremony', 480, 332); }
     card(MENU_GO, 'rgba(52,150,84,0.95)'); c.fillStyle = '#fff'; c.font = '800 20px system-ui,sans-serif'; c.fillText('Launch (Enter)', 480, MENU_GO.y + 37);

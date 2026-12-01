@@ -1344,8 +1344,9 @@ function bossStep(dt) {
     }
   }
 }
+function bossShort(t) { const ko = LANG === 'ko'; return t.big ? (ko ? '하늘고래' : 'Sky Whale') : t.skin === 'fujin' ? (ko ? '후진' : 'Fujin') : t.skin === 'raijin' ? (ko ? '라이진' : 'Raijin') : t.skin === 'kuro' ? (ko ? '쿠로가네' : 'Kurogane') : (ko ? '테츠진' : 'Tetsujin'); }   // 보스 짧은 이름
 function bossRage(t, twin) {   // 보스 분노 알림 (한 번만)
-  t.rage = true; const ko = LANG === 'ko', nm = t.skin === 'fujin' ? (ko ? '후진' : 'Fujin') : t.skin === 'raijin' ? (ko ? '라이진' : 'Raijin') : t.skin === 'kuro' ? (ko ? '쿠로가네' : 'Kurogane') : (ko ? '테츠진' : 'Tetsujin');
+  t.rage = true; const ko = LANG === 'ko', nm = bossShort(t);
   G.toast = { text: twin ? (ko ? '⚠ ' + nm + '이 형제를 잃고 분노했다!' : '⚠ ' + nm + ' is enraged by the loss!') : (ko ? '⚠ ' + nm + ' 분노! 공격이 빨라진다' : '⚠ ' + nm + ' is enraged! Faster attacks'), grade: 'red', until: G.t + 3 };
   sfx('siren'); G.shk = Math.max(G.shk || 0, 5); const B = BOSSES[t.bk]; for (let k = 0; k < 4; k++) explode(t.x + (Math.random() - 0.5) * B.w, t.y + Math.random() * B.h, 6, 'none', false);
 }
@@ -1506,9 +1507,16 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
   if (t && t.alive) {
     const B = BOSSES[t.bk];
     const X = sx(t.x), Y = sy(t.y + B.h / 2); if (X < 20 || X > W - 20) {   // 화면 밖이면 가장자리에 방향과 거리
-      const d = X < 20 ? -1 : 1, ex = d < 0 ? 30 : W - 30, ey = clamp(Y, 140, H - 140), dist = Math.abs(t.x - p.x);
+      const d = X < 20 ? -1 : 1, ex = d < 0 ? 30 : W - 30, ey = clamp(Y, 190, 270), dist = Math.abs(t.x - p.x);
       c.fillStyle = '#ff3a2a'; c.beginPath(); c.moveTo(ex + d * 14, ey); c.lineTo(ex - d * 6, ey - 12); c.lineTo(ex - d * 6, ey + 12); c.closePath(); c.fill(); c.textAlign = 'center'; c.font = '900 12px system-ui,sans-serif'; c.fillStyle = '#ffd0c8'; c.fillText((dist / 1000).toFixed(1) + 'km', ex - d * 4, ey + 26); c.fillText('BOSS', ex - d * 4, ey - 18);
     }
+  }
+  { const L = []; for (const o of TARGETS) if (o.boss && o.alive && !o.gone && Math.abs(o.x - p.x) < 3000) L.push({ nm: bossShort(o), fr: clamp(o.hp / o.hp0, 0, 1), rage: !!o.rage, hit: G.t - (o.hitAt || -9) < 0.12 });
+    for (const b of BIGS) if (b.alive && Math.abs(b.x - p.x) < 3000) L.push({ nm: bossShort({ big: true }), fr: clamp(b.hp / b.hp0, 0, 1), rage: !!b.rage, hit: G.t - (b.hitT || -9) < 0.12 });
+    L.slice(0, 2).forEach((q, i) => { const x0 = 370, w = 220, y = 84 + i * 26;   // 보스 체력 막대 (화면 위)
+      c.fillStyle = 'rgba(14,6,8,0.82)'; c.beginPath(); c.roundRect(x0 - 6, y - 15, w + 12, 26, 8); c.fill(); if (q.rage) { c.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.5 * Math.sin(G.t * 10)) + ')'; c.lineWidth = 2; c.stroke(); }
+      c.textAlign = 'left'; c.fillStyle = q.rage ? '#ff8a6a' : '#ffd0c8'; c.font = '900 11px system-ui,sans-serif'; c.fillText('☠ ' + q.nm + (q.rage ? (ko ? ' · 분노' : ' · ENRAGED') : ''), x0, y - 3); c.textAlign = 'right'; c.fillText(Math.ceil(q.fr * 100) + '%', x0 + w, y - 3);
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x0, y + 1, w, 6); c.fillStyle = q.hit ? '#fff' : q.rage ? '#ff3a2a' : '#ff7a3c'; c.fillRect(x0, y + 1, w * q.fr, 6); if (!q.rage) { c.fillStyle = '#ffe14a'; c.fillRect(x0 + w / 2 - 1, y - 1, 2, 10); } });
   }
   if (G.bossKillT && G.t - G.bossKillT < 3) {
     const el = G.t - G.bossKillT, a = clamp(Math.min(el / 0.2, (3 - el) / 0.4), 0, 1), B = BOSSES[G.bossKillK];

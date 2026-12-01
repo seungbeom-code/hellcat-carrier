@@ -6356,7 +6356,7 @@ function drawWorld() {
     c.fillStyle = 'rgba(255,255,255,' + (0.9 - 0.5 * k) + ')'; c.beginPath(); c.ellipse(X, sy(0) - 20 * k, 26 + 20 * k, 30 * k + 6, 0, 0, 7); c.fill();
   }
   if (G.cur && G.cur.rain && G.cur.reg !== 'winter' && (G.scene === 'play' || G.scene === 'title') && ctx === ctx0) drawRain(c);
-  if (G.cur && (G.scene === 'play' || G.scene === 'title') && ctx === ctx0) { drawSeason(c); const R = REG(); if (R.wash) { c.fillStyle = R.wash; c.fillRect(-OX, -OY, VW, VH); } }
+  if (G.cur && (G.scene === 'play' || G.scene === 'title') && ctx === ctx0) { const R = REG(); if (R.wash) { c.fillStyle = R.wash; c.fillRect(-OX, -OY, VW, VH); } }
 
 }
 
@@ -6450,7 +6450,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   ctx0.save(); ctx0.setTransform(1, 0, 0, 1, 0, 0); ctx0.globalAlpha = HUD_ALPHA; ctx0.drawImage(hudCv, 0, 0); ctx0.restore();
   if (G.scene === 'play' && TARGETS.some(t => t.boss && t.alive && !t.gone)) { ctx0.save(); ctx0.setTransform(m); try { drawMiniBoss(ctx0); drawBossHp(ctx0); } finally { ctx0.restore(); } }   // 보스 표시와 머리 위 체력바는 흐리지 않게
   try { drawFwdView(m); } catch (e) { ctx = ctx0; }
-  try { drawChat(m); } catch (e) {}
+  try { if (G.scene === 'play') chatCollect(); CHAT.length = 0; } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
   try { drawRegBan(m); } catch (e) {}

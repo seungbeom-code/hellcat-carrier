@@ -139,7 +139,7 @@ Object.assign(KO, {
   'Carrier: bandits inbound, Blue Leader!': '항모: 적기 접근 중이다, 블루 리더!', 'Carrier: enemy fighters on radar, heads up!': '항모: 레이더에 적 전투기, 조심하라!', 'Carrier: more Zeros coming your way!': '항모: 제로센이 더 온다!',
   'Marines: the island is ours, nice flying!': '해병대: 섬을 되찾았다, 멋진 비행이었다!', 'Carrier: white flag spotted, island secured!': '항모: 백기 확인, 섬 확보!',
   'Carrier: Blue Leader, you are low on fuel. Come home.': '항모: 블루 리더, 연료가 부족하다. 귀환하라.', 'Deck: welcome back, Blue Leader!': '갑판: 잘 돌아왔다, 블루 리더!', 'Deck: good trap, wire caught!': '갑판: 와이어 걸림, 훌륭한 착함!',
-  'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!',
+  'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!', 'Carrier: the giant is down! Outstanding, Blue Leader!': '항모: 거인이 쓰러졌다! 훌륭하다, 블루 리더!', 'Carrier: scratch one monster! The whole deck is cheering!': '항모: 괴물 하나 격파! 갑판 전체가 환호하고 있다!',
   'Daily bonus ready: +$1,000 for your first win today': '오늘 첫 승리 보너스 대기 중: +$1,000',
   'Storm Crow': '폭풍 까마귀', 'White Tiger': '흰 호랑이', 'Ghost Falcon': '유령 매', 'Red Lantern': '붉은 등불', 'Sea Viper': '바다 독사', 'Blue Moon': '푸른 달',
   'Tap or press any key to go back': '누르면 돌아갑니다',
@@ -1353,7 +1353,7 @@ function bossRage(t, twin) {   // 보스 분노 알림 (한 번만)
 }
 function bossDeath(t, dt) {   // 격파: 연쇄 폭발 → (공중 보스는 추락) → 큰 폭발과 불타는 잔해
   const B = BOSSES[t.bk]; if (t.gone) return;
-  if (!t.dd) { t.dd = G.t; G.bossKillT = G.t; G.slowMoT = performance.now() + 1100; G.bossKillK = t.bk; t.vy = 0; sfx('boom', { k: 'big', x: t.x }); if (G.bossT === t) { const nx = TARGETS.filter(o => o.boss && o.alive && !o.gone).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0]; if (nx) G.bossT = nx; } for (const o of TARGETS) if (o.boss && o.alive && o !== t && !o.rage) bossRage(o, true); }
+  if (!t.dd) { t.dd = G.t; G.bossKillT = G.t; G.slowMoT = performance.now() + 1100; radio('bossdown'); G.bossKillK = t.bk; t.vy = 0; sfx('boom', { k: 'big', x: t.x }); if (G.bossT === t) { const nx = TARGETS.filter(o => o.boss && o.alive && !o.gone).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0]; if (nx) G.bossT = nx; } for (const o of TARGETS) if (o.boss && o.alive && o !== t && !o.rage) bossRage(o, true); }
   const el = G.t - t.dd;
   if (el < 2.6 && Math.random() < dt * 9) { const x = t.x + (Math.random() - 0.5) * B.w, y = t.y + Math.random() * B.h; explode(x, y, 10 + Math.random() * 8, 'none', false); }
   if (B.fly) { t.vy -= 30 * dt; t.y += t.vy * dt; t.tilt = (t.tilt || 0) + dt * 0.25 * t.dir; const g = Math.max(0, gh(t.x)); if (t.y <= g) { explode(t.x, g + 2, 40, 'none', g <= 0); if (g <= 0) splashX(1, 1); for (let k = 0; k < 20; k++) FX.push({ k: 'fire', x: t.x + (Math.random() - 0.5) * B.w, y: g + Math.random() * 6, vx: (Math.random() - 0.5) * 40, vy: 8 + Math.random() * 20, life: 1.5 + Math.random(), t: 0, s: 3 + Math.random() * 3 }); t.gone = true; } }
@@ -2806,6 +2806,7 @@ const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (
   dmg: ['Carrier: you are trailing smoke, Blue Leader. Bring her home!'],
   land: ['Deck: welcome back, Blue Leader!', 'Deck: good trap, wire caught!'],
   boss: ['Carrier: something huge is walking on the island!'],
+  bossdown: ['Carrier: the giant is down! Outstanding, Blue Leader!', 'Carrier: scratch one monster! The whole deck is cheering!'],
   convoy: ['Carrier: enemy supply trucks on the island road. Stop that convoy!'],
   recon: ['Carrier: good picture, Blue Leader. Get the rest!']
 };
@@ -3449,7 +3450,7 @@ function bigSpawn(at) {
   G.toast = { text: bossNm(null) ? '⚠ ' + bossNm(null) + (LANG === 'ko' ? ' 출현!' : ' incoming!') : 'An enemy flying boat is coming! Huge bounty', grade: 'yellow', until: G.t + 4 }; sfx('siren');
 }
 function bigKill(b) {
-  b.alive = false; G.slowMoT = performance.now() + 1100; b.fall = { vx: b.dir * b.v, vy: 0, r: 0, t: 0 };
+  b.alive = false; G.slowMoT = performance.now() + 1100; radio('bossdown'); b.fall = { vx: b.dir * b.v, vy: 0, r: 0, t: 0 };
   onKill('flyboat', b.x, b.y); if (G.m) { G.m.kills++; G.m.zeros++; }
   for (let i = 0; i < 30; i++) FX.push({ k: 'fire', x: b.x + (Math.random() - 0.5) * 24, y: b.y + Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.2) * 14, life: 0.8 + Math.random(), t: 0, s: 2 + Math.random() * 4 });
   FX.push({ k: 'flash', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.4, t: 0 }); sfx('boom', { k: 'plane', x: b.x });

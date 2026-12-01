@@ -2548,11 +2548,13 @@ const saveKeyOf = m => m === 'skirmish' ? 'hellcat-save-sk' : m === 'custom' ? '
 function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem(key || 'hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; if (!v.v12) { const h = v.v10 ? n => Math.min(MAX_LVL, Math.round((+n || 0) * 1.2)) : n => Math.min(MAX_LVL, Math.ceil((+n || 0) * 0.6)); v.best = h(v.best); v.lvl = Math.max(h(v.lvl), (v.best || 0) + 1); for (const kk of ['st', 'vst']) if (v[kk]) { const o = {}; for (const [L, n] of Object.entries(v[kk])) o[h(L)] = Math.max(o[h(L)] || 0, n); v[kk] = o; } v.v12 = 1; v.v10 = 1; try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {} }   // 작전 20개·10개 저장 → 12개 (바꾼 저장을 바로 써서 두 번 바뀌지 않게)
   v.lvl = clamp(Math.floor(+v.lvl) || 1, 1, MAX_LVL); if (v.money !== undefined) v.money = Number.isFinite(+v.money) ? Math.max(0, +v.money) : 0; if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; } return v; }
 function saveProg() { try { localStorage.setItem(G.saveKey || 'hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
-function inheritSave(fresh) {   // 앞 난이도의 정비창 강화·무기를 이어받는다 (한 번만, 더 높은 쪽으로)
-  const D = DF(); if (G.mode !== 'campaign' || !D.need || G.save.inh) return;
-  const P = loadSave(DIFF[D.need].key), S = G.save; S.up = S.up || {}; S.unl = S.unl || {}; let got = false;
-  for (const [u, n] of Object.entries(P.up || {})) if ((+n || 0) > (S.up[u] || 0)) { S.up[u] = +n; got = true; }
-  for (const u of Object.keys(P.unl || {})) if (!S.unl[u]) { S.unl[u] = 1; got = true; }
+function inheritSave(fresh) {   // 비행기는 모든 난이도가 함께 쓴다 (정비창 강화·무기 해금은 더 높은 쪽으로 맞춘다)
+  const D = DF(); if (G.mode !== 'campaign') return;
+  const S = G.save; S.up = S.up || {}; S.unl = S.unl || {}; let got = false, chg = false;
+  for (const dk of DIFF_KEYS) { if (dk === G.diff) continue; let raw = null; try { raw = localStorage.getItem(DIFF[dk].key); } catch (_) {} if (!raw) continue; const O = loadSave(DIFF[dk].key);
+    for (const [u, n] of Object.entries(O.up || {})) if ((+n || 0) > (S.up[u] || 0)) { S.up[u] = +n; chg = true; }
+    for (const u of Object.keys(O.unl || {})) if (!S.unl[u]) { S.unl[u] = 1; chg = true; } }
+  if (chg) saveProg(); if (!D.need || S.inh) return; got = chg; const P = loadSave(DIFF[D.need].key);
   if (fresh) { const b = Math.min(30000, Math.round((+P.money || 0) * 0.3)); if (b > 0) { S.money = money() + b; got = true; } }   // 처음 들어갈 때 모아 둔 돈의 30% (최대 $30,000)
   S.inh = 1; saveProg(); G.menuGood = got; if (got) G.menuMsg = LANG === 'ko' ? DIFF[D.need].k + '에서 강화한 비행기와 무기를 그대로 가져왔습니다' : 'Your upgraded plane and weapons carried over from ' + DIFF[D.need].n;
 }

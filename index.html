@@ -2796,7 +2796,8 @@ function drawParked(c, t, burnt) {
   });
 }
 const ENE_HP_K = 3;   // 적기 체력 배율 (예전의 3배)
-function spawnEnemy(type, x, y, rank) { const ftr = type !== 'd4y' && type !== 'b6n', rk = ftr ? (rank || enemyRank(type, (G.cur && G.cur.lvl) || 1)) : 0; ENE.push({ rk, vk: ftr ? RK_V[rk] : 1, nk: ftr ? RK_G[rk] : 1, type, x, y, h: Math.PI, v: ES[type].v, bank: 0, att: false, xt: 0, seeT: 0, sx: x, sy: y, svx: 0, svy: 0, ex: 0, ey: 0, hp: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), hpM: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), st: 'app', tm: 0, bt: 0, cd: 1 + Math.random() * 2, rel: false, dead: false, vx: 0, vy: 0, btm: 0 }); }
+function spawnEnemy(type, x, y, rank) { const ftr = type !== 'd4y' && type !== 'b6n', rk = ftr ? (rank || enemyRank(type, (G.cur && G.cur.lvl) || 1)) : 0; ENE.push({ rk, vk: ftr ? RK_V[rk] : 1, nk: ftr ? RK_G[rk] : 1, type, x, y, h: Math.PI, v: ES[type].v, bank: 0, att: false, xt: 0, seeT: 0, sx: x, sy: y, svx: 0, svy: 0, ex: 0, ey: 0, hp: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), hpM: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), st: 'app', tm: 0, bt: 0, cd: 1 + Math.random() * 2, rel: false, dead: false, vx: 0, vy: 0, btm: 0 });
+  const e = ENE[ENE.length - 1]; if (ftr && G.cur && G.cur.gen && G.cur.goal !== 'duel' && (DF().rank || 0) > 0 && Math.random() < 0.1 * DF().rank) { e.elite = true; e.hp *= 1.7; e.hpM = e.hp; } }   // 정예
 const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (같은 종류는 20초에 한 번)
   wave: ['Carrier: bandits inbound, Blue Leader!', 'Carrier: enemy fighters on radar, heads up!', 'Carrier: more Zeros coming your way!'],
   isl: ['Marines: the island is ours, nice flying!', 'Carrier: white flag spotted, island secured!'],
@@ -2827,7 +2828,7 @@ function hurt(d, why) {
 function killEnemy(e) {
   if (e.dead) return; e.dead = true; if (e.boss && G.m) G.m.bossDown = true;
   if (G.scene === 'play' && e.type !== 'd4y' && e.type !== 'b6n') statAdd('k_' + (e.boss ? 'ace' : e.type));
-  if (e.type !== 'd4y' && e.type !== 'b6n') onKill(e.boss ? 'boss' : e.type === 'ace' || e.type === 'n1k' || e.type === 'j2m' || e.type === 'j1n' ? 'ace' : (e.rk || 1) >= 3 ? 'zero2' : 'zero1', e.x, e.y); e.vx = Math.cos(e.h) * e.v; e.vy = Math.sin(e.h) * e.v * 0.5;
+  if (e.type !== 'd4y' && e.type !== 'b6n') onKill(e.boss ? 'boss' : e.elite || e.type === 'ace' || e.type === 'n1k' || e.type === 'j2m' || e.type === 'j1n' ? 'ace' : (e.rk || 1) >= 3 ? 'zero2' : 'zero1', e.x, e.y); e.vx = Math.cos(e.h) * e.v; e.vy = Math.sin(e.h) * e.v * 0.5;
   if (e.rv) {   // 돌아서던 중 격추: 화면 안쪽/바깥쪽으로 돌던 중이라 옆으로는 거의 움직이지 않았다. 그 속도에서 이어서, 돌던 힘(관성)으로 계속 돌며 기수를 숙이고 나선으로 떨어진다
     const R = e.rv, gm = Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h))), ph = (R.f0 > 0 ? 0 : Math.PI) + R.a, cg = Math.cos(gm) * e.v;
     e.vx = Math.cos(ph) * cg; e.vy = Math.min(Math.sin(e.h) * e.v * 0.5, 0);
@@ -4876,8 +4877,8 @@ function drawEnemyHp(c, noName) {   // 적기 위에 항상 보이는 체력바 
   for (const e of ENE) {
     if (e.dead || Math.abs(e.x - cam.x) > VW / cam.z / 2 + 40 || inCloud(e.x, e.y) > 0.5) continue;   // 구름 속 적기는 이름표도 숨긴다
     e.hpM = Math.max(e.hpM || 0, e.hp); { const fe = clamp(e.hp / e.hpM, 0, 1); hpBar(c, sx(e.x), sy(e.y + 7) - 3 * cam.z, 10.4 * cam.z, fe, enemyCol(fe)); }
-    const nm0 = (LANG === 'ko' ? ENEMY_NAME_KO : ENEMY_NAME)[e.type], nm = e.name ? '★ ' + tr(e.name) + ' Lv.' + e.rk : nm0 && (e.rk ? nm0 + ' Lv.' + e.rk : nm0);   // 에이스는 별명을 금색으로   // 체력바 위에 적기 종류와 계급(Lv.1~5)을 쓴다
-    if (nm && !noName) { const fs0 = clamp(3.4 * cam.z, 9, 15), by = sy(e.y + 7) - 3 * cam.z; c.save(); c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.boss ? '#ffd23f' : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
+    const nm0 = (LANG === 'ko' ? ENEMY_NAME_KO : ENEMY_NAME)[e.type], nm0b = e.name ? '★ ' + tr(e.name) + ' Lv.' + e.rk : nm0 && (e.rk ? nm0 + ' Lv.' + e.rk : nm0), nm = e.elite && !e.name && !e.boss && nm0b ? (LANG === 'ko' ? '◆ 정예 ' : '◆ Elite ') + nm0b : nm0b;   // 에이스는 별명을 금색으로   // 체력바 위에 적기 종류와 계급(Lv.1~5)을 쓴다
+    if (nm && !noName) { const fs0 = clamp(3.4 * cam.z, 9, 15), by = sy(e.y + 7) - 3 * cam.z; c.save(); c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.boss ? '#ffd23f' : e.elite && !e.name ? '#ffb84a' : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
       const mk = e.mv || (G.t < (e.mvShow || 0) ? e.mvLast : null) || (lufN >= 2 && e.rk >= 4 && !e.att && e.st === 'app' && p.mode === 'air' ? 'luf' : null);   // 특수 기동 중에는 이름을 한 줄 더 띄운다
       if (mk) { const cap = '◆ ' + (LANG === 'ko' ? MV[mk].k : MV[mk].n); c.font = '800 ' + (fs0 + 1) + 'px system-ui,sans-serif'; c.strokeText(cap, sx(e.x), by - 5 - fs0 * 1.25); c.fillStyle = '#ff9d3c'; c.fillText(cap, sx(e.x), by - 5 - fs0 * 1.25); }
       c.restore(); }

@@ -4891,6 +4891,8 @@ function drawBossHp(c) {   // 보스 머리 위에 항상 보이는 체력바: �
     if (fr > 0) { const gr = c.createLinearGradient(X - bw / 2, 0, X + bw / 2, 0); gr.addColorStop(0, '#ff3a2a'); gr.addColorStop(1, '#ff9a3c'); c.fillStyle = gr; c.beginPath(); c.roundRect(X - bw / 2, Y, Math.max(bh, bw * fr), bh, bh / 2); c.fill(); }
     if (G.t - (t.hitAt || -9) < 0.12) { c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.roundRect(X - bw / 2, Y, Math.max(bh, bw * fr), bh, bh / 2); c.fill(); }   // 맞으면 막대가 번쩍
     c.fillStyle = 'rgba(0,0,0,0.4)'; for (let k = 1; k < 10; k++) c.fillRect(X - bw / 2 + bw * k / 10 - 0.5, Y, 1, bh);
+    if (!t.rage) { c.fillStyle = '#ffe14a'; c.fillRect(X - 1, Y - 3, 2, bh + 6); }   // 분노 눈금
+    else { c.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.5 * Math.sin(G.t * 10)) + ')'; c.lineWidth = 2.2; c.beginPath(); c.roundRect(X - bw / 2 - 4, Y - 4, bw + 8, bh + 8, bh / 2 + 4); c.stroke(); }   // 분노 중
     c.restore();
   }
 }

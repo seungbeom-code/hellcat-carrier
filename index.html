@@ -159,6 +159,8 @@ Object.assign(KO, {
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
   'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -8% per level': '단계마다 받는 피해 -8%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
   'Shot down by the Kurogane main gun.': '쿠로가네의 주포에 격추되었습니다.', 'Shot down by Raijin lightning.': '라이진의 번개에 격추되었습니다.',
+  'Boss fights': '보스전', 'Each boss attacks differently and enrages at half health': '보스마다 공격이 다르고, 체력 절반에서 분노합니다',
+  'Your plane carries over': '비행기는 이어집니다', 'Nightmare and Hell keep your upgrades and weapons': '나이트메어·헬에서도 강화와 무기를 그대로 씁니다',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1590,14 +1592,14 @@ function drawMedalPop(c) {   // 훈장을 따면 위쪽에 금빛 띠가 3초 �
   c.fillStyle = '#fff'; fitFont(c, it.md.n, 17, '900', 210); c.fillText(it.md.n, 354, y + 40);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '800 15px system-ui,sans-serif'; c.fillText('+' + fmt$(it.md.rw), 648, y + 33); c.restore(); c.textAlign = 'left';
 }
-const NEWS_VER = '2026-12-01b', NEWS = [
+const NEWS_VER = '2026-12-01c', NEWS = [
   ['Normal · Nightmare · Hell', 'Three difficulties, 12 ops each. Clear Op 12 to open the next one'],
   ['New enemies every operation', '20 enemy types, two new ones per op, each with a card'],
-  ['Enemy files (E)', 'Collect every enemy you meet, with tips and kill counts'],
+  ['Boss fights', 'Each boss attacks differently and enrages at half health'],
   ['Clear rewards', 'First clear of each op unlocks a new weapon'],
   ['Medals (Q)', '18 long-term goals with cash rewards'],
   ['Op types', 'Ace duels, convoy raids, airbase strikes and recon flights (Ops 5-10)'],
-  ['Landing guide', 'A glide-slope ball beside your plane on approach'],
+  ['Your plane carries over', 'Nightmare and Hell keep your upgrades and weapons'],
   ['Veteran mode', 'Clear Op 12 to unlock tougher ops with bigger pay'],
   ['Four regions', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end'],
   ['Vibration, view size, bigger text', 'Turn vibration on or off and set the view size on the pause screen']

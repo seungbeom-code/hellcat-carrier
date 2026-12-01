@@ -139,7 +139,7 @@ Object.assign(KO, {
   'Carrier: bandits inbound, Blue Leader!': '항모: 적기 접근 중이다, 블루 리더!', 'Carrier: enemy fighters on radar, heads up!': '항모: 레이더에 적 전투기, 조심하라!', 'Carrier: more Zeros coming your way!': '항모: 제로센이 더 온다!',
   'Marines: the island is ours, nice flying!': '해병대: 섬을 되찾았다, 멋진 비행이었다!', 'Carrier: white flag spotted, island secured!': '항모: 백기 확인, 섬 확보!',
   'Carrier: Blue Leader, you are low on fuel. Come home.': '항모: 블루 리더, 연료가 부족하다. 귀환하라.', 'Deck: welcome back, Blue Leader!': '갑판: 잘 돌아왔다, 블루 리더!', 'Deck: good trap, wire caught!': '갑판: 와이어 걸림, 훌륭한 착함!',
-  'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!', 'Carrier: the giant is down! Outstanding, Blue Leader!': '항모: 거인이 쓰러졌다! 훌륭하다, 블루 리더!', 'Carrier: scratch one monster! The whole deck is cheering!': '항모: 괴물 하나 격파! 갑판 전체가 환호하고 있다!',
+  'Carrier: something huge is walking on the island!': '항모: 섬 위에 거대한 무언가가 걷고 있다!', 'Carrier: the giant is down! Outstanding, Blue Leader!': '항모: 거인이 쓰러졌다! 훌륭하다, 블루 리더!', 'Carrier: you are nearing the BOSS island. Something big is waiting there.': '항모: BOSS 섬에 가까워졌다. 거대한 무언가가 기다리고 있다.', 'Carrier: heads up, the lair is just ahead. Check your ammo.': '항모: 조심해라, 바로 앞이 소굴이다. 탄약을 확인해라.', 'Carrier: scratch one monster! The whole deck is cheering!': '항모: 괴물 하나 격파! 갑판 전체가 환호하고 있다!',
   'Daily bonus ready: +$1,000 for your first win today': '오늘 첫 승리 보너스 대기 중: +$1,000',
   'Storm Crow': '폭풍 까마귀', 'White Tiger': '흰 호랑이', 'Ghost Falcon': '유령 매', 'Red Lantern': '붉은 등불', 'Sea Viper': '바다 독사', 'Blue Moon': '푸른 달',
   'Tap or press any key to go back': '누르면 돌아갑니다',
@@ -2819,6 +2819,7 @@ const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (
   dmg: ['Carrier: you are trailing smoke, Blue Leader. Bring her home!'],
   land: ['Deck: welcome back, Blue Leader!', 'Deck: good trap, wire caught!'],
   boss: ['Carrier: something huge is walking on the island!'],
+  lair: ['Carrier: you are nearing the BOSS island. Something big is waiting there.', 'Carrier: heads up, the lair is just ahead. Check your ammo.'],
   bossdown: ['Carrier: the giant is down! Outstanding, Blue Leader!', 'Carrier: scratch one monster! The whole deck is cheering!'],
   convoy: ['Carrier: enemy supply trucks on the island road. Stop that convoy!'],
   recon: ['Carrier: good picture, Blue Leader. Get the rest!']
@@ -3013,6 +3014,7 @@ function missionStep(dt) {
   while (m.wave < M.waves.length && m.t >= M.waves[m.wave].t) { spawnWave(M.waves[m.wave++].l); radio('wave'); }
   if (G.scene === 'play' && !m.bp) { const L = M.lvl || (G.mi + 1) || 1; m.bp = { t: G.forceBoss ? 8 : 1e9, lair: !G.forceBoss && M.gen && !M.skirmish && M.goal !== 'train' && M.goal !== 'duel' && !!BOSS_OP[L] && ISLANDS.length > 0 }; }   // 지역 마지막 작전에만 보스 (소굴에 다가가면 깨어난다)
   if (G.scene === 'play' && m.bp.lair && !m.bossDone && p.mode === 'air') { const q = bossIsle(), L = M.lvl || 1;
+    if (q && !m.lairWarn && Math.abs(p.x - (q.a + q.b) / 2) < (q.b - q.a) / 2 + 3000) { m.lairWarn = true; radio('lair'); }
     if (q && (Math.abs(p.x - (q.a + q.b) / 2) < (q.b - q.a) / 2 + 1300 || (L === 6 && m.t > 100))) { m.bossDone = true; m.bossT0 = m.t; const w = q.b - q.a;
       if (L === 6) { const nearL = Math.abs(p.x - (q.a + q.b) / 2) < (q.b - q.a) / 2 + 1300, left = p.x < (q.a + q.b) / 2; bigSpawn(nearL === left ? q.b + 600 : q.a - 600); }   // 여름: 거대 비행정이 소굴 쪽에서 날아온다
       else if (L >= MAX_LVL) { const t1 = spawnBoss('strider', q.a + w * 0.4); if (t1) t1.skin = 'fujin'; const t2 = spawnBoss('strider', q.a + w * 0.6, true); if (t2) { t2.mk2 = true; t2.skin = 'raijin'; t2.hp = t2.hp0 = Math.round(t2.hp * 1.1); } }   // 겨울: 둘

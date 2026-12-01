@@ -5251,6 +5251,7 @@ function sceneTap(m) {
     if (G.mode === 'campaign' && vetOk() && inR(m, VET_BTN)) { G.save.vet = !G.save.vet; saveProg(); sfx('click'); return; }
     if (inR(m, MENU_FILES)) { G.files = { sel: null, card: null }; return; }
     if (inR(m, MENU_UP)) { G.upg = true; G.upMsg = ''; return; }
+    if (G.mode === 'campaign' && !rwOf(pickLvl()).some(id => !isUnl(id))) for (let k = 1; k <= Math.min(MAX_LVL, G.save.lvl || 1); k++) { const ri = Math.floor((k - 1) / 3), x = 480 + (k - 6.5) * 30 + (ri - 1.5) * 12; if (Math.hypot(m.x - x, m.y - 330) < 14) { G.pick = k; sfx('click'); return; } }   // 진행 표시 점 누르기
     else if (inR(m, MENU_GO)) menuGo(); else if (inR(m, MENU_RE)) menuReroll(); else if (inR(m, MENU_HELP)) G.help = true;
     else if (inR(m, MENU_PREV)) menuLvl(-1); else if (inR(m, MENU_NEXT)) menuLvl(1);
   }

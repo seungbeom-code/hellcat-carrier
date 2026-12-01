@@ -3359,7 +3359,7 @@ function popBalloon(b, why) {   // 기구가 터진다: 불붙은 껍질이 떨�
 function balloonStep(dt) {
   for (const b of BALLOONS) {
     if (b.fall) { const f = b.fall; f.t += dt; f.vy -= 9 * dt; f.vy = Math.max(f.vy, -26); f.x += f.vx * dt; f.y += f.vy * dt; f.r += dt * 0.9;
-      if (Math.random() < 0.5) FX.push({ k: 'smoke', x: f.x, y: f.y, vx: 0, vy: 2, life: 1.4, t: 0, s: 2 + Math.random() * 2 });
+      if (Math.random() < dt * 22) FX.push({ k: 'smoke', x: f.x, y: f.y, vx: 0, vy: 2, life: 1.4, t: 0, s: 2 + Math.random() * 2 });
       if (f.y <= Math.max(0, gh(f.x)) + 1) { if (gh(f.x) > 0) dirtBurst(f.x, gh(f.x), 1.5); else FX.push({ k: 'splash', x: f.x, y: 0, vx: 0, vy: 0, life: 0.7, t: 0 }); b.fall = null; b.gone = true; }
       continue; }
     if (!b.alive) continue;
@@ -3450,7 +3450,7 @@ function rktStep(dt) {
   }
   for (let i = ERK.length - 1; i >= 0; i--) {
     const q = ERK[i]; q.life -= dt; q.vy -= 4 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-    if (Math.random() < 0.8) FX.push({ k: 'smoke', x: q.x, y: q.y, vx: 0, vy: 0.5, life: 0.9, t: 0, s: 0.8 + Math.random() * 0.6 });
+    if (Math.random() < dt * 28) FX.push({ k: 'smoke', x: q.x, y: q.y, vx: 0, vy: 0.5, life: 0.9, t: 0, s: 0.9 + Math.random() * 0.7 });
     if (p.mode === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < 9) { FX.push({ k: 'flak', x: q.x, y: q.y, vx: 0, vy: 1, life: 0.8, t: 0 }); hurt(6, 'Shot down by a rocket battery.'); ERK.splice(i, 1); continue; }
     if (q.life <= 0 || q.y <= Math.max(0, gh(q.x))) { FX.push({ k: 'flak', x: q.x, y: Math.max(q.y, gh(q.x)), vx: 0, vy: 1, life: 0.9, t: 0 }); ERK.splice(i, 1); }
   }
@@ -3490,7 +3490,7 @@ const inBig = (b, x, y) => { const lx = (x - b.x) * b.dir / BIG_K, ly = (y - b.y
 function bigStep(dt) {
   for (const b of BIGS) {
     if (b.fall) { const f = b.fall; f.t += dt; f.vy = Math.max(-38, f.vy - 8 * dt); f.vx *= 1 - 0.15 * dt; b.x += f.vx * dt; b.y += f.vy * dt; f.r = Math.min(0.55, f.r + dt * 0.12);
-      if (Math.random() < 0.8) FX.push({ k: 'smoke', x: b.x - b.dir * 6, y: b.y + 4, vx: 0, vy: 2, life: 2, t: 0, s: 3 + Math.random() * 3 }); if (Math.random() < 0.5) FX.push({ k: 'fire', x: b.x + b.dir * 4, y: b.y + 5, vx: 0, vy: 3, life: 0.6, t: 0, s: 2 + Math.random() * 2 });
+      if (Math.random() < dt * 30) FX.push({ k: 'smoke', x: b.x - b.dir * 6, y: b.y + 4, vx: 0, vy: 2, life: 2, t: 0, s: 3 + Math.random() * 3 }); if (Math.random() < dt * 20) FX.push({ k: 'fire', x: b.x + b.dir * 4, y: b.y + 5, vx: 0, vy: 3, life: 0.6, t: 0, s: 2 + Math.random() * 2 });
       const g = Math.max(0, gh(b.x)); if (b.y <= g + 1) { explode(b.x, g, 20, 'none', g <= 0); if (g <= 0) for (let i = 0; i < 3; i++) FX.push({ k: 'splash', x: b.x + (i - 1) * 9, y: 0, vx: 0, vy: 0, life: 1, t: 0 }); b.fall = null; b.gone = true; }
       continue; }
     if (!b.alive) continue;

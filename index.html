@@ -3481,7 +3481,7 @@ function bigStep(dt) {
     if ((b.dir > 0 && b.x > G.map.b + 400) || (b.dir < 0 && b.x < G.map.a - 400)) b.dir *= -1;   // 지도 밖에서 돌아선다
     for (let i = PROJ.length - 1; i >= 0; i--) { const q = PROJ[i]; if ((q.k !== 'b' && q.k !== 'r') || !inBig(b, q.x, q.y)) continue;
       b.hp -= q.k === 'r' ? 10 : 0.5 * gunK() * dmgBuf(); b.hitT = G.t; PROJ.splice(i, 1);
-      if (q.k === 'r') explode(q.x, q.y, 6, 'none', false); else FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 14, vy: Math.random() * 6, life: 0.25, t: 0 });
+      if (q.k === 'r') { explode(q.x, q.y, 6, 'none', false); if (FLOATS.length < 40) FLOATS.push({ x: q.x, y: q.y + 4, text: '10', col: '#ffe8d0', t: 0, life: 0.9 }); } else FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 14, vy: Math.random() * 6, life: 0.25, t: 0 });
       if (b.hp <= 0) { bigKill(b); break; } }
     if (b.alive && !b.rage && b.hp < b.hp0 * 0.5) { b.rage = true; b.v = 92; const ko = LANG === 'ko'; G.toast = { text: ko ? '⚠ 하늘고래 분노! 기관총좌가 미쳐 날뛴다' : '⚠ Sky Whale enraged! Its gunners go wild', grade: 'red', until: G.t + 3 }; sfx('siren'); for (let k = 0; k < 4; k++) explode(b.x + (Math.random() - 0.5) * 40, b.y + Math.random() * 8, 6, 'none', false); }   // 분노
     if (b.alive && b.rage && Math.random() < dt * 8) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: b.x + (Math.random() - 0.5) * 30, y: b.y + 6, vx: -b.dir * 10, vy: 4, life: 1.4, t: 0, s: 1.6 });

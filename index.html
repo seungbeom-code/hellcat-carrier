@@ -1556,23 +1556,24 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
 const RAR = [{ n: 'Common', k: '일반', c: '#e8edf3' }, { n: 'Uncommon', k: '고급', c: '#5ee37a' }, { n: 'Rare', k: '희귀', c: '#4aa8ff' }, { n: 'Epic', k: '영웅', c: '#c07bff' }, { n: 'Legendary', k: '전설', c: '#ffb02e' }];
 const ITEMS = {
   fuel: { r: 0, n: 'Fuel Can', k: '연료통', ic: '⛽', d: 'Fuel +20%', dk: '연료 +20%' },
+  crate: { r: 0, n: 'Ammo Crate', k: '탄약 상자', ic: '📦', d: 'Rockets +4 or bombs +6 (what you carry)', dk: '실은 무기 보충: 로켓 +4 또는 폭탄 +6' },
   kit: { r: 0, n: 'Repair Kit', k: '수리 키트', ic: '🔧', d: 'Airframe +20', dk: '기체 +20' },
   pouch: { r: 0, n: 'Coin Pouch', k: '동전 주머니', ic: '💰', d: '+$80', dk: '+$80' },
   rcrate: { r: 1, n: 'Rocket Crate', k: '로켓 상자', ic: '🚀', d: 'Rockets +6', dk: '로켓 +6' },
   bcrate: { r: 1, n: 'Bomb Crate', k: '폭탄 상자', ic: '💣', d: 'Bombs +10', dk: '폭탄 +10' },
   roll: { r: 1, n: 'Bankroll', k: '달러 뭉치', ic: '💵', d: '+$250', dk: '+$250' },
-  tune: { r: 2, n: 'Engine Tune-up', k: '엔진 튜닝', ic: '⚙️', d: 'Thrust +25% for 40 s', dk: '40초 동안 추력 +25%' },
-  gold: { r: 2, n: 'Gold Bar', k: '금괴', ic: '🪙', d: '+$600', dk: '+$600' },
-  armor: { r: 2, n: 'Armor Plate', k: '장갑판', ic: '🛡️', d: 'Full repair, damage taken -50% for 40 s', dk: '완전 수리 + 40초 동안 받는 피해 -50%' },
-  insignia: { r: 3, n: "Ace's Insignia", k: '에이스의 휘장', ic: '🎖️', d: 'Damage x2 for 40 s', dk: '40초 동안 공격력 2배' },
+  tune: { r: 2, n: 'Engine Tune-up', k: '엔진 튜닝', ic: '⚙️', d: 'Thrust +25% for 30 s', dk: '30초 동안 추력 +25%' },
+  gold: { r: 4, n: 'Gold Bar', k: '금괴', ic: '🪙', d: '+$1,000', dk: '+$1,000' },
+  armor: { r: 2, n: 'Armor Plate', k: '장갑판', ic: '🛡️', d: 'Damage taken -50% for 30 s', dk: '30초 동안 받는 피해 -50%' },
+  insignia: { r: 2, n: "Ace's Insignia", k: '에이스의 휘장', ic: '🎖️', d: 'Damage x2 for 30 s', dk: '30초 동안 공격력 2배' },
   chest: { r: 3, n: 'War Chest', k: '군자금 상자', ic: '💎', d: '+$1,500', dk: '+$1,500' },
   medal: { r: 4, n: 'Medal of Honor', k: '명예 훈장', ic: '🏅', d: '+$4,000', dk: '+$4,000' },
-  prop: { r: 4, n: 'Golden Propeller', k: '황금 프로펠러', ic: '🌟', d: 'Full restore, damage x2 and thrust +25% for 60 s, +$1,000', dk: '완전 회복 + 60초 동안 공격력 2배·추력 +25% + $1,000' }
+  prop: { r: 4, n: 'Golden Propeller', k: '황금 프로펠러', ic: '🌟', d: 'Full repair and refuel, all three boosts for 30 s', dk: '완전 수리·급유 + 30초 동안 강화 셋 모두' }
 };
 for (const id in UNLOCK) { const [kind, r] = UNLOCK[id], W = kind === 'gun' ? GUNT[id] : kind === 'rk' ? RKTS[id] : BMBS[id];
-  ITEMS['u_' + id] = { r, unl: id, n: W.n + ' unlocked!', k: W.k + ' 해금!', ic: kind === 'gun' ? W.ic : kind === 'rk' ? '🚀' : '💣', d: 'New weapon — ' + (kind === 'gun' ? 'equip it in the Arsenal' : 'pick it in the hangar') + ' · ' + W.d, dk: '새 무기 — ' + (kind === 'gun' ? '정비창에서 장착' : '격납고에서 선택') + ' · ' + W.dk }; }
+  ITEMS['u_' + id] = { r: 4, unl: id, n: W.n + ' unlocked!', k: W.k + ' 해금!', ic: kind === 'gun' ? W.ic : kind === 'rk' ? '🚀' : '💣', d: 'New weapon — ' + (kind === 'gun' ? 'equip it in the Arsenal' : 'pick it in the hangar') + ' · ' + W.d, dk: '새 무기 — ' + (kind === 'gun' ? '정비창에서 장착' : '격납고에서 선택') + ' · ' + W.dk }; }
 const UNLOCK_W = [0, 0.3, 0.12, 0.04, 0.012];   // 같은 등급의 보통 아이템(1)에 비한 무기 해금 아이템의 무게: 고급 0.3 · 희귀 0.12 · 영웅 0.04 · 전설 0.012
-const POOL = [['fuel', 'kit', 'pouch'], ['rcrate', 'bcrate', 'roll'], ['tune', 'gold', 'armor'], ['insignia', 'chest'], ['medal', 'prop']];
+const POOL = [['fuel', 'kit', 'crate'], [], ['tune', 'armor', 'insignia'], [], ['gold', 'prop']];   // 등급 1·3 은 쓰지 않는다 (일반 · 희귀 · 전설 세 단계)
 // 유닛마다: [떨어질 확률, 등급별 가중치(일반·고급·희귀·영웅·전설), 현상금, 떨어뜨리는 개수]
 const DROP = {
   soldier: [0.04, [85, 13, 2, 0, 0], 15, 1], tower: [0.1, [70, 24, 5, 1, 0], 90, 1], bunker: [0.13, [58, 30, 10, 2, 0], 120, 1], barracks: [0.13, [58, 30, 10, 2, 0], 100, 1],   // 떨어질 확률은 예전의 약 1/3
@@ -1588,9 +1589,9 @@ const dmgBuf = () => (G.t < (G.bufDmg || 0) ? 2 : 1) * (G.t < (G.bufRage || 0) ?
 function rollRarity(w) { const tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, ri = 0; while (ri < 4 && r >= w[ri]) { r -= w[ri]; ri++; } return ri; }
 function dropItems(src, x, y) {
   const D = DROP[src]; if (!D) return; const dr = (DF().rank || 0) * 0.4, big = (src.startsWith('B_') || src === 'flyboat') && G.cur && G.cur.gen && BOSS_OP[G.cur.lvl], n = D[3] + (big ? 2 + (DF().rank || 0) : 0);   // 지역 보스: 노멀 +2, 나이트메어 +3, 헬 +4개
-  const W = D[1].map((w, i) => w * (i >= 2 ? (1 + dr) * (has('lucky') ? 1.7 : 1) : 1));
+  const W0 = D[1].map((w, i) => w * (i >= 2 ? (1 + dr) * (has('lucky') ? 1.7 : 1) : 1)), W = [W0[0] + W0[1], 0, W0[2] + W0[3] * 0.5, 0, (W0[3] * 0.5 + W0[4]) * 0.5];   // 일반 · 희귀 · 전설
   for (let k = 0; k < n; k++) {
-    if (Math.random() >= Math.min(1, D[0] * (has('lucky') ? 1.5 : 1))) continue; const ri = rollRarity(W), locked = Object.keys(UNLOCK).filter(u => UNLOCK[u][1] === ri && !isUnl(u) && !LOOT.some(L => L.it === 'u_' + u)).map(u => 'u_' + u), wl = UNLOCK_W[ri], tot = POOL[ri].length + locked.length * wl; let pick = Math.random() * tot, id = POOL[ri][POOL[ri].length - 1];
+    if (Math.random() >= Math.min(1, D[0] * (D[0] >= 1 ? 1 : 0.5) * (has('lucky') ? 1.5 : 1))) continue; const ri = rollRarity(W), locked = Object.keys(UNLOCK).filter(u => ri === 4 && !isUnl(u) && !LOOT.some(L => L.it === 'u_' + u)).map(u => 'u_' + u), wl = UNLOCK_W[ri], tot = POOL[ri].length + locked.length * wl; let pick = Math.random() * tot, id = POOL[ri][POOL[ri].length - 1];
     for (const it of POOL[ri].concat(locked)) { pick -= it.startsWith('u_') ? wl : 1; if (pick < 0) { id = it; break; } }   // 무기 해금은 등급이 높을수록 극히 드물다
     LOOT.push({ x: x + (k - (n - 1) / 2) * 9, y: y + 4, it: id, t: -k * 0.25 }); if (ri >= 2) sfx('lootdrop', { r: ri });
   }
@@ -1784,18 +1785,20 @@ function applyItem(id) {
   if (it.unl) { G.save.unl = G.save.unl || {}; G.save.unl[it.unl] = 1; saveProg(); }   // 무기 해금 (영구)
   if (id === 'fuel') p.fuel = Math.min(p.fuelMax, p.fuel + p.fuelMax * 0.2);
   else if (id === 'kit') p.hp = Math.min(100, p.hp + 20);
+  else if (id === 'crate') { const L = p.loaded || {}; if (L.bm && !L.rk) p.ammo.bm += 6; else p.ammo.rk += 4; }
   else if (id === 'pouch') addMoney(Math.round(80 * magK()));
   else if (id === 'rcrate') p.ammo.rk += 6;
   else if (id === 'bcrate') p.ammo.bm += 10;
   else if (id === 'roll') addMoney(Math.round(250 * magK()));
-  else if (id === 'tune') G.bufThr = G.t + 40;
-  else if (id === 'gold') addMoney(Math.round(600 * magK()));
-  else if (id === 'armor') { p.hp = 100; G.bufArm = G.t + 40; }
-  else if (id === 'insignia') G.bufDmg = G.t + 40;
+  else if (id === 'tune') G.bufThr = G.t + 30;
+  else if (id === 'gold') addMoney(Math.round(1000 * magK()));
+  else if (id === 'armor') G.bufArm = G.t + 30;
+  else if (id === 'insignia') G.bufDmg = G.t + 30;
   else if (id === 'chest') addMoney(Math.round(1500 * magK()));
   else if (id === 'medal') addMoney(Math.round(4000 * magK()));
-  else if (id === 'prop') { p.hp = 100; p.fuel = p.fuelMax; G.bufDmg = G.t + 60; G.bufThr = G.t + 60; addMoney(Math.round(1000 * magK())); }
+  else if (id === 'prop') { p.hp = 100; p.fuel = p.fuelMax; G.bufDmg = G.t + 30; G.bufThr = G.t + 30; G.bufArm = G.t + 30; }
   G.banQ = G.banQ || []; G.banQ.push(id); sfx('loot', { r: it.r });
+  { const ko = LANG === 'ko'; FLOATS.push({ x: p.x, y: p.y + 12, text: it.ic + ' ' + (ko ? it.k : it.n) + ' · ' + (ko ? it.dk : it.d), col: RAR[it.r].c, t: 0, life: it.r >= 4 ? 2.6 : 1.8 }); }
 }
 function lootStep(dt) {
   for (let i = LOOT.length - 1; i >= 0; i--) {
@@ -5448,7 +5451,7 @@ function drawScene() {
     else { c.fillStyle = '#ffd23f'; c.font = '800 34px system-ui,sans-serif'; c.fillText('★'.repeat(R.stars) + '☆'.repeat(3 - R.stars), 480, 226); }
     c.fillStyle = '#c9d4de'; { const sl = 'Kills ' + m.zeros + ' · Targets ' + m.kills + ' · Landings ' + m.landings + ' · Aircraft lost ' + (3 - G.lives) + (m.cBest >= 2 ? ' · Best combo ' + m.cBest : ''); fitFont(c, sl, 16, '600', 520); c.fillText(sl, 480, 260); }
     let ry = 0;   // 등급 줄이 없으면 별 조건을 위로 올린다
-    { const lt = m.loot || [0, 0, 0, 0, 0], ko = LANG === 'ko'; c.fillStyle = '#ffe27a'; c.font = '800 18px system-ui,sans-serif'; c.fillText((ko ? '번 돈 ' : 'Earned ') + fmt$(m.earn || 0) + (ko ? ' · 가진 돈 ' : ' · Wallet ') + fmt$(money()), 480, 285); if (lt.some(v => v > 0)) { const x0 = 480 - 2 * 74; c.font = '800 14px system-ui,sans-serif'; RAR.forEach((r, i) => { c.fillStyle = r.c; c.fillText((ko ? r.k : r.n) + ' ' + lt[i], x0 + i * 74, 306); }); } else ry = -16; c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif'; }
+    { const lt = m.loot || [0, 0, 0, 0, 0], ko = LANG === 'ko'; c.fillStyle = '#ffe27a'; c.font = '800 18px system-ui,sans-serif'; c.fillText((ko ? '번 돈 ' : 'Earned ') + fmt$(m.earn || 0) + (ko ? ' · 가진 돈 ' : ' · Wallet ') + fmt$(money()), 480, 285); if (lt.some(v => v > 0)) { const x0 = 480 - 2 * 74; c.font = '800 14px system-ui,sans-serif'; [0, 2, 4].forEach((i, j) => { const r = RAR[i]; c.fillStyle = r.c; c.fillText((ko ? r.k : r.n) + ' ' + (lt[i] + (lt[i + 1] || 0) * (i < 4 ? 1 : 0)), x0 + 74 + j * 74, 306); }); } else ry = -16; c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif'; }
     { const b3 = G.cur.bonusTxt || BONUS_TXT[G.mi], st = '★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ' + b3;   // 별 조건: 한 줄에 안 들어가면 두 줄로
       c.font = '600 14px system-ui,sans-serif'; if (c.measureText(st).width <= 520) c.fillText(st, 480, 330 + ry);
       else { const s1 = '★1: complete · ★2: lose at most 1 aircraft', s2 = '★3: lose none and ' + b3; fitFont(c, s1, 14, '600', 520); c.fillText(s1, 480, 323 + ry); fitFont(c, s2, 14, '600', 520); c.fillText(s2, 480, 340 + ry); } }

@@ -2246,7 +2246,8 @@ const BONUS_TXT = ['one perfect (green) landing', 'no wrecked bunker gets restor
 const PLACES = ['Majuro', 'Kwajalein', 'Eniwetok', 'Truk', 'Saipan', 'Tinian', 'Guam', 'Peleliu', 'Angaur', 'Iwo', 'Bougainville', 'Tarawa', 'Makin', 'Rabaul', 'Palau', 'Yap', 'Wake', 'Midway', 'Solomon', 'Gilbert', 'Marshall', 'Caroline', 'Mariana', 'Bonin', 'Rota', 'Ulithi'];
 const OPS = ['Storm', 'Lightning', 'Hammer', 'Spear', 'Wave', 'Eagle', 'Hawk', 'Flame', 'Dawn', 'Thunder', 'Shield', 'Arrow', 'Wind', 'Star', 'Anchor', 'Gull', 'Coral', 'Typhoon'];
 const TINT_KO = { day: 'Day', dawn: 'Dawn', dusk: 'Dusk', night: 'Night' };
-const eneMax = () => Math.max(1, Math.ceil(((G.cur && G.cur.lvl) || 1) / 3));   // 적기가 동시에 떠 있을 수 있는 최대 수: 레벨 ÷ 3 (올림, 최소 1)
+const ENE_TOTAL = 6;   // 작전 하나에 뜨는 적기 수 상한
+const eneMax = () => (G.m && (G.m.eneN || 0) >= ENE_TOTAL) ? 0 : Math.min(2, Math.max(1, Math.ceil(((G.cur && G.cur.lvl) || 1) / 3)));   // 동시에 떠 있는 적기: 최대 2대 (6대가 다 떴으면 0)   // 적기가 동시에 떠 있을 수 있는 최대 수: 레벨 ÷ 3 (올림, 최소 1)
 const mLabel = M => M.custom ? 'Custom ' + ((M.cusIdx || 0) + 1) + ' — ' + M.name : M.skirmish ? 'Skirmish Lv ' + M.lvl + ' — ' + M.name : M.gen ? 'Op ' + M.lvl + ' — ' + M.name : (G.mi + 1) + '. ' + M.name;
 function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // 레벨 1~10은 정해진 순서로 조금씩 어렵게, 11부터는 무작위로 점점 어렵게 (s 작은 섬, b 큰 섬, 함정 dd 구축함·tr 수송선·bb 전함·cv 항모)
@@ -2474,7 +2475,7 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
     M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored';
     if (!unitOn('bunker', OP)) { M.bonus = () => p.hp >= 50; M.bonusTxt = 'finish with over 50% airframe'; }   // 벙커가 없는 초반 작전
   } else if (goal === 'air') {
-    M.kind = 'Airbase strike'; { const nBig = spec.isl.filter(t => t === 'b').length, planes = M.waves.reduce((n, w) => n + w.l.length, 0) + 3 * nBig; M.zeroN = Math.max(4, Math.min(5 + L, Math.round(planes * 0.8))); } M.brief = 'Shoot down ' + M.zeroN + ' Zeros and destroy every enemy aircraft parked on the airfields';
+    M.kind = 'Airbase strike'; { const nBig = spec.isl.filter(t => t === 'b').length, planes = M.waves.reduce((n, w) => n + w.l.length, 0) + 3 * nBig; M.zeroN = Math.min(5, Math.max(4, Math.min(5 + L, Math.round(planes * 0.8)))); } M.brief = 'Shoot down ' + M.zeroN + ' Zeros and destroy every enemy aircraft parked on the airfields';
     M.bonus = m => !m.revived; M.bonusTxt = 'no wrecked bunker gets restored';
   } else if (goal === 'fleet') {
     M.fleet = fleetT.filter(t => CLS(t) !== 'dd').length ? fleetT.filter(t => CLS(t) !== 'dd') : fleetT; M.landAfter = true;
@@ -2864,7 +2865,7 @@ function drawParked(c, t, burnt) {
   });
 }
 const ENE_HP_K = 3;   // 적기 체력 배율 (예전의 3배)
-function spawnEnemy(type, x, y, rank) { const ftr = type !== 'd4y' && type !== 'b6n', rk = ftr ? (rank || enemyRank(type, (G.cur && G.cur.lvl) || 1)) : 0; ENE.push({ rk, vk: ftr ? RK_V[rk] : 1, nk: ftr ? RK_G[rk] : 1, type, x, y, h: Math.PI, v: ES[type].v, bank: 0, att: false, xt: 0, seeT: 0, sx: x, sy: y, svx: 0, svy: 0, ex: 0, ey: 0, hp: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), hpM: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), st: 'app', tm: 0, bt: 0, cd: 1 + Math.random() * 2, rel: false, dead: false, vx: 0, vy: 0, btm: 0 });
+function spawnEnemy(type, x, y, rank) { if (G.m && G.scene === 'play') G.m.eneN = (G.m.eneN || 0) + 1; const ftr = type !== 'd4y' && type !== 'b6n', rk = ftr ? (rank || enemyRank(type, (G.cur && G.cur.lvl) || 1)) : 0; ENE.push({ rk, vk: ftr ? RK_V[rk] : 1, nk: ftr ? RK_G[rk] : 1, type, x, y, h: Math.PI, v: ES[type].v, bank: 0, att: false, xt: 0, seeT: 0, sx: x, sy: y, svx: 0, svy: 0, ex: 0, ey: 0, hp: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), hpM: ENE_HP_K * ES[type].hp * (ftr ? RK_HP[rk] : 1), st: 'app', tm: 0, bt: 0, cd: 1 + Math.random() * 2, rel: false, dead: false, vx: 0, vy: 0, btm: 0 });
   const e = ENE[ENE.length - 1]; if (ftr && G.cur && G.cur.gen && G.cur.goal !== 'duel' && (DF().rank || 0) > 0 && Math.random() < 0.1 * DF().rank) { e.elite = true; e.hp *= 1.7; e.hpM = e.hp; } }   // 정예
 const RADIO = {   // 무전: 상황마다 짧은 대사 하나를 채팅창에 (같은 종류는 20초에 한 번)
   wave: ['Carrier: bandits inbound, Blue Leader!', 'Carrier: enemy fighters on radar, heads up!', 'Carrier: more Zeros coming your way!'],
@@ -3080,7 +3081,7 @@ function missionStep(dt) {
     const sd = p.mode === 'air' ? (p.vx >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); spawnEnemy(M.aceType || 'ace', p.x + sd * 2400, 320, 5); const e = ENE[ENE.length - 1];   // 내가 날아가는 앞쪽에서 마주 보고 온다
     e.boss = true; e.name = M.aceName; e.hp = e.hpM = Math.max(18, e.hp * 3); e.h = sd > 0 ? Math.PI : 0; m.boss = e;
     G.toast = { text: 'Enemy ace "' + M.aceName + '" is coming! One on one', grade: 'yellow', until: G.t + 4 };
-    if (M.gen && unitOn('squad', M.lvl || 1)) { for (const dy of [-40, 40]) { spawnEnemy(ZR, e.x + sd * 90, 320 + dy, 4); const w = ENE[ENE.length - 1]; w.h = e.h; w.wing = true; } G.toast = { text: 'Enemy ace "' + M.aceName + '" is coming with two wingmen!', grade: 'yellow', until: G.t + 4 }; }   // 14레벨부터: 에이스가 호위기 둘을 데려온다
+    if (M.gen && unitOn('squad', M.lvl || 1)) { for (const dy of [40]) { spawnEnemy(ZR, e.x + sd * 90, 320 + dy, 4); const w = ENE[ENE.length - 1]; w.h = e.h; w.wing = true; } G.toast = { text: 'Enemy ace "' + M.aceName + '" is coming with two wingmen!', grade: 'yellow', until: G.t + 4 }; }   // 14레벨부터: 에이스가 호위기 둘을 데려온다
   }
   if (m.queue && m.queue.length) {
     m.qt = (m.qt || 0) - dt; const nf = ENE.filter(e => !e.dead && e.type !== 'd4y' && e.type !== 'b6n').length, nx = m.queue[0], isB = nx === 'd4y' || nx === 'b6n';
@@ -3094,7 +3095,8 @@ function missionStep(dt) {
     for (const q of L) if (q.st === 'dead' && G.t - q.deadT < 25 && Math.random() < dt * 9) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: t.x + q.x + (Math.random() - 0.5) * 6, y: t.y + 3 + Math.random() * 2, vx: -2, vy: 5 + Math.random() * 5, life: 1.3 + Math.random(), t: 0, s: 1.4 + Math.random() * 2 });   // 불타는 잔해
     for (const q of L) if (q.st === 'roll') {
       q.v += (3 + q.v * 0.12) * dt * 3; q.x += f * q.v * dt;   // 처음엔 천천히, 점점 빨라진다
-      if (q.v >= 48 || Math.abs(q.x) > RUNWAY_L / 2 - 6) { q.st = 'gone'; spawnEnemy(ZR, t.x + q.x, t.y + 3.0); const e = ENE[ENE.length - 1]; e.h = f > 0 ? 0.1 : Math.PI - 0.1; e.v = Math.max(50, q.v); e.tm = 0; }
+      if ((q.v >= 48 || Math.abs(q.x) > RUNWAY_L / 2 - 6) && ENE.filter(e => !e.dead).length >= eneMax()) { q.st = 'park'; q.v = 0; q.stay = true; }
+      else if (q.v >= 48 || Math.abs(q.x) > RUNWAY_L / 2 - 6) { q.st = 'gone'; spawnEnemy(ZR, t.x + q.x, t.y + 3.0); const e = ENE[ENE.length - 1]; e.h = f > 0 ? 0.1 : Math.PI - 0.1; e.v = Math.max(50, q.v); e.tm = 0; }
     }
   }
   for (const t of TARGETS) if ((t.type === 'bb' || t.type === 'bm') && t.alive) {   // 전함의 사출기에서 수상기가 발진한다
@@ -5452,7 +5454,7 @@ function drawScene() {
     { const bb = N.gen && (BOSS_ON && BOSS_OP[N.lvl]) && G.save.bossBest && G.save.bossBest[N.lvl]; if (bb !== undefined && bb) { c.save(); c.textAlign = 'right'; c.fillStyle = '#ff9a86'; c.font = '800 13px system-ui,sans-serif'; c.fillText((LANG === 'ko' ? '보스 최고 ' : 'Boss best ') + mmss(bb), 728, 173); c.restore(); }
       else if (N.gen && (BOSS_ON && BOSS_OP[N.lvl]) && !(G.save.regC && G.save.regC[N.lvl])) { c.save(); c.textAlign = 'right'; c.fillStyle = '#ffd84a'; c.font = '800 13px system-ui,sans-serif'; c.fillText((LANG === 'ko' ? '정복 보상 +' : 'Conquest +') + fmt$(Math.round(1500 * (N.lvl / 3) * (DF().pay || 1))), 728, 173); c.restore(); } }   // 보스 최고 기록
     c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText(N.name, 480, 204);
-    c.fillStyle = '#b9c7d8'; { const kl = N.empty ? N.isl : (N.gen && (BOSS_ON && BOSS_OP[N.lvl]) && N.goal !== 'duel' ? (LANG === 'ko' ? '⚠ 보스 ' + (BOSS_ON && BOSS_OP[N.lvl]).s + ' · ' : '⚠ Boss ' + (BOSS_ON && BOSS_OP[N.lvl]).sn + ' · ') : '') + (N.reg ? (LANG === 'ko' ? REGION[N.reg].k : REGION[N.reg].n) + ' · ' : '') + N.kind + ' · ' + TINT_KO[N.tint] + (N.rain ? ' · Rain' : '') + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? (unitOn('squad', N.lvl || 1) && N.gen ? 3 : 1) : N.waves.reduce((q, w) => q + w.l.length, 0)); fitFont(c, kl, 16, '600', 600); c.fillText(kl, 480, 232); }
+    c.fillStyle = '#b9c7d8'; { const kl = N.empty ? N.isl : (N.gen && (BOSS_ON && BOSS_OP[N.lvl]) && N.goal !== 'duel' ? (LANG === 'ko' ? '⚠ 보스 ' + (BOSS_ON && BOSS_OP[N.lvl]).s + ' · ' : '⚠ Boss ' + (BOSS_ON && BOSS_OP[N.lvl]).sn + ' · ') : '') + (N.reg ? (LANG === 'ko' ? REGION[N.reg].k : REGION[N.reg].n) + ' · ' : '') + N.kind + ' · ' + TINT_KO[N.tint] + (N.rain ? ' · Rain' : '') + ' · ' + N.isl + ' · Enemy planes ' + (N.goal === 'duel' ? (unitOn('squad', N.lvl || 1) && N.gen ? 2 : 1) : Math.min(ENE_TOTAL, N.waves.reduce((q, w) => q + w.l.length, 0))); fitFont(c, kl, 16, '600', 600); c.fillText(kl, 480, 232); }
     { const bo = N.gen && (BOSS_ON && BOSS_OP[N.lvl]) && N.goal !== 'duel', bf = !bo ? N.brief : LANG === 'ko' ? tr(N.brief) + ' · 지역 보스도 쓰러뜨리세요' : N.brief + ' · Defeat the region boss too'; c.fillStyle = '#e6edf5'; fitFont(c, bf, 19, '700', 600); c.fillText(bf, 480, 268); }   // 보스 작전은 보스 격파도 목표
     if (!N.empty) { c.fillStyle = '#ffd23f'; fitFont(c, '★3: lose no aircraft and ' + N.bonusTxt, 16, '700', 600); c.fillText('★3: lose no aircraft and ' + N.bonusTxt, 480, 296); }
     c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; { const rw = (!cu && !sk ? rwOf(L) : []).filter(id => !isUnl(id)); if (rw.length) { c.fillStyle = '#ffc83d'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Clear reward: new weapon — ' + rw.map(wpnName).join(' · '), 480, 332); } else if (!cu && !sk) { for (let k = 1; k <= MAX_LVL; k++) { const ri = Math.floor((k - 1) / 3), x = 480 + (k - 6.5) * 30 + (ri - 1.5) * 12, y = 330, RG = REGION[regOf(k)], done = ((G.save.st && G.save.st[k]) || 0) > 0, open = k <= (G.save.lvl || 1), boss = BOSS_ON && !!BOSS_OP[k], r = boss ? 8 : 6;

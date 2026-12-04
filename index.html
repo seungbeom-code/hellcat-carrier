@@ -157,7 +157,7 @@ Object.assign(KO, {
   'Earn money from bounties, items and operations': '돈은 현상금·아이템·작전 보수로 법니다',
   'Lt (jg)': '중위',
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
-  'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -8% per level': '단계마다 받는 피해 -8%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
+  'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -6% per level': '단계마다 받는 피해 -6%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
   'Shot down by the Kurogane main gun.': '쿠로가네의 주포에 격추되었습니다.', 'Shot down by Raijin lightning.': '라이진의 번개에 격추되었습니다.',
   'Boss fights': '보스전', 'Each boss attacks differently and enrages at half health': '보스마다 공격이 다르고, 체력 절반에서 분노합니다',
   'Your plane carries over': '비행기는 이어집니다', 'Nightmare and Hell keep your upgrades and weapons': '나이트메어·헬에서도 강화와 무기를 그대로 씁니다',
@@ -2405,7 +2405,7 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
   const reg = regOf(OP), goal = spec.goal, tint = L < 3 ? 'day' : !rnd && (OP === unitLv('light') || OP === unitLv('j1n')) ? 'night' : pick(REGION[reg].tints);
   const rain = L >= 6 && ((Math.imul((seed | 0) ^ 0x5bd1e995, 2654435761) >>> 13) & 3) === 0;   // 날씨: 4번에 1번꼴로 비 (다른 무작위 값에 영향을 주지 않게 seed 로 정한다)
   const place = pick(PLACES), M = { rain, gen: true, skirmish: !!rnd, lvl: OP, reg, seed, name: 'Operation ' + pick(OPS) + ' · ' + place, place, tint, goal, islands: [], waves: [] };
-  const fighters = () => { const l = []; for (let k = 0, n = (L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7))) + DF().fx; k < n; k++) l.push(unitOn('j1n', OP) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', OP) && R() < 0.22 ? 'j2m' : unitOn('n1k', OP) && R() < 0.2 ? 'n1k' : unitOn('ace', OP) && R() < 0.15 ? 'ace' : ZR); return l; };
+  const fighters = () => { const l = []; for (let k = 0, n = (L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7))) + DF().fx + (OP >= 3 ? 1 : 0); k < n; k++) l.push(unitOn('j1n', OP) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', OP) && R() < 0.22 ? 'j2m' : unitOn('n1k', OP) && R() < 0.2 ? 'n1k' : unitOn('ace', OP) && R() < 0.15 ? 'ace' : ZR); return l; };
   const nWave = !unitOn('zero', OP) ? 0 : goal === 'defend' || goal === 'air' ? spec.waves : Math.min(spec.waves, L <= 5 ? 1 : L <= 9 ? 2 : L <= 14 ? 3 : L <= 16 ? 4 : L <= 18 ? 5 : 6);   // 적기 순찰은 5레벨부터 조금씩
   for (let k = 0; k < nWave; k++) {
     if (goal === 'defend') { const l = []; for (let j = 0, nb = Math.max(2, Math.round(Math.min(6, 2 + Math.floor(L / 3) + ri(0, 1)) * 0.7)); j < nb; j++) l.push(R() < 0.5 ? 'd4y' : 'b6n'); M.waves.push({ t: 25 + k * 70, l: l.concat(fighters().slice(0, ri(1, 3))) }); }
@@ -2633,7 +2633,7 @@ function endMission(win, why) {
 }
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
-const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -8% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
+const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -6% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => (G.save && G.save.up && G.save.up[k]) || 0;
 const gunK = () => 1 + 0.12 * upLv('gun');
@@ -2851,7 +2851,7 @@ function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrier
 function hurt(d, why) {
   if (p === WP) { wingHurt(d * 0.65); return; }   // 내 비행기와 같은 피해(적 공격력 -35%)   // 적의 사격 대상이 동료기일 때
   if (p.mode !== 'air' || G.result) return; if (CHEAT.god) { if (G.t - (G.godHitT || -9) > 0.1) { G.godHitT = G.t; sfx('ehit', { x: p.x }); } return; }   // 무적: 맞아도 피해가 없다
-  d *= DF().dmg * 0.65 * (1 - 0.08 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
+  d *= DF().dmg * (1 - 0.06 * upLv('arm')) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
   p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); G.hurtT = G.t; G.hurtA = Math.min(1, (G.hurtA && G.t - G.hurtT0 < 0.4 ? G.hurtA : 0) + d / 12); G.hurtT0 = G.t; buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
@@ -3111,6 +3111,7 @@ function enemyRank(type, L) {   // 임무 레벨 4단계마다 한 계급씩 오
   if (opL(L) >= 3) { const q = Math.random(); if (q < 0.25) r++; else if (q > 0.85 && r > 1) r--; }
   if (type === 'ace' || type === 'n1k' || type === 'j2m') r++;
   if (vetOn()) r++;
+  if (L >= 3) r++;   // 작전 3부터 적기가 한 계급 더 노련하다
   r += DF().rank;
   return clamp(r, 1, 5);
 }

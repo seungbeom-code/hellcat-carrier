@@ -167,6 +167,7 @@ Object.assign(KO, {
   'Shot down by Kurogane.': '쿠로가네에게 격추되었습니다.', 'Shot down by Fujin.': '후진에게 격추되었습니다.', 'Shot down by Raijin.': '라이진에게 격추되었습니다.',
   'A glowing muzzle or a red aim line means turn away now. Hit bosses with rockets and bombs': '총구가 빛나거나 붉은 조준선이 보이면 바로 방향을 트세요. 보스는 로켓·폭탄으로',
   'Enchant': '무기 강화',
+  'Island capture': '섬 점령', 'Every operation is an island capture: clear each island of buildings and soldiers': '모든 작전은 섬 점령: 섬마다 건물과 병사를 모두 없애세요',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
 const KO_INTEL_RULES = [[/^Fly low over (\d+) marked sites to photograph them$/, (m, n) => '표시된 곳 ' + n + '군데 위를 낮게 지나가며 사진을 찍으세요'], [/^Photo taken \((\d+)\/(\d+)\)$/, (m, a, b) => '사진 촬영 (' + a + '/' + b + ')'], [/^Photos (\d+)\/(\d+)$/, (m, a, b) => '사진 ' + a + '/' + b],[/^★3: lose none and (.+)$/, (m, b) => '★3: 잃지 않고 ' + tr(b)],[/^New op type: (.+)$/, (m, k) => '새 작전 종류: ' + tr(k)],[/^Destroy (\d+) supply trucks before (\d+) get through$/, (m, a, b) => '보급 트럭 ' + a + '대를 파괴하세요 — ' + b + '대가 빠져나가면 실패'], [/^A supply truck got through! \((\d+)\/(\d+)\)$/, (m, a, b) => '보급 트럭이 빠져나갔습니다! (' + a + '/' + b + ')'], [/^Trucks destroyed (\d+)\/(\d+) · Got through (\d+)\/(\d+)$/, (m, a, b, c2, d) => '트럭 파괴 ' + a + '/' + b + ' · 놓침 ' + c2 + '/' + d],[/^Career: planes (\d+) · buildings (\d+) · islands (\d+) · landings (\d+) · best combo (\d+)$/, (m, a, b, c2, d, e) => '누적 기록: 격추 ' + a + ' · 건물 ' + b + ' · 섬 ' + c2 + ' · 착함 ' + d + ' · 최고 콤보 ' + e],[/^First win today! \+(.+)$/, (m, v) => '오늘의 첫 승리! +' + v],[/^Destroyed (\d+)( · soldiers (\d+))? · tap or press any key to go back$/, (m, n, x, sd) => '격파 ' + n + (sd ? ' · 병사 ' + sd : '') + ' · 누르면 돌아갑니다'],[/^Earned (\d+) \/ (\d+) · every medal pays a cash reward$/, (m, a, b) => '획득 ' + a + ' / ' + b + ' · 훈장마다 상금을 받습니다'], [/^(\d+) \/ (\d+) \(Q\)$/, m => m],[/^PROMOTED! Rank: (.+)$/, (m, r) => '진급! 계급: ' + tr(r)],[/^(\d+) in a row$/, (m, n) => n + '연속 파괴'], [/^(.+) · Best combo (\d+)$/, (m, a, n) => tr(a) + ' · 최고 콤보 ' + n],[/^NEW WEAPON UNLOCKED: (.+)$/, (m, n) => '새 무기 해금: ' + n], [/^Clear reward: new weapon — (.+)$/, (m, n) => '클리어 보상: 새 무기 — ' + n], [/^Reward: (.+)$/, (m, n) => '보상: ' + n],[/^Met (\d+) \/ (\d+) · a new enemy joins in almost every operation$/, (m, a, b) => '만난 적 ' + a + ' / ' + b + ' · 거의 모든 작전마다 새로운 적이 합류합니다'], [/^(\d+) \/ (\d+) \(E\)$/, m => m],[/^Enemy file (\d+) \/ (\d+) · first seen in Op (\d+)$/, (m, a, b, l) => '적 도감 ' + a + ' / ' + b + ' · 작전 ' + l + '에서 첫 등장'], [/^Tip: (.+)$/, (m, x) => '요령: ' + tr(x)], [/^Next: Op (\d+)$/, (m, n) => '다음: 작전 ' + n], [/^Tap or press any key \((\d+) \/ (\d+)\)$/, (m, a, b) => '화면을 누르거나 아무 키나 누르세요 (' + a + ' / ' + b + ')']];
@@ -1648,6 +1649,7 @@ const MEDALS = [
   { k: 'perfect', st: 'perfect', g: 1, rw: 800, n: 'Flawless', d: 'Earn 3 stars in an operation' },
   { k: 'hero', st: 'final', g: 1, rw: 10000, n: 'Hero of the Pacific', d: 'Clear Operation 12' }
 ];
+for (const k of ['whale', 'giant', 'convoy', 'duel']) { const i = MEDALS.findIndex(q => q.k === k); if (i >= 0) MEDALS.splice(i, 1); }   // 보스·수송대·결투가 없어 이룰 수 없는 훈장
 const statOf = k => (G.save && G.save.stat && G.save.stat[k]) || 0;
 function medalSweep() {   // 이미 기록이 목표를 넘은 훈장(새로 생긴 훈장 등)을 저장을 불러올 때 준다
   if (!G.save) return; const S = G.save.stat || {}, got = G.save.med = G.save.med || {}; let any = false;
@@ -1677,7 +1679,7 @@ const NEWS_VER = '2026-12-01d', NEWS = [
   ['Boss fights', 'Each boss attacks differently and enrages at half health'],
   ['Clear rewards', 'First clear of each op unlocks a new weapon'],
   ['Elite enemies', 'Nightmare and Hell send gold-labeled elites with better loot'],
-  ['Op types', 'Ace duels, convoy raids, airbase strikes and recon flights (Ops 5-10)'],
+  ['Island capture', 'Every operation is an island capture: clear each island of buildings and soldiers'],
   ['Your plane carries over', 'Nightmare and Hell keep your upgrades and weapons'],
   ['Boss marker', 'A red BOSS pill shows which way the boss is'],
   ['Four regions', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end'],
@@ -2276,6 +2278,7 @@ const INTEL = [
   { k: 'n1k', lv: 6, n: 'N1K Shiden', d: 'A fast, tough new fighter that out-climbs a Zero', tip: 'Never chase it into a climb', q: 'A faster fighter has reached the front', pt: { plane: 'n1k', z: 6.4 } }
 ];
 INTEL.sort((a, b) => a.lv - b.lv);   // 도감 번호는 처음 나오는 레벨 순서
+for (const k of ['ace', 'squad', 'strider', 'flyboat', 'twin']) { const i = INTEL.findIndex(q => q.k === k); if (i >= 0) INTEL.splice(i, 1); }   // 나오지 않는 적은 도감에서 뺀다
 const intelAt = L => INTEL.filter(it => it.lv === L);
 const intelSeen = k => !!(G.save && G.save.seen && G.save.seen[k]);
 const unitLv = k => { const it = INTEL.find(q => q.k === k); return it ? it.lv : 1; };
@@ -2410,14 +2413,14 @@ const LEVEL_PLAN = [null,
   { isl: ['s', 's', 'b'], ships: [], goal: 'capture', waves: 1 },                    // 3: 첫 적기 · 보스 강철 보행병기
   // 여름
   { isl: ['s', 'b'], ships: [], goal: 'capture', waves: 1 },                         // 4: 적 비행장
-  { isl: [], ships: [], goal: 'duel', waves: 0 },                                    // 5: 에이스 결투
-  { isl: ['s', 'b'], ships: [], goal: 'convoy', waves: 2 },                          // 6: 수송대 차단 · 보스 거대 비행정
+  { isl: ['s', 'b'], ships: [], goal: 'capture', waves: 2 },                         // 5
+  { isl: ['s', 's', 'b'], ships: [], goal: 'capture', waves: 2 },                    // 6
   // 가을
-  { isl: ['s', 'b', 'b'], ships: [], goal: 'air', waves: 3 },                         // 7: 밤의 비행장 공격
-  { isl: [], ships: [], goal: 'duel', waves: 0 },                                    // 8: 호위기를 데려온 에이스
+  { isl: ['s', 'b', 'b'], ships: [], goal: 'capture', waves: 3 },                    // 7
+  { isl: ['s', 'b', 'b'], ships: [], goal: 'capture', waves: 3 },                    // 8
   { isl: ['s', 'b', 'b'], ships: [], goal: 'capture', waves: 4 },                    // 9: 보스 강철 보행병기 개량형
   // 겨울
-  { isl: ['s', 'b', 'b'], ships: [], goal: 'recon', waves: 4 },                      // 10: 밤의 정찰 비행
+  { isl: ['s', 'b', 'b'], ships: [], goal: 'capture', waves: 4 },                    // 10
   { isl: ['s', 'b', 'b', 'b'], ships: [], goal: 'capture', waves: 5 },               // 11
   { isl: ['b', 'b', 'b', 'b'], ships: [], goal: 'capture', waves: 6 }                // 12: 마지막 작전 · 보스 둘
 ];
@@ -2442,7 +2445,7 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
   const reg = regOf(OP), goal = spec.goal, tint = L < 3 ? 'day' : !rnd && (OP === unitLv('light') || OP === unitLv('j1n')) ? 'night' : pick(REGION[reg].tints);
   const rain = L >= 6 && ((Math.imul((seed | 0) ^ 0x5bd1e995, 2654435761) >>> 13) & 3) === 0;   // 날씨: 4번에 1번꼴로 비 (다른 무작위 값에 영향을 주지 않게 seed 로 정한다)
   const place = pick(PLACES), M = { rain, gen: true, skirmish: !!rnd, lvl: OP, reg, seed, name: 'Operation ' + pick(OPS) + ' · ' + place, place, tint, goal, islands: [], waves: [] };
-  const fighters = () => { const l = []; for (let k = 0, n = (L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7))) + DF().fx + (OP >= 3 ? 1 : 0); k < n; k++) l.push(unitOn('j1n', OP) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', OP) && R() < 0.22 ? 'j2m' : unitOn('n1k', OP) && R() < 0.2 ? 'n1k' : unitOn('ace', OP) && R() < 0.15 ? 'ace' : ZR); return l; };
+  const fighters = () => { const l = []; for (let k = 0, n = (L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7))) + DF().fx + (OP >= 3 ? 1 : 0); k < n; k++) l.push(unitOn('j1n', OP) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', OP) && R() < 0.22 ? 'j2m' : unitOn('n1k', OP) && R() < 0.2 ? 'n1k' : ZR); return l; };
   const nWave = !unitOn('zero', OP) ? 0 : goal === 'defend' || goal === 'air' ? spec.waves : Math.min(spec.waves, L <= 5 ? 1 : L <= 9 ? 2 : L <= 14 ? 3 : L <= 16 ? 4 : L <= 18 ? 5 : 6);   // 적기 순찰은 5레벨부터 조금씩
   for (let k = 0; k < nWave; k++) {
     if (goal === 'defend') { const l = []; for (let j = 0, nb = Math.max(2, Math.round(Math.min(6, 2 + Math.floor(L / 3) + ri(0, 1)) * 0.7)); j < nb; j++) l.push(R() < 0.5 ? 'd4y' : 'b6n'); M.waves.push({ t: 25 + k * 70, l: l.concat(fighters().slice(0, ri(1, 3))) }); }
@@ -2565,10 +2568,10 @@ const GOALS = {
 };
 const DIFF = {
   normal: { k: '노멀', n: 'Normal', col: 'rgba(52,120,190,0.95)', rank: 0, hp: 1, dmg: 1, fx: 0, pay: 1, dk: '기본 난이도', d: 'Standard difficulty', key: 'hellcat-save' },
-  nightmare: { k: '나이트메어', n: 'Nightmare', col: 'rgba(128,64,180,0.95)', rank: 1, hp: 1.3, dmg: 1.4, fx: 1, pay: 1.3, dk: '강한 적 · 정예 등장 · 보상 ×1.3', d: 'Tougher foes, elites · pay x1.3', key: 'hellcat-save-nm', need: 'normal' },
+  nightmare: { k: '하드', n: 'Hard', col: 'rgba(128,64,180,0.95)', rank: 1, hp: 1.3, dmg: 1.4, fx: 1, pay: 1.3, dk: '강한 적 · 정예 등장 · 보상 ×1.3', d: 'Tougher foes, elites · pay x1.3', key: 'hellcat-save-nm', need: 'normal' },
   hell: { k: '헬', n: 'Hell', col: 'rgba(190,40,40,0.95)', rank: 2, hp: 1.6, dmg: 1.9, fx: 2, pay: 1.7, dk: '아주 강한 적 · 정예 많음 · 보상 ×1.7', d: 'Brutal foes, many elites · pay x1.7', key: 'hellcat-save-hell', need: 'nightmare' }
 };
-const DIFF_KEYS = ['normal', 'nightmare', 'hell'];
+const DIFF_KEYS = ['normal', 'nightmare'];   // 노멀 · 하드 (헬은 없앰)
 const DF = () => DIFF[G.diff] || DIFF.normal;
 let diffMemo = { t: -9, v: {} };
 function diffOpen(k) {   // 이 난이도가 열렸는가: 앞 난이도의 작전 12를 깼어야 한다 (1초에 한 번만 저장을 읽는다)
@@ -2577,7 +2580,7 @@ function diffOpen(k) {   // 이 난이도가 열렸는가: 앞 난이도의 작�
   if (diffMemo.v[k] === undefined) { const pk = DIFF[D.need].key; let best = 0; if (G.save && G.saveKey === pk) best = G.save.best || 0; else try { best = (JSON.parse(localStorage.getItem(pk)) || {}).best || 0; } catch (_) {} diffMemo.v[k] = diffOpen(D.need) && best >= MAX_LVL; }
   return diffMemo.v[k];
 }
-G.diff = (() => { try { const v = localStorage.getItem('hellcat-diff'); return DIFF[v] ? v : 'normal'; } catch (_) { return 'normal'; } })();
+G.diff = (() => { try { const v = localStorage.getItem('hellcat-diff'); return DIFF[v] && DIFF_KEYS.includes(v) ? v : 'normal'; } catch (_) { return 'normal'; } })();
 function setDiff(k) {
   if (!DIFF[k] || G.diff === k) return;
   if (!diffOpen(k)) { G.menuGood = false; G.menuMsg = LANG === 'ko' ? DIFF[DIFF[k].need].k + ' 작전 12를 깨면 ' + DIFF[k].k + (k === 'hell' ? '이' : '가') + ' 열립니다' : 'Clear Op 12 on ' + DIFF[DIFF[k].need].n + ' to unlock ' + DIFF[k].n; return; }
@@ -2915,7 +2918,7 @@ function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + 
 function killSoldier(o) { if (!o.alive) return; o.alive = false; o.deadT = G.t; onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
 function goldStep(dt) {   // 황금 보급 트럭: 가끔 섬에 나타나 반대편 끝으로 달아난다 (놓치면 사라진다)
   const m = G.m, M = G.cur; if (!m || G.scene !== 'play') return;
-  if (m.goldT === undefined) m.goldT = M && M.gen && (M.lvl || 1) >= 3 && M.goal !== 'duel' && ISLANDS.length && Math.random() < 0.45 ? 50 + Math.random() * 120 : 1e9;
+  if (m.goldT === undefined) m.goldT = 1e9;   // 황금 트럭 없음 (사용자 요청)
   if (m.t > m.goldT && p.mode === 'air') {
     m.goldT = 1e9; const open = ISLANDS.map((q, k) => ({ q, k })).filter(o => !o.q.cleared); const o = open.length ? open.reduce((a, b) => Math.abs((a.q.a + a.q.b) / 2 - p.x) < Math.abs((b.q.a + b.q.b) / 2 - p.x) ? a : b) : null;
     if (o) { const dir = p.x < (o.q.a + o.q.b) / 2 ? 1 : -1, x = dir > 0 ? o.q.a + 60 : o.q.b - 60; TARGETS.push({ type: 'gold', x, y: gh(x), hp: HP.gold, hp0: HP.gold, alive: true, burn: 0, fire: 0, deadT: 0, isl: -1, gIsl: o.k, dir, x0: x, bv: 0 }); G.toast = { text: 'A gold supply truck is escaping! Shoot it before it gets away', grade: 'yellow', until: G.t + 4 }; sfx('lootdrop', { r: 3 }); }
@@ -5307,6 +5310,7 @@ function sceneTap(m) {
     if (G.medals) { G.medals = false; return; }
     if (inR(m, MENU_MEDALS)) { G.medals = true; return; }
     { const ti = [MODE_CAM, MODE_SK, MODE_CU].findIndex(r => inR(m, r)); if (ti >= 0) { setDiff(DIFF_KEYS[ti]); sfx('click'); return; } }   // 난이도 버튼
+    if (G.mode === 'campaign' && inR(m, VET_BTN)) { if (performance.now() - (G.resetAsk || -1e9) < 4000) { try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff']) localStorage.removeItem(k); } catch (_) {} location.reload(); } else { G.resetAsk = performance.now(); sfx('click'); } return; }   // 처음부터: 두 번 누르면 모든 진행·돈·강화를 지우고 새로 시작
     if (G.mode === 'campaign' && vetOk() && inR(m, VET_BTN)) { G.save.vet = !G.save.vet; saveProg(); sfx('click'); return; }
     if (inR(m, MENU_FILES)) { G.files = { sel: null, card: null }; return; }
     if (inR(m, MENU_UP)) { G.upg = true; G.upMsg = ''; return; }
@@ -5330,7 +5334,7 @@ const HELP = [
   ['AUTO', 'Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back'],
   ['ISLANDS', 'An island surrenders when every building and soldier is gone.'],
   ['', 'A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.'],
-  ['OPS', 'Most ops retake islands. Others: ace duels, airbase strikes, recon flights, and convoy raids (wreck supply trucks before they reach the depot)'],
+  ['OPS', 'Every operation is an island capture: clear each island of buildings and soldiers'],
   ['BOSSES', 'Each region ends with a named boss (red BOSS marker). It enrages at half health. Beat it to finish the op'],
   ['MONEY', 'Bounties, item drops and mission pay buy weapons and upgrades in the Arsenal (U)'],
   ['FINISH', 'After "Mission complete", land and ride the elevator down. You get 3 aircraft per operation.'],
@@ -5468,6 +5472,7 @@ function drawScene() {
     { const nm = MEDALS.filter(md => G.save.med && G.save.med[md.k]).length; card(MENU_MEDALS, 'rgba(120,96,24,0.95)'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.fillText('Medals', MENU_MEDALS.x + MENU_MEDALS.w / 2, MENU_MEDALS.y + 20); c.fillStyle = '#ffd23f'; c.font = '800 13px system-ui,sans-serif'; c.fillText(nm + ' / ' + MEDALS.length + (IS_TOUCH ? '' : ' (Q)'), MENU_MEDALS.x + MENU_MEDALS.w / 2, MENU_MEDALS.y + 36); c.font = '700 15px system-ui,sans-serif'; }
     { const ns = INTEL.filter(it => intelSeen(it.k)).length; card(MENU_FILES, 'rgba(120,52,52,0.95)'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.fillText('Enemy files', MENU_FILES.x + MENU_FILES.w / 2, MENU_FILES.y + 20); c.fillStyle = '#ffd23f'; c.font = '800 13px system-ui,sans-serif'; c.fillText(ns + ' / ' + INTEL.length + (IS_TOUCH ? '' : ' (E)'), MENU_FILES.x + MENU_FILES.w / 2, MENU_FILES.y + 36); c.font = '700 15px system-ui,sans-serif'; }
     card(MENU_UP, 'rgba(160,112,20,0.95)', money() >= 1200 ? '#ffd23f' : null); c.fillStyle = '#fff'; c.fillText('Arsenal (U)', MENU_UP.x + MENU_UP.w / 2, MENU_UP.y + 28);
+    if (!sk) { const b = VET_BTN, ask = performance.now() - (G.resetAsk || -1e9) < 4000; card(b, ask ? 'rgba(170,40,40,0.95)' : 'rgba(46,56,70,0.85)', ask ? '#ffd23f' : null); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(ask ? (LANG === 'ko' ? '한 번 더 누르면' : 'Tap again to') : (LANG === 'ko' ? '처음부터' : 'New campaign'), b.x + b.w / 2, b.y + 26); c.font = '700 11px system-ui,sans-serif'; c.fillStyle = ask ? '#ffe2a0' : '#9fb0c4'; c.fillText(ask ? (LANG === 'ko' ? '모든 기록 삭제' : 'erase all progress') : (LANG === 'ko' ? '진행 초기화' : 'reset progress'), b.x + b.w / 2, b.y + 46); }   // 처음부터 버튼
     if (!sk && vetOk()) { const on = !!G.save.vet, b = VET_BTN, vs = (G.save.vst || {})[L] || 0; card(b, on ? 'rgba(170,40,40,0.95)' : 'rgba(46,56,70,0.85)', on ? '#ffd23f' : null); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText('Veteran', b.x + b.w / 2, b.y + 22); c.fillStyle = on ? '#ffd23f' : '#9fb0c4'; c.font = '800 12px system-ui,sans-serif'; c.fillText(on ? 'ON · ' + '★'.repeat(vs) + '☆'.repeat(3 - vs) : 'OFF', b.x + b.w / 2, b.y + 42); c.font = '600 10px system-ui,sans-serif'; c.fillStyle = '#b9c7d8'; c.fillText(on ? 'Tougher · pay x1.5' : 'Tap to turn on', b.x + b.w / 2, b.y + 56); }
     if (!sk) { const it = intelAt(L)[0]; if (it) { const sn = intelSeen(it.k); drawIntelSide(c, it, 812, 108, 138, 248, 'Op ' + L, !sn, sn ? 'In your enemy files' : 'Launch to find out'); } }
     c.textAlign = 'left'; c.fillStyle = G.menuMsg ? (G.menuGood && /가져왔습니다|carried over/.test(G.menuMsg) ? '#8df0a8' : '#ff9a7a') : '#9fb0c4'; fitFont(c, tip, 12, '600', 840); if (!IS_TOUCH || G.menuMsg) c.fillText(tip, 60, 514);

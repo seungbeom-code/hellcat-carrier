@@ -166,7 +166,7 @@ Object.assign(KO, {
   'Elite enemies': '정예 적기', 'Nightmare and Hell send gold-labeled elites with better loot': '나이트메어·헬에는 금색 이름의 정예가 나오고 좋은 전리품을 떨굽니다',
   'Shot down by Kurogane.': '쿠로가네에게 격추되었습니다.', 'Shot down by Fujin.': '후진에게 격추되었습니다.', 'Shot down by Raijin.': '라이진에게 격추되었습니다.',
   'A glowing muzzle or a red aim line means turn away now. Hit bosses with rockets and bombs': '총구가 빛나거나 붉은 조준선이 보이면 바로 방향을 트세요. 보스는 로켓·폭탄으로',
-  'Enchant': '무기 강화', 'Skills': '스킬',
+  'Tuning': '무기 강화', 'Skills': '스킬',
   'Island capture': '섬 점령', 'Every operation is an island capture: clear each island of buildings and soldiers': '모든 작전은 섬 점령: 섬마다 건물과 병사를 모두 없애세요',
   'NEW ENEMY!': '새로운 적!', 'NEW ENEMY': '새로운 적', 'Tap or press any key': '화면을 누르거나 아무 키나 누르세요', 'In your enemy files': '적 도감에 기록됨', 'Launch to find out': '출격해서 확인하세요', 'Coming in the next operation': '다음 작전에 등장'
 });
@@ -1157,14 +1157,14 @@ const BMBS = {
   clu: { n: 'Cluster bomb', k: '클러스터 폭탄', s: 'Cluster', sk: '클러스터', price: 34, slot: 1, lb: 550, mul: 0.5, dm: 0.5, R: 23, sp: 0, sz: 1.1, clu: 1, d: 'Opens into 10 bomblets over the target', dk: '목표 위에서 작은 폭탄 10발로 갈라진다' }
 };
 const PASS = {
-  shield: { n: 'Energy Shield', k: '에너지 보호막', ic: '🔵', price: 3000, d: 'Absorbs 30 damage, recharges after 5 s', dk: '피해 30 흡수, 5초 뒤 다시 참' },
-  nano: { n: 'Repair Nanites', k: '자가 수리 나노', ic: '🧬', price: 2500, d: '+1.5 airframe/s when not hit for 3 s', dk: '3초 안 맞으면 초당 기체 +1.5' },
-  magnet: { n: 'Golden Magnet', k: '황금 자석', ic: '🧲', price: 3500, d: '+50% money from bounties and items', dk: '현상금·아이템 돈 +50%' },
-  lucky: { n: 'Lucky Charm', k: '행운의 부적', ic: '🍀', price: 3500, d: 'More drops, rarer items', dk: '아이템이 더 자주, 더 좋게 나온다' },
-  burner: { n: 'Afterburner', k: '애프터버너', ic: '🚀', price: 2200, d: 'Thrust +15%', dk: '추력 +15%' },
-  flare: { n: 'Flare Dispenser', k: '플레어 발사기', ic: '🎇', price: 1800, d: 'Enemy fighters miss far more', dk: '적 전투기 사격이 훨씬 빗나간다' },
-  stealth: { n: 'Stealth Paint', k: '스텔스 도장', ic: '🌫️', price: 2400, d: 'Ground guns aim far worse', dk: '지상 화기 조준이 크게 나빠짐' },
-  recycle: { n: 'Ammo Recycler', k: '탄약 재활용기', ic: '♻️', price: 2000, d: '25%: a rocket or bomb is not used up', dk: '25% 확률로 로켓·폭탄 그대로' },
+  shield: { n: 'Self-sealing Tanks', k: '자동 방루 연료탱크', ic: '🛢️', price: 3000, d: 'Absorbs 30 damage, re-seals after 5 s', dk: '피해 30 흡수, 5초 뒤 다시 막힘' },
+  nano: { n: 'Fire Extinguisher', k: '자동 소화기', ic: '🧯', price: 2500, d: '+1.5 airframe/s when not hit for 3 s', dk: '3초 안 맞으면 초당 기체 +1.5' },
+  magnet: { n: 'Bounty Contract', k: '현상금 계약서', ic: '📃', price: 3500, d: '+50% money from bounties and items', dk: '현상금·아이템 돈 +50%' },
+  lucky: { n: 'Gun Camera', k: '건 카메라', ic: '📷', price: 3500, d: 'More drops, rarer items', dk: '아이템이 더 자주, 더 좋게' },
+  burner: { n: 'Water Injection', k: '물·메탄올 분사', ic: '💧', price: 2200, d: 'Thrust +15%', dk: '추력 +15%' },
+  flare: { n: 'Rear-view Mirror', k: '후방 거울', ic: '👀', price: 1800, d: 'Enemy fighters miss far more', dk: '적 전투기 사격이 훨씬 빗나감' },
+  stealth: { n: 'Camouflage Paint', k: '위장 도장', ic: '🎨', price: 2400, d: 'Ground guns aim far worse', dk: '지상 화기 조준이 크게 나빠짐' },
+  recycle: { n: 'Spare Ammo Bay', k: '예비 탄약칸', ic: '📦', price: 2000, d: '25%: a rocket or bomb is not used up', dk: '25% 확률로 로켓·폭탄 그대로' },
   rage: { n: 'Combat Adrenaline', k: '전투 아드레날린', ic: '💢', price: 1500, d: 'When hit: damage x1.5 for 6 s', dk: '맞으면 6초 동안 공격력 1.5배' }
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
@@ -1265,7 +1265,7 @@ function drawArsenal(c) {
   const ko = LANG === 'ko', tab = G.arsTab || 0;
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
-  ['Aircraft', 'Guns', 'Passives', 'Enchant', 'Skills'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
+  ['Aircraft', 'Guns', 'Passives', 'Tuning', 'Skills'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
   { const tot = UPG.reduce((q, u) => q + upLv(u.k), 0), gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,' + (0.12 + 0.01 * tot) + ')'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
     c.save(); c.translate(662, 92); c.scale(4.1, -4.1); { const oc = ctx; ctx = c; try { drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); } finally { ctx = oc; } } c.restore();   // 정비창의 내 비행기
@@ -1314,22 +1314,22 @@ const enchIds = () => [['gun', GNid(), GUNT], ['rk', RKid(), RKTS], ['bm', BMid(
 function enchTry(i, blessed) {   // 리니지처럼: 성공하면 +1, 일반 주문서로 실패하면 강화가 증발(+0), 축복 주문서는 실패해도 단계 유지
   const ko = LANG === 'ko', [, id, T] = enchIds()[i], lv = enLv(id), W = T[id], nm = ko ? W.k : W.n; G.save.ench = G.save.ench || {};
   if (lv >= ENCH_MAX) { G.enMsg = { text: ko ? '이미 최고 단계(+10)입니다' : 'Already at +10', col: '#ffd84a', t: performance.now() }; return; }
-  const k = blessed ? 'bscr' : 'scr'; if (!(G.save[k] > 0)) { G.enMsg = { text: ko ? (blessed ? '축복받은 주문서가 없습니다' : '강화 주문서가 없습니다') + ' — 적을 부수면 가끔 떨어집니다' : 'No scrolls — they drop from destroyed enemies', col: '#ff9a7a', t: performance.now() }; return; }
+  const k = blessed ? 'bscr' : 'scr'; if (!(G.save[k] > 0)) { G.enMsg = { text: ko ? (blessed ? '정밀 부품이 없습니다' : '개량 부품이 없습니다') + ' — 적을 부수면 가끔 떨어집니다' : 'No parts — they drop from destroyed enemies', col: '#ff9a7a', t: performance.now() }; return; }
   G.save[k]--; const rate = Math.min(1, ENCH_RATE[lv] + (blessed ? 0.15 : 0));
   if (Math.random() < rate) { G.save.ench[id] = lv + 1; G.enMsg = { text: (ko ? '강화 성공! ' : 'Success! ') + nm + ' +' + (lv + 1), col: '#8df0a8', t: performance.now() }; sfx('green'); }
-  else if (blessed) { G.enMsg = { text: ko ? '강화 실패 — 축복으로 +' + lv + ' 단계는 지켰습니다' : 'Failed — the blessing kept +' + lv, col: '#ffd84a', t: performance.now() }; sfx('clunk'); }
-  else { G.save.ench[id] = 0; G.enMsg = { text: ko ? '강화 실패! ' + nm + '의 강화가 증발했습니다 (+0)' : 'Failed! ' + nm + ' lost its enchantment (+0)', col: '#ff6a5a', t: performance.now(), bad: true }; sfx('crash'); G.shk = 4; }
-  saveProg(); logEv('📜 ' + G.enMsg.text, G.enMsg.col);
+  else if (blessed) { G.enMsg = { text: ko ? '강화 실패 — 정밀 부품 덕에 +' + lv + ' 단계는 지켰습니다' : 'Failed — precision parts kept +' + lv, col: '#ffd84a', t: performance.now() }; sfx('clunk'); }
+  else { G.save.ench[id] = 0; G.enMsg = { text: ko ? '강화 실패! ' + nm + '이(가) 망가져 처음 상태로 돌아갔습니다 (+0)' : 'Failed! ' + nm + ' was ruined back to stock (+0)', col: '#ff6a5a', t: performance.now(), bad: true }; sfx('crash'); G.shk = 4; }
+  saveProg(); logEv('🔩 ' + G.enMsg.text, G.enMsg.col);
 }
 function drawEnchTab(c, ko) {   // 정비창 '무기 강화' 탭: 지금 장착한 기관총·로켓·폭탄을 강화한다
-  c.textAlign = 'left'; c.fillStyle = '#e6edf5'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '📜 강화 주문서 ' : '📜 Scrolls ') + (G.save.scr || 0) + (ko ? '   ✨ 축복받은 주문서 ' : '   ✨ Blessed ') + (G.save.bscr || 0), 168, 134);
+  c.textAlign = 'left'; c.fillStyle = '#e6edf5'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '🔩 개량 부품 ' : '🔩 Parts ') + (G.save.scr || 0) + (ko ? '   ⚙️ 정밀 부품 ' : '   ⚙️ Precision ') + (G.save.bscr || 0), 168, 134);
   c.textAlign = 'right'; c.fillStyle = '#9fb3c8'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '+3까지 안전 · 실패하면 +0 · 단계마다 위력 +10%' : 'Safe to +3 · failure resets to +0 · +10% power per level', 796, 134);
   enchIds().forEach(([kind, id, T], i) => { const W = T[id], lv = enLv(id), y = ENCH_ROW[i].y, rate = lv >= ENCH_MAX ? 0 : ENCH_RATE[lv], lab = ko ? ['기관총', '로켓', '폭탄'][i] : ['Gun', 'Rockets', 'Bombs'][i];
     c.fillStyle = 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(160, y, 640, 70, 12); c.fill(); if (lv >= 7) { c.strokeStyle = lv >= 9 ? '#ffb02e' : '#c07bff'; c.lineWidth = 2; c.stroke(); }
     c.textAlign = 'left'; c.fillStyle = '#9fb3c8'; c.font = '700 12px system-ui,sans-serif'; c.fillText(lab, 176, y + 22);
     const nm = (ko ? W.k : W.n) + (lv ? ' +' + lv : ''); c.fillStyle = lv >= 9 ? '#ffb02e' : lv >= 7 ? '#c07bff' : lv >= 4 ? '#4aa8ff' : '#fff'; fitFont(c, nm, 19, '900', 300); c.fillText(nm, 176, y + 44);
-    c.fillStyle = '#c9d4de'; c.font = '600 12px system-ui,sans-serif'; c.fillText((ko ? '위력 ' : 'Power ') + 'x' + enK(id).toFixed(1) + (lv >= ENCH_MAX ? (ko ? ' · 최고 단계' : ' · max') : (ko ? ' · 다음 성공 ' : ' · next ') + Math.round(rate * 100) + '%' + (ko ? ' (축복 ' : ' (blessed ') + Math.round(Math.min(1, rate + 0.15) * 100) + '%)'), 176, y + 63);
-    for (const b of [0, 1]) { const r = ENCH_BTN(i, b), have = (b ? G.save.bscr : G.save.scr) > 0 && lv < ENCH_MAX; c.fillStyle = have ? (b ? 'rgba(150,100,220,0.95)' : 'rgba(52,150,84,0.95)') : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.textAlign = 'center'; c.fillStyle = have ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(b ? (ko ? '축복 강화' : 'Blessed') : (ko ? '강화' : 'Enchant'), r.x + r.w / 2, r.y + 28); } });
+    c.fillStyle = '#c9d4de'; c.font = '600 12px system-ui,sans-serif'; c.fillText((ko ? '위력 ' : 'Power ') + 'x' + enK(id).toFixed(1) + (lv >= ENCH_MAX ? (ko ? ' · 최고 단계' : ' · max') : (ko ? ' · 다음 성공 ' : ' · next ') + Math.round(rate * 100) + '%' + (ko ? ' (정밀 ' : ' (precision ') + Math.round(Math.min(1, rate + 0.15) * 100) + '%)'), 176, y + 63);
+    for (const b of [0, 1]) { const r = ENCH_BTN(i, b), have = (b ? G.save.bscr : G.save.scr) > 0 && lv < ENCH_MAX; c.fillStyle = have ? (b ? 'rgba(150,100,220,0.95)' : 'rgba(52,150,84,0.95)') : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.textAlign = 'center'; c.fillStyle = have ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(b ? (ko ? '정밀 강화' : 'Precision') : (ko ? '강화' : 'Upgrade'), r.x + r.w / 2, r.y + 28); } });
   const M = G.enMsg; if (M && performance.now() - M.t < 3500) { c.textAlign = 'center'; c.fillStyle = M.col; c.font = '900 16px system-ui,sans-serif'; fitFont(c, M.text, 16, '900', 620); c.fillText(M.text, 480, 396); }
   c.textAlign = 'left';
 }
@@ -1654,8 +1654,8 @@ function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (�
 // ───────── 아이템: 적을 부수면 등급별 아이템이 떨어진다 (고급 유닛일수록 값진 아이템) ─────────
 const RAR = [{ n: 'Common', k: '일반', c: '#e8edf3' }, { n: 'Uncommon', k: '고급', c: '#5ee37a' }, { n: 'Rare', k: '희귀', c: '#4aa8ff' }, { n: 'Epic', k: '영웅', c: '#c07bff' }, { n: 'Legendary', k: '전설', c: '#ffb02e' }];
 const ITEMS = {
-  scroll: { r: 0, n: 'Enchant Scroll', k: '무기 강화 주문서', ic: '📜', d: 'Enchant a weapon in the hangar', dk: '정비창에서 무기 강화' },
-  bscroll: { r: 2, n: 'Blessed Scroll', k: '축복받은 주문서', ic: '✨', d: 'Higher success, no loss on failure', dk: '성공 확률↑ · 실패해도 단계 유지' },
+  scroll: { r: 0, n: 'Upgrade Parts', k: '개량 부품', ic: '🔩', d: 'Upgrade a weapon in the Arsenal', dk: '정비창에서 무기 강화' },
+  bscroll: { r: 2, n: 'Precision Parts', k: '정밀 부품', ic: '⚙️', d: 'Higher success, no loss on failure', dk: '성공 확률↑ · 실패해도 단계 유지' },
   fuel: { r: 0, n: 'Fuel Can', k: '연료통', ic: '⛽', d: 'Fuel +20%', dk: '연료 +20%' },
   crate: { r: 0, n: 'Ammo Crate', k: '탄약 상자', ic: '📦', d: 'Rockets +4 or bombs +6 (what you carry)', dk: '실은 무기 보충: 로켓 +4 또는 폭탄 +6' },
   kit: { r: 0, n: 'Repair Kit', k: '수리 키트', ic: '🔧', d: 'Airframe +20', dk: '기체 +20' },
@@ -6515,7 +6515,6 @@ function drawWorld() {
   drawProj(c);
   drawNapalm(c);
   drawLoot(c);
-  drawShield(c);
   drawFx();
   if (p.mode === 'down' && G.result.sea) {   // 물기둥
     const X = sx(p.x), k = clamp((G.t - (G.result.t0 || (G.result.t0 = G.t))) * 2, 0, 1);
@@ -6712,7 +6711,7 @@ function drawHUD() {
   if (!wv && G.scene === 'play') {   // 가진 돈과 아이템 효과 남은 시간
     const mt = fmt$(money()); c.font = '800 14px system-ui,sans-serif'; const tw = c.measureText(mt).width; panel(690 - tw - 14, 10, tw + 24, 30, 0.6); c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(mt, 690 - tw / 2 - 2, 30);
     const bs = [G.t < (G.bufDmg || 0) ? '⚔ ' + Math.ceil(G.bufDmg - G.t) : '', G.t < (G.bufThr || 0) ? '⚙ ' + Math.ceil(G.bufThr - G.t) : '', G.t < (G.bufArm || 0) ? '🛡 ' + Math.ceil(G.bufArm - G.t) : ''].filter(Boolean).join('  ');
-    if (has('shield')) { const ab = BTN.find(b => b.id === 'auto'), bx = ab.x, by = ab.y + ab.h + 6 - 24, bw = ab.w; c.fillStyle = 'rgba(6,16,30,0.75)'; c.beginPath(); c.roundRect(bx, by, bw, 14, 6); c.fill(); c.fillStyle = '#6cc6ff'; c.fillRect(bx + 4, by + 3, (bw - 8) * clamp((G.shield || 0) / 30, 0, 1), 8); }
+    if (has('shield')) { const ab = BTN.find(b => b.id === 'auto'), bx = ab.x, by = ab.y + ab.h + 6 - 24, bw = ab.w; c.fillStyle = 'rgba(6,16,30,0.75)'; c.beginPath(); c.roundRect(bx, by, bw, 14, 6); c.fill(); c.fillStyle = '#c8b46a'; c.fillRect(bx + 4, by + 3, (bw - 8) * clamp((G.shield || 0) / 30, 0, 1), 8); }
     if (bs) { c.font = '800 13px system-ui,sans-serif'; const bw = c.measureText(bs).width; panel(690 - bw - 14, 44, bw + 24, 26, 0.6); c.fillStyle = '#d8a8ff'; c.fillText(bs, 690 - bw / 2 - 2, 62); }
   }
   // 속도·고도: 오른쪽 맨 위

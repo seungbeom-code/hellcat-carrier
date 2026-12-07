@@ -1215,7 +1215,7 @@ function drawNapalm(c) {   // 네이팜: 불붙은 땅의 붉은 띠와 그 위�
 }
 function drawShield(c) {   // 보호막: 내 비행기 둘레의 푸른 막 (맞으면 번쩍)
   if (!has('shield') || !(G.shield > 0.5) || !SMOKY[p.mode]) return; const hit = Math.max(0, G.t - (G.shieldHitT ?? -9)), a = 0.1 + 0.25 * Math.max(0, 1 - hit / 0.35) + 0.04 * Math.sin(G.t * 6);
-  const X = sx(p.x), Y = sy(p.y), R = 13 * cam.z; c.save(); const g = c.createRadialGradient(X, Y, R * 0.55, X, Y, R); g.addColorStop(0, 'rgba(90,180,255,0)'); g.addColorStop(0.85, 'rgba(110,200,255,' + a + ')'); g.addColorStop(1, 'rgba(180,230,255,' + (a * 1.6) + ')'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.restore();
+  const tn = p.turn > 0 || p.flip > 0, lx = tn ? 0 : -0.35, ly = tn ? 0 : 0.7 * (p.s || 1), th = p.th || 0, ox = lx * Math.cos(th) - ly * Math.sin(th), oy = lx * Math.sin(th) + ly * Math.cos(th), X = sx(p.x) + ox * cam.z, Y = sy(p.y) - oy * cam.z, R = 13 * cam.z; c.save(); const g = c.createRadialGradient(X, Y, R * 0.55, X, Y, R); g.addColorStop(0, 'rgba(90,180,255,0)'); g.addColorStop(0.85, 'rgba(110,200,255,' + a + ')'); g.addColorStop(1, 'rgba(180,230,255,' + (a * 1.6) + ')'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.restore();   // 비행기 그림 한가운데에
 }
 // ───────── 정비창 (메뉴의 'U'): 강화 · 기관총 · 패시브 ─────────
 const ARS_TAB = [0, 1, 2, 3, 4].map(i => ({ x: 160 + i * 92, y: 70, w: 86, h: 38 }));

@@ -2960,7 +2960,7 @@ function destroyParked(t, pl) {   // 지상의 적기가 폭발한다: 잔해가
 function killParkedNear(t, x, y, r) { for (const pl of rwPk(t)) if (pl.st === 'park' || pl.st === 'roll') { if (Math.hypot(t.x + pl.x - x, (t.y + 3 - y) * 0.7) <= r) destroyParked(t, pl); } }
 function bulletVsParked(q) {   // 기관총탄이 지상의 적기에 맞는다 (몇 발이면 부서진다)
   for (const t of TARGETS) if (t.type === 'runway' && Math.abs(q.x - t.x) < RUNWAY_L / 2 + 12) for (const pl of rwPk(t)) {
-    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 9 && q.y > t.y && q.y < t.y + 7) { pl.hp = (pl.hp === undefined ? 4 : pl.hp) - 0.5; for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
+    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - 1; for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
   }
   return false;
 }

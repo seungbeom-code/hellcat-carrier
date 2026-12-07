@@ -931,8 +931,16 @@ const EPIC = [
   [BB, [[70, 4], [74, 4]]], [FF, [[72, 3], [69, 1], [72, 4]]], [GM, [[70, 2], [67, 2], [62, 2], [67, 2]]], [DM, [[65, 3], [62, 1], [69, 4]]],
   [BB, [[74, 3], [72, 1], [70, 2], [74, 2]]], [CC, [[76, 4], [72, 4]]], [AA, [[73, 3], [76, 1], [81, 4]]], [AA, [[69, 6], [0, 2]]]
 ].map(([c, mel]) => ({ ...c, mel }));
+// 제목 화면 곡: 경쾌한 라장조 행진 (새로 지은 선율). 8분음표로 통통 튀는 베이스, 엇박 화음, 북 장단 위에 나팔이 밝은 주제를 부른다
+const UD = { ch: [50, 54, 57, 62], b: 38 }, UA = { ch: [45, 52, 57, 61], b: 33 }, UBm = { ch: [47, 54, 59, 62], b: 35 }, UG = { ch: [43, 50, 55, 59], b: 31 }, UEm = { ch: [40, 52, 55, 59], b: 40 }, UFm = { ch: [42, 54, 57, 61], b: 42 };
+const UPBEAT = [
+  [UD, [[74, 1], [73, 1], [74, 2], [78, 2], [81, 2]]], [UA, [[79, 1], [78, 1], [76, 2], [73, 2], [69, 2]]], [UBm, [[71, 1], [73, 1], [74, 2], [78, 1], [76, 1], [74, 2]]], [UG, [[76, 3], [74, 1], [71, 2], [0, 2]]],
+  [UD, [[74, 1], [73, 1], [74, 2], [78, 2], [81, 2]]], [UA, [[83, 2], [81, 1], [79, 1], [78, 2], [76, 2]]], [UG, [[79, 2], [78, 1], [76, 1], [74, 2], [71, 2]]], [UA, [[73, 2], [76, 2], [69, 4]]],
+  [UG, [[71, 1], [74, 1], [79, 2], [78, 2], [76, 2]]], [UD, [[78, 1], [76, 1], [74, 2], [69, 4]]], [UEm, [[76, 1], [79, 1], [83, 2], [81, 2], [79, 2]]], [UA, [[78, 2], [76, 2], [73, 2], [69, 2]]],
+  [UG, [[79, 1], [81, 1], [83, 2], [79, 2], [74, 2]]], [UFm, [[81, 2], [78, 2], [73, 2], [78, 2]]], [UA, [[76, 1], [78, 1], [79, 1], [81, 1], [83, 2], [85, 2]]], [UD, [[86, 4], [0, 4]]]
+].map(([c, mel]) => ({ ...c, mel }));
 const SONGS = {
-  title: { bpm: 96, vol: 0.38, bars: EPIC },
+  title: { bpm: 138, vol: 0.22, bars: UPBEAT, up: true },
   mission: { bpm: 96, vol: 0.22, bars: EPIC, quiet: true }   // 작전 중: 피치카토·하이햇만 가볍게 깔리고, 적기가 가까우면 플루트 주제와 작은북이 들어온다
 };
 // 가벼운 음색의 악기: 플루트(맑은 선율), 피치카토(현을 튕기는 소리), 부드러운 화음, 하이햇·트라이앵글
@@ -948,6 +956,7 @@ function mHat(T, vol, out) { const a = sound.ctx, s0 = a.createBufferSource(), f
 function mTri(T, vol, out) { [4200, 5300].forEach(fr => { const a = sound.ctx, o = a.createOscillator(), g = a.createGain(); o.frequency.value = fr; o.connect(g); g.connect(out); g.gain.setValueAtTime(vol, T); g.gain.exponentialRampToValueAtTime(0.0008, T + 1.2); o.start(T); o.stop(T + 1.25); }); }   // 트라이앵글
 function musBar(S, bar, T, bd, out, int, R) {   // 한 마디를 미리 예약한다 (같은 곡을 가벼운 악기로)
   const tp = (R && R.tp) || 0; bar = { ...bar, b: bar.b + tp, ch: bar.ch.map(n => n + tp), mel: bar.mel.map(([m, l]) => [m ? m + tp : m, l]) };   // 지역별 조 옮김
+  if (S.up) return musUpBar(S, bar, T, bd, out);
   if (R && R.bell) mTri(T + bd / 2, 0.012, out);   // 겨울: 마디마다 작은 종소리
   const e = bd / 8, beat = bd / 4, step = S.bars.indexOf(bar), lead = !S.quiet || int > 0.45, drums = !S.quiet || int > 0.15, lv = S.quiet ? 0.07 * Math.min(1, int * 1.4) : 0.08;
   mSoftPad(T, bar.ch, bd + 0.3, S.quiet ? 0.03 : 0.038, out);   // 부드러운 화음
@@ -958,6 +967,19 @@ function musBar(S, bar, T, bd, out, int, R) {   // 한 마디를 미리 예약�
   if (step % 4 === 0) mTri(T, S.quiet ? 0.012 : 0.02, out);   // 네 마디마다 트라이앵글
   if (drums) [1, 3].forEach(k => mSnare(T + k * beat, 0.05 * (S.quiet ? int : 1), out));
   if (lead) { let k = 0; for (const [m, l] of bar.mel) { if (m) mFlute(T + k * e, m + 12, l * e * 0.95, lv, out); k += l; } }   // 플루트가 한 옥타브 위에서 주제를 노래한다
+}
+function musUpBar(S, bar, T, bd, out) {
+  const e = bd / 8, beat = bd / 4, step = MUS.step % S.bars.length;
+  mSoftPad(T, bar.ch, bd + 0.2, 0.026, out);
+  for (let k = 0; k < 8; k++) mBass(T + k * e, bar.b + (k % 2 ? 24 : 12), e * 0.9, 0.17, out);
+  [1, 3, 5, 7].forEach(k => bar.ch.forEach(n => mStr(T + k * e, n + 12, e * 0.7, 0.016, out)));
+  [0, 2].forEach(k => mKick(T + k * beat, 0.5, out));
+  if (step % 2) mKick(T + 5 * e, 0.32, out);
+  [1, 3].forEach(k => mSnare(T + k * beat, 0.1, out));
+  if (step % 4 === 3) [6, 7].forEach(k => mSnare(T + k * e + e / 2, 0.06, out));
+  for (let k = 0; k < 8; k++) mHat(T + k * e, k % 2 ? 0.06 : 0.03, out);
+  if (step % 8 === 0) mCym(T, 0.07, out);
+  let k = 0; for (const [m, l] of bar.mel) { if (m) { mBrass(T + k * e, m, l * e * 0.9, 0.065, out); mFlute(T + k * e, m + 12, l * e * 0.9, 0.025, out); } k += l; }
 }
 function musSting(win) {   // 작전 결과: 승리는 밝은 나팔과 팀파니 연타, 패배는 낮게 가라앉는 금관
   const a = sound.ctx, out = musOut(), T = a.currentTime + 0.1; MUS.g.gain.setTargetAtTime(0.22, a.currentTime, 0.05);

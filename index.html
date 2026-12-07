@@ -6682,7 +6682,7 @@ function drawHUD() {
   if (!wv && G.scene === 'play') {   // 가진 돈과 아이템 효과 남은 시간
     const mt = fmt$(money()); c.font = '800 14px system-ui,sans-serif'; const tw = c.measureText(mt).width; panel(690 - tw - 14, 10, tw + 24, 30, 0.6); c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(mt, 690 - tw / 2 - 2, 30);
     const bs = [G.t < (G.bufDmg || 0) ? '⚔ ' + Math.ceil(G.bufDmg - G.t) : '', G.t < (G.bufThr || 0) ? '⚙ ' + Math.ceil(G.bufThr - G.t) : '', G.t < (G.bufArm || 0) ? '🛡 ' + Math.ceil(G.bufArm - G.t) : ''].filter(Boolean).join('  ');
-    if (has('shield')) { const sw = 110, sx0 = 690 - sw; c.fillStyle = 'rgba(6,16,30,0.75)'; c.beginPath(); c.roundRect(sx0 - 10, 74, sw + 10, 16, 6); c.fill(); c.fillStyle = '#6cc6ff'; c.fillRect(sx0 - 4, 78, (sw - 2) * clamp((G.shield || 0) / 30, 0, 1), 8); }
+    if (has('shield')) { const ab = BTN.find(b => b.id === 'auto'), bx = ab.x, by = ab.y + ab.h + 6 - 24, bw = ab.w; c.fillStyle = 'rgba(6,16,30,0.75)'; c.beginPath(); c.roundRect(bx, by, bw, 14, 6); c.fill(); c.fillStyle = '#6cc6ff'; c.fillRect(bx + 4, by + 3, (bw - 8) * clamp((G.shield || 0) / 30, 0, 1), 8); }
     if (bs) { c.font = '800 13px system-ui,sans-serif'; const bw = c.measureText(bs).width; panel(690 - bw - 14, 44, bw + 24, 26, 0.6); c.fillStyle = '#d8a8ff'; c.fillText(bs, 690 - bw / 2 - 2, 62); }
   }
   // 속도·고도: 오른쪽 맨 위

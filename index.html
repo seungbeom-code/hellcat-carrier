@@ -1087,7 +1087,9 @@ function shopPick(k, id) {   // 종류 칩을 눌렀다
   if (had > 0 && (p.ammo[k] || 0) < had) G.shopMsg = LANG === 'ko' ? '바꾼 종류는 ' + (p.ammo[k] || 0) + (k === 'rk' ? '발' : '개') + '만 실었습니다 (' + (money() < shopT(k).price ? '돈이' : '무게가') + ' 모자람)' : 'Only ' + (p.ammo[k] || 0) + ' fit after the switch (' + (money() < shopT(k).price ? 'money' : 'weight') + ')';
   sfx('click');
 }
+const SHOP_ARS = { x: 548, y: 12, w: 140, h: 56 };   // 격납고 보급 화면의 '정비창' 버튼
 function shopTap(m) {
+  if (inR(m, SHOP_ARS)) { G.upg = true; G.upMsg = ''; sfx('click'); return; }
   const L = shopLayout();
   if (inR(m, L.go)) return shopGo();
   for (const k of SHOP_KINDS) {
@@ -1236,7 +1238,7 @@ function drawArsenal(c) {
   ['Aircraft', 'Guns', 'Passives', 'Enchant', 'Skills'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
   { const tot = UPG.reduce((q, u) => q + upLv(u.k), 0), gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,' + (0.12 + 0.01 * tot) + ')'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
-    c.save(); c.translate(662, 92); c.scale(4.1, -4.1); drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); c.restore();   // 정비창의 내 비행기
+    c.save(); c.translate(662, 92); c.scale(4.1, -4.1); { const oc = ctx; ctx = c; try { drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); } finally { ctx = oc; } } c.restore();   // 정비창의 내 비행기
     c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '800 10px system-ui,sans-serif'; c.fillText('★ ' + tot + ' / ' + UPG.length * UPG_MAX, 662, 117); }
   const card = (r, hi, col) => { c.fillStyle = hi ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); if (col) { c.strokeStyle = col; c.lineWidth = 2; c.stroke(); } };
   const chip = (x, y, txt, col, fg) => { c.font = '800 13px system-ui,sans-serif'; const w = c.measureText(txt).width + 18; c.fillStyle = col; c.beginPath(); c.roundRect(x - w, y - 15, w, 26, 8); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, x - w / 2, y + 3); };
@@ -1853,7 +1855,27 @@ function onKill(src, x, y) {   // 적을 부쉈다: 현상금과 아이템
 function logEv(text, col) {   // 기록 남기기 (최근 80개, 난이도마다 따로)
   if (!G.save || !text) return; const d = new Date(); G.save.log = G.save.log || []; G.save.log.push({ t: (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), op: (G.scene === 'play' && G.cur && G.cur.lvl) || 0, text, col: col || '#e6edf5' }); if (G.save.log.length > 80) G.save.log.splice(0, G.save.log.length - 80); saveProg();
 }
-const LOG_BTN = { x: 24, y: 214, w: 126, h: 62 }; let LOG_PAGE = 0;
+const LOG_BTN = { x: -999, y: -999, w: 0, h: 0 }; let LOG_PAGE = 0;   // (예전 기록 버튼은 쓰지 않는다)
+const LOGB = { x: 320, w: 320, y1: 500, h1: 30, lines: 4, lh: 24 };   // 맨 아래 기록창: 접으면 한 줄, 펴면 4줄
+const logRect = () => G.logBig ? { x: LOGB.x, y: LOGB.y1 + LOGB.h1 - (LOGB.lines * LOGB.lh + 12), w: LOGB.w, h: LOGB.lines * LOGB.lh + 12 } : { x: LOGB.x, y: LOGB.y1, w: LOGB.w, h: LOGB.h1 };
+const logUp = () => { const r = logRect(); return { x: r.x + r.w - 30, y: r.y + 4, w: 26, h: (r.h - 12) / 2 }; }, logDn = () => { const r = logRect(); return { x: r.x + r.w - 30, y: r.y + 8 + (r.h - 12) / 2, w: 26, h: (r.h - 12) / 2 }; };
+function logBarOn() { return G.save && !(G.scene === 'play' && (hangarOpen() || G.result || G.intro || overElev() || landBtnOn())) && !(G.scene === 'menu' && (G.upg || G.files || G.medals || G.help || G.news)); }
+function drawLogBox(c) {   // 기록창 그리기 (설계 좌표)
+  if (!logBarOn()) return; const ko = LANG === 'ko', L = G.save.log || [], r = logRect(), n = G.logBig ? LOGB.lines : 1, maxOff = Math.max(0, L.length - n); G.logOff = clamp(G.logOff || 0, 0, maxOff);
+  c.save(); c.fillStyle = G.logBig ? 'rgba(8,16,28,0.92)' : 'rgba(8,16,28,0.62)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.strokeStyle = 'rgba(170,205,255,0.35)'; c.lineWidth = 1.2; c.stroke();
+  if (!L.length) { c.textAlign = 'center'; c.fillStyle = '#7f8ea0'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '📒 기록이 여기에 쌓입니다' : '📒 Your log appears here', r.x + r.w / 2, r.y + 20); c.restore(); return; }
+  const tw = r.w - (G.logBig ? 44 : 16); for (let i = 0; i < n; i++) { const e = L[L.length - 1 - G.logOff - (n - 1 - i)]; if (!e) continue; const y = G.logBig ? r.y + 22 + i * LOGB.lh : r.y + 20, tx = '[' + e.t + '] ' + e.text; c.textAlign = 'left'; c.fillStyle = e.col || '#e6edf5'; fitFont(c, tx, 12, '700', tw); c.fillText(tx, r.x + 10, y); }
+  if (G.logBig) { for (const [b, up] of [[logUp(), true], [logDn(), false]]) { const on = up ? G.logOff < maxOff : G.logOff > 0; c.fillStyle = on ? 'rgba(90,130,180,0.9)' : 'rgba(60,70,84,0.6)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 6); c.fill(); c.fillStyle = on ? '#fff' : '#7f8ea0'; c.textAlign = 'center'; c.font = '900 12px system-ui,sans-serif'; c.fillText(up ? '▲' : '▼', b.x + b.w / 2, b.y + b.h / 2 + 4); } }
+  else if (L.length > 1) { c.textAlign = 'right'; c.fillStyle = '#7f8ea0'; c.font = '700 10px system-ui,sans-serif'; c.fillText('▲', r.x + r.w - 6, r.y + 12); }
+  c.restore();
+}
+function logBoxTap(m) {   // 접힌 기록창을 누르면 펼치고, 펼친 창은 ▲▼ 로 넘기고 나머지를 누르면 접는다
+  if (!logBarOn() || !inR(m, logRect())) return false; const L = G.save.log || [];
+  if (!G.logBig) { G.logBig = true; G.logOff = 0; sfx('click'); return true; }
+  if (inR(m, logUp())) { G.logOff = Math.min(Math.max(0, L.length - LOGB.lines), (G.logOff || 0) + 1); return true; }
+  if (inR(m, logDn())) { G.logOff = Math.max(0, (G.logOff || 0) - 1); return true; }
+  G.logBig = false; G.logOff = 0; return true;
+}
 function drawLog(c) {   // 기록 창: 최신이 위, 14줄씩 (눌러서 넘기기)
   const ko = LANG === 'ko', L = (G.save.log || []).slice().reverse(), per = 14, pages = Math.max(1, Math.ceil(L.length / per)); LOG_PAGE = Math.min(LOG_PAGE, pages - 1);
   c.fillStyle = 'rgba(4,10,20,0.75)'; c.fillRect(-OX, -OY, VW, VH); c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(150, 40, 660, 460, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
@@ -2037,7 +2059,8 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
   // 바탕과 제목
   c.fillStyle = 'rgba(7,14,25,0.97)'; c.fillRect(-OX, -OY, VW, VH);
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = F(900, 26); c.fillText(ko ? '격납고 보급' : 'Hangar supply', 26, 40);
-  c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n; fitFont(c, sub, 15, '600', 660); c.fillText(sub, 26, 63); }
+  c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n; fitFont(c, sub, 15, '600', 500); c.fillText(sub, 26, 63); }
+  rr(SHOP_ARS.x, SHOP_ARS.y, SHOP_ARS.w, SHOP_ARS.h, 12, 'rgba(160,110,20,0.92)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 17); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 11); c.fillText(ko ? '강화 · 스킬' : 'upgrades · skills', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 45);
   rr(700, 12, 236, 56, 12, 'rgba(255,210,63,0.12)', 'rgba(255,210,63,0.55)');
   c.textAlign = 'left'; c.fillStyle = '#d8c27a'; c.font = F(700, 13); c.fillText(ko ? '가진 돈' : 'Wallet', 716, 45);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = F(900, 28); c.fillText(fmt$(money()), 922, 51);
@@ -2663,6 +2686,7 @@ function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 1 ? 'Ensign' : n < 3 ? 'Lt (jg)' : n < 5 ? 'Lieutenant' : n < 7 ? 'Lt Cmdr' : n < 9 ? 'Commander' : n < 12 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
 function startMission(i) {
+  G.upg = false; G.logBig = false;
   syncSave();
   const M = typeof i === 'number' ? MISSIONS[i] : i; G.cur = M; G.mi = typeof i === 'number' ? i : -1; G.scene = 'play'; G.res = null; G.sink = null; G.lives = 3; G.carrierHp = 100; G.land = null; G.dark = 0;
   G.m = { earn: 0, loot: [0, 0, 0, 0, 0], t: 0, kills: 0, zeros: 0, ace: false, landings: 0, greens: 0, crashes: 0, wave: 0, hits: [], done: false, obj: false, flag: 0, runwayFirst: false, revived: 0 };
@@ -5366,7 +5390,7 @@ function sceneTap(m) {
     if (G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
     if (G.medals) { G.medals = false; return; }
     if (G.logOpen) { const n = (G.save.log || []).length; if (m.x > 480 && n > 14 * (LOG_PAGE + 1)) LOG_PAGE++; else { G.logOpen = false; LOG_PAGE = 0; } return; }
-    if (inR(m, LOG_BTN)) { G.logOpen = true; LOG_PAGE = 0; sfx('click'); return; }
+    if (logBoxTap(m)) return;   // 기록창
     if (inR(m, MENU_MEDALS)) { G.medals = true; return; }
     { const ti = [MODE_CAM, MODE_SK, MODE_CU].findIndex(r => inR(m, r)); if (ti >= 0) { setDiff(DIFF_KEYS[ti]); sfx('click'); return; } }   // 난이도 버튼
     if (G.mode === 'campaign' && inR(m, VET_BTN)) { if (performance.now() - (G.resetAsk || -1e9) < 4000) { try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff']) localStorage.removeItem(k); } catch (_) {} location.reload(); } else { G.resetAsk = performance.now(); sfx('click'); } return; }   // 처음부터: 두 번 누르면 모든 진행·돈·강화를 지우고 새로 시작
@@ -5537,8 +5561,8 @@ function drawScene() {
     if (!sk) { const it = intelAt(L)[0]; if (it) { const sn = intelSeen(it.k); drawIntelSide(c, it, 812, 108, 138, 248, 'Op ' + L, !sn, sn ? 'In your enemy files' : 'Launch to find out'); } }
     c.textAlign = 'left'; c.fillStyle = G.menuMsg ? (G.menuGood && /가져왔습니다|carried over/.test(G.menuMsg) ? '#8df0a8' : '#ff9a7a') : '#9fb0c4'; fitFont(c, tip, 12, '600', 840); if (!IS_TOUCH || G.menuMsg) c.fillText(tip, 60, 514);
     if (G.help) drawHelp(c);
+    drawLogBox(c);
     if (G.upg) drawArsenal(c);
-    if (G.logOpen) drawLog(c);
     if (G.files) drawFiles(c);
     if (G.medals) drawMedals(c);
     if (G.news) drawNews(c);
@@ -5886,6 +5910,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN') G.camWing = !G.camWing;   // 동료기 시점 전환
   if ((e.code === 'KeyR' || e.code === 'Enter') && G.result) { afterCrash(); return; }   // 결과창을 닫는 키는 다른 동작(무장 고르기 등)을 하지 않는다
   if (hangarOpen()) {
+    if (G.upg) { arsKey(e); e.preventDefault(); return; }
+    if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; e.preventDefault(); return; }
     if (e.code === 'Digit1') shopBuy('rk', shopStep('rk')); else if (e.code === 'Digit2') shopBuy('bm', shopStep('bm')); else if (e.code === 'Digit3') shopBuy('rk', 999); else if (e.code === 'Digit4') shopBuy('bm', 999);
     else if (e.code === 'Backspace') { shopBuy('rk', -999); shopBuy('bm', -999); }
     else if (e.code === 'Digit5') shopBuy('rk', -shopStep('rk')); else if (e.code === 'Digit6') shopBuy('bm', -shopStep('bm'));
@@ -5933,7 +5959,8 @@ cv.addEventListener('pointerdown', e => {
   if (G.paused && !G.askQuit && !G.quiet) { const cb = CHEAT_BTN.find(b => inR(m, b)); if (cb) { if (cb.act) cheatBosses(); else cheatSet(cb.k, !CHEAT[cb.k]); return; } }   // 일시정지 화면의 치트 버튼 (게임은 계속 멈춰 있다)
   if (G.paused) { const quit = G.askQuit && inR(m, BTN[0]); G.paused = false; G.askQuit = false; if (quit) goMenu(); return; }   // 멈춘 동안에는 어디를 눌러도 다시 시작 (나가기를 물은 뒤 Ops 를 또 누르면 나간다)
   if (landBtnOn() && inR(m, LANDBTN)) { startLanding(); return; }
-  if (hangarOpen()) { shopTap(m); return; }
+  if (hangarOpen()) { if (G.upg) arsTap(m); else shopTap(m); return; }
+  if (!G.paused && logBoxTap(m)) return;   // 기록창
   if (overElev() && inR(m, ELEV_BTN)) { startLift(); return; }
   if (p.mode === 'air' || onDeckArm()) for (const b of fireBtns()) if (inR(m, b)) { if (b.k === 'gun') { touch.ids[e.pointerId] = 'gun'; touch.on.gun++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'rocket') { fireRocket(); touch.ids[e.pointerId] = 'rocket'; touch.on.rocket++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'torp') fireTorpedo(); else { dropBomb(); touch.ids[e.pointerId] = 'bomb'; touch.on.bomb++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   { const hit = DPAD.filter(d => inR(m, d)).sort((a, b) => Math.hypot(m.x - a.x - a.w / 2, m.y - a.y - a.h / 2) - Math.hypot(m.x - b.x - b.w / 2, m.y - b.y - b.h / 2))[0];
@@ -6560,12 +6587,13 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   if (G.scene === 'play' && TARGETS.some(t => t.boss && t.alive && !t.gone)) { ctx0.save(); ctx0.setTransform(m); try { drawMiniBoss(ctx0); drawBossHp(ctx0); } finally { ctx0.restore(); } }   // 보스 표시와 머리 위 체력바는 흐리지 않게
   try { drawFwdView(m); } catch (e) { ctx = ctx0; }
   try { if (G.scene === 'play') chatCollect(); CHAT.length = 0; } catch (e) {}
+  try { if (G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); drawLogBox(ctx0); ctx0.restore(); } } catch (e) {}
   try { drawCheat(m); } catch (e) {}
   try { drawBossUI(m); } catch (e) {}
   try { drawRegBan(m); } catch (e) {}
   try { drawLvUp(m); } catch (e) {}
   ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawGoalTip(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
-  if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); } finally { ctx0.restore(); } }
+  if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); if (G.upg) drawArsenal(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }
 let pipCv = null, pipCx = null, pipT = -9, pipS = null, pipSeen = -9;

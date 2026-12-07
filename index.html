@@ -6474,7 +6474,7 @@ function drawWorld() {
         }
         c.rotate(p.th + jit); c.scale(1, p.s);
         if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, p.gear);
-        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 }); navLights(c); }
+        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 }); }
       }
     });
   }

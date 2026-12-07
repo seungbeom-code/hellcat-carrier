@@ -1709,7 +1709,7 @@ const MEDALS = [
   { k: 'perfect', st: 'perfect', g: 1, rw: 800, n: 'Flawless', d: 'Earn 3 stars in an operation' },
   { k: 'hero', st: 'final', g: 1, rw: 10000, n: 'Hero of the Pacific', d: 'Clear Operation 12' }
 ];
-for (const k of ['whale', 'giant', 'convoy', 'duel']) { const i = MEDALS.findIndex(q => q.k === k); if (i >= 0) MEDALS.splice(i, 1); }   // 보스·수송대·결투가 없어 이룰 수 없는 훈장
+for (const k of ['whale', 'giant', 'convoy', 'duel', 'balloon']) { const i = MEDALS.findIndex(q => q.k === k); if (i >= 0) MEDALS.splice(i, 1); }   // 보스·수송대·결투가 없어 이룰 수 없는 훈장
 const statOf = k => (G.save && G.save.stat && G.save.stat[k]) || 0;
 function medalSweep() {   // 이미 기록이 목표를 넘은 훈장(새로 생긴 훈장 등)을 저장을 불러올 때 준다
   if (!G.save) return; const S = G.save.stat || {}, got = G.save.med = G.save.med || {}; let any = false;
@@ -2376,7 +2376,7 @@ const INTEL = [
   { k: 'n1k', lv: 6, n: 'N1K Shiden', d: 'A fast, tough new fighter that out-climbs a Zero', tip: 'Never chase it into a climb', q: 'A faster fighter has reached the front', pt: { plane: 'n1k', z: 6.4 } }
 ];
 INTEL.sort((a, b) => a.lv - b.lv);   // 도감 번호는 처음 나오는 레벨 순서
-for (const k of ['ace', 'squad', 'strider', 'flyboat', 'twin', 'light']) { const i = INTEL.findIndex(q => q.k === k); if (i >= 0) INTEL.splice(i, 1); }   // 나오지 않는 적은 도감에서 뺀다
+for (const k of ['ace', 'squad', 'strider', 'flyboat', 'twin', 'light', 'balloon']) { const i = INTEL.findIndex(q => q.k === k); if (i >= 0) INTEL.splice(i, 1); }   // 나오지 않는 적은 도감에서 뺀다
 const intelAt = L => INTEL.filter(it => it.lv === L);
 const intelSeen = k => !!(G.save && G.save.seen && G.save.seen[k]);
 const unitLv = k => { const it = INTEL.find(q => q.k === k); return it ? it.lv : 1; };
@@ -2774,7 +2774,7 @@ function endMission(win, why) {
   if (win && G.cur && !G.cur.custom) { if (stars >= 3) statAdd('perfect'); if (G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) statAdd('final'); } G.scene = 'result'; if (reward) { sfx('loot', { r: 3 }); buzz([40, 60, 40, 60, 90], 0); }
   if (win && G.cur.gen && !G.cur.skirmish && G.cur.lvl >= MAX_LVL) { G.scene = 'ending'; G.endT0 = performance.now(); }   // 마지막 레벨을 깨면 시상식 엔딩
 }
-const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1, light: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
+const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1, light: 1, balloon: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
 const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -6% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
@@ -3484,7 +3484,7 @@ function shipMgStep(dt) {   // 전함의 대공기관총: 가까이 오면 짧�
 // ───────── 방공 기구: 섬 위에 강철 케이블로 매어 둔 가스 풍선 (8레벨부터) ─────────
 const BALLOONS = [];
 function makeBalloons(M) {
-  BALLOONS.length = 0; const L = (M && M.lvl) || 1; if (!M || !M.gen || !unitOn('balloon', L)) return;
+  BALLOONS.length = 0; const L = (M && M.lvl) || 1; if (!M || !M.gen || REMOVED.balloon || !unitOn('balloon', L)) return;
   const rb = rngOf(((M.seed || 1) ^ 0x6a09e667) >>> 0);
   ISLANDS.forEach((q, k) => {
     const n = L === unitLv('balloon') ? 2 : rb() < 0.25 ? 0 : 1 + (q.big && rb() < 0.6 ? 1 : 0) + (opL(L) >= 16 && rb() < 0.5 ? 1 : 0);

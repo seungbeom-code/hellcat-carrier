@@ -32,7 +32,7 @@ const ZONE_B = 240, ZONE_A = 85, ZONE_L = ZONE_B - ZONE_A;   // 어레스팅 와
 const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
 const PITCH_K = 1.1, PITCH_EASE = 1.2;   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
-const TURN_T = 1.6;   // 선회에 걸리는 시간(초): 가벼워져서 예전(3.2초)의 절반
+const TURN_T = 3.2;   // 선회에 걸리는 시간(초): 속도는 그대로 두고 시간을 2배로 늘려 선회 반경을 2배로
 const HOOK_BACK = 7.5, CRUISE_KT = 270 * SPD, SLOW_KT = 180 * SPD, APP_KT = 120 * TOL;   // 후크 끝 위치, 손을 뗐을 때 순항 속도, 항모 근처 접근 속도
 const MIN_KT = 150 * SPD;   // 날고 있을 때(바퀴를 올린 상태) 속도는 이 아래로 떨어지지 않는다. 방향 전환 중에도 마찬가지
 const TAKEOFF_KT = 138 * TOL, ROTATE_KT = 132 * TOL, TURN_KT = 100 * SPD;   // 이륙과 선회에 필요한 최소 속도

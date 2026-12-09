@@ -1134,6 +1134,7 @@ function shopBuy(k, n) {   // 격납고에서 로켓(rk)·폭탄(bm)을 사거�
   if (G.shopM0 === undefined && hangarOpen()) G.shopM0 = money();   // 이번 보급에서 쓴 돈의 기준
   const price = k === 'rk' ? RK().price : BM().price, slot = k === 'rk' ? RK().slot : BM().slot; G.buy = G.buy || { rk: 0, bm: 0 };
   if (n > 0) {
+    if (bayTank(k)) { G.shopMsg = LANG === 'ko' ? (k === 'rk' ? '로켓' : '폭탄') + ' 베이에 보조 연료통이 달려 있습니다 — 정비창에서 바꾸세요' : 'A drop tank is on that bay — change it in the Arsenal'; return; }
     const can = Math.min(n, Math.floor((payCap() - payUsed()) / slot + 1e-6), Math.floor(money() / price));
     if (can <= 0) { G.shopMsg = money() < price ? 'Not enough money' : 'The plane is full'; return; }
     p.ammo[k] += can; G.buy[k] += can; G.save.money = money() - can * price; G.shopMsg = ''; sfx('clunk');
@@ -1165,6 +1166,7 @@ function shopLayout() {
 }
 function shopPick(k, id) {   // 종류 칩을 눌렀다
   if (!isUnl(id)) { G.shopMsg = (LANG === 'ko' ? '잠긴 종류입니다 — ' : 'Locked — ') + unlockHint(id, LANG === 'ko'); sfx('click'); return; }
+  if (bayTank(k)) { G.save.bay[k] = 'wpn'; saveProg(); }   // 격납고에서 무기 종류를 고르면 그 베이의 연료통을 뗀다
   if (id === shopCur(k)) return; const had = p.ammo[k] || 0; if (G.shopM0 === undefined) G.shopM0 = money();
   if (k === 'rk') setRkType(id); else setBmType(id);
   G.shopMsg = ''; if (had > 0) shopBuy(k, had);   // 실려 있던 만큼 새 종류로 바꿔 싣는다 (돈이나 무게가 모자라면 되는 만큼)
@@ -1233,6 +1235,8 @@ function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 
   for (const [L, ids] of Object.entries(LV_REWARD)) for (const id of ids) if (+L <= b && !isUnl(id)) { G.save.unl[id] = 1; ch = true; }
   if (G.save.up && Object.keys(G.save.up).length) { let rf = 0; for (const k in G.save.up) for (let l = 0; l < (G.save.up[k] || 0); l++) rf += upgCost(l); G.save.money = money() + rf; G.save.up = {}; ch = true; }   // 없앤 기체 강화는 쓴 돈을 돌려준다
   if (G.save.pass && G.save.pass.lucky) { delete G.save.pass.lucky; G.save.money = money() + 3500; ch = true; }   // 없앤 패시브(건 카메라)는 산 값을 돌려준다
+  if (G.save.slots === 3) { G.save.slots = 2; G.save.money = money() + SLOT3_PRICE; ch = true; }   // 없앤 3번째 칸은 산 값을 돌려준다
+  if (G.save.eq && G.save.eq.some((id, i) => G.save.eq.findIndex(q => PART_BAY[q] === PART_BAY[id]) !== i)) { G.save.eq = G.save.eq.filter((id, i) => G.save.eq.findIndex(q => PART_BAY[q] === PART_BAY[id]) === i); ch = true; }   // 베이마다 부품 하나
   if (G.save.eq && G.save.eq.some(id => !PASS[id])) { G.save.eq = G.save.eq.filter(id => PASS[id]); ch = true; }
   if (ch) saveProg();
 }
@@ -1304,53 +1308,82 @@ function drawShield(c) {   // 보호막: 내 비행기 둘레의 푸른 막 (맞
   if (!has('shield') || !(G.shield > 0.5) || !SMOKY[p.mode]) return; const hit = Math.max(0, G.t - (G.shieldHitT ?? -9)), a = 0.1 + 0.25 * Math.max(0, 1 - hit / 0.35) + 0.04 * Math.sin(G.t * 6);
   const tn = p.turn > 0 || p.flip > 0, lx = tn ? 0 : -0.35, ly = tn ? 0 : 0.7 * (p.s || 1), th = p.th || 0, ox = lx * Math.cos(th) - ly * Math.sin(th), oy = lx * Math.sin(th) + ly * Math.cos(th), X = sx(p.x) + ox * cam.z, Y = sy(p.y) - oy * cam.z, R = 13 * cam.z; c.save(); const g = c.createRadialGradient(X, Y, R * 0.55, X, Y, R); g.addColorStop(0, 'rgba(90,180,255,0)'); g.addColorStop(0.85, 'rgba(110,200,255,' + a + ')'); g.addColorStop(1, 'rgba(180,230,255,' + (a * 1.6) + ')'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.restore();   // 비행기 그림 한가운데에
 }
-// ───────── 정비창 (메뉴의 'U'): 강화 · 기관총 · 패시브 ─────────
-const ARS_TAB = [0, 1].map(i => ({ x: 160 + i * 92, y: 70, w: 86, h: 38 }));
-const ARS_GUN = Object.keys(GUNT).map((k, i) => ({ k, x: 160, y: 124 + i * 54, w: 640, h: 48 }));
-const ARS_PAS = Object.keys(PASS).map((k, i) => ({ k, x: 160 + (i % 2) * 324, y: 120 + Math.floor(i / 2) * 54, w: 316, h: 48 }));
-const ARS_SLOT = { x: 484, y: 336, w: 316, h: 40 };
+// ───────── 정비창 (메뉴의 'U'): 비행기 그림 위의 베이를 누르고, 오른쪽 목록에서 달 것을 고른다 ─────────
+// 무기 베이: 기관총 · 로켓(또는 날개 연료통) · 폭탄(또는 동체 연료통). 부품 베이: 엔진 · 조종석 · 동체 · 도장 (베이마다 부품 하나)
+const BAYS = [
+  { k: 'gun', n: 'Gun bay', kk: '기관총 베이', mx: 4.2, my: -0.7, ly: -1 },
+  { k: 'rk', n: 'Rocket bay', kk: '로켓 베이', mx: -1.6, my: -1.9 },
+  { k: 'bm', n: 'Bomb bay', kk: '폭탄 베이', mx: 2.6, my: -3.0 },
+  { k: 'eng', n: 'Engine', kk: '엔진', mx: 7.6, my: 0 },
+  { k: 'pit', n: 'Cockpit', kk: '조종석', mx: 1.2, my: 2.6, ly: -1 },
+  { k: 'body', n: 'Fuselage', kk: '동체', mx: -4.0, my: 0.2 },
+  { k: 'paint', n: 'Paint', kk: '도장', mx: -9.2, my: 3.2, ly: -1 }
+];
+const PART_BAY = { burner: 'eng', nano: 'eng', flare: 'pit', rage: 'pit', magnet: 'pit', shield: 'body', recycle: 'body', stealth: 'paint' };
+const TANK = { rk: { n: 'Wing drop tanks', k: '날개 보조 연료통', d: 'No rockets · fuel +30%', dk: '로켓 대신 연료 +30%', f: 0.3 }, bm: { n: 'Belly drop tank', k: '동체 보조 연료통', d: 'No bombs · fuel +40%', dk: '폭탄 대신 연료 +40%', f: 0.4 } };
+const ARS_X = 330, ARS_Y = 262, ARS_S = 16;   // 비행기 그림의 가운데와 크기 (1m = 16px, 기체는 꼬리 -10.2m ~ 기수 9.3m)
+const bayAt = b => ({ x: ARS_X + b.mx * ARS_S, y: ARS_Y - b.my * ARS_S });
+const bayTank = k => !!(G.save && G.save.bay && G.save.bay[k] === 'tank');   // 로켓·폭탄 베이에 연료통을 달았나
+const tankK = () => 1 + (bayTank('rk') ? TANK.rk.f : 0) + (bayTank('bm') ? TANK.bm.f : 0);
+const ARS_CLOSE = { x: 170, y: 440, w: 130, h: 36 };
+const arsRow = (i, n) => { const h = Math.min(44, Math.floor(330 / Math.max(1, n))); return { x: 512, y: 132 + i * h, w: 290, h: h - 4 }; };
 function arsMsg(t) { G.upMsg = t; }
-function arsGun(id) { if (!isUnl(id)) return arsMsg('Locked — clear missions to unlock this gun'); G.save.gun = id; saveProg(); arsMsg(''); sfx('click'); if (p.ammo) p.ammo.gun = gunMax(); }   // 기종을 바꾸면 그 기관총의 탄약으로 새로 채운다
-function arsPass(id) {
+function arsGun(id) { if (!isUnl(id)) return arsMsg('Locked'); G.save.gun = id; saveProg(); arsMsg(''); sfx('click'); if (p.ammo) p.ammo.gun = gunMax(); }   // 기종을 바꾸면 그 기관총의 탄약으로 새로 채운다
+function bayOpts(bk) {   // 베이에 달 수 있는 것들: { id, ic, nm, d, on, price }
+  const ko = LANG === 'ko';
+  if (bk === 'gun') return Object.keys(GUNT).map(id => { const g = GUNT[id]; return { id, ic: g.ic, nm: ko ? g.k : g.n, d: (ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s', on: GNid() === id }; });
+  if (bk === 'rk' || bk === 'bm') { const T = bk === 'rk' ? RKTS : BMBS, cur = bk === 'rk' ? RKid() : BMid(), tk = bayTank(bk);
+    return Object.keys(T).map(id => ({ id, ic: bk === 'rk' ? '🚀' : '💣', nm: ko ? T[id].k : T[id].n, d: ko ? T[id].dk : T[id].d, on: !tk && cur === id })).concat([{ id: 'tank', ic: '⛽', nm: ko ? TANK[bk].k : TANK[bk].n, d: ko ? TANK[bk].dk : TANK[bk].d, on: tk }]); }
+  return Object.keys(PASS).filter(id => PART_BAY[id] === bk).map(id => { const P = PASS[id]; return { id, ic: P.ic, nm: ko ? P.k : P.n, d: ko ? P.dk : P.d, on: (G.save.eq || []).includes(id), price: owned('pass', id) ? 0 : P.price }; });
+}
+function bayPick(bk, id) {   // 베이에 단다 (부품은 같은 베이의 다른 부품을 떼고 단다, 단 것을 다시 누르면 뗀다)
+  const ko = LANG === 'ko', play = G.scene === 'play' && p.ammo;
+  if (bk === 'gun') return arsGun(id);
+  if (bk === 'rk' || bk === 'bm') { G.save.bay = G.save.bay || {};
+    if (id === 'tank') { if (bayTank(bk)) return; if (play && p.ammo[bk] > 0) { G.save.money = money() + p.ammo[bk] * (bk === 'rk' ? RK() : BM()).price; p.ammo[bk] = 0; if (p.loaded) p.loaded[bk] = false; } G.save.bay[bk] = 'tank'; }   // 실려 있던 무기는 산 값에 되판다
+    else { G.save.bay[bk] = 'wpn'; if (play) (bk === 'rk' ? setRkType : setBmType)(id); else G.save[bk === 'rk' ? 'rkT' : 'bmT'] = id; }
+    saveProg(); arsMsg(''); sfx('clunk'); return; }
   const P = PASS[id]; G.save.eq = G.save.eq || [];
-  if (!owned('pass', id)) { if (money() < P.price) return arsMsg('Not enough money — earn more in operations'); G.save.money = money() - P.price; G.save.pass = G.save.pass || {}; G.save.pass[id] = 1; sfx('green'); }
-  const i = G.save.eq.indexOf(id); if (i >= 0) G.save.eq.splice(i, 1); else if (G.save.eq.length < slots()) G.save.eq.push(id); else return (saveProg(), arsMsg('All slots are full — tap an equipped item to take it off'));
+  if (!owned('pass', id)) { if (money() < P.price) return arsMsg(ko ? '돈이 모자랍니다 — 작전에서 더 버세요' : 'Not enough money — earn more in operations'); G.save.money = money() - P.price; G.save.pass = G.save.pass || {}; G.save.pass[id] = 1; sfx('green'); }
+  const i = G.save.eq.indexOf(id); if (i >= 0) G.save.eq.splice(i, 1); else { G.save.eq = G.save.eq.filter(q => PART_BAY[q] !== bk); G.save.eq.push(id); sfx('clunk'); }
   saveProg(); arsMsg('');
 }
-function arsSlot() { if (slots() >= 3) return; if (money() < SLOT3_PRICE) return arsMsg('Not enough money — earn more in operations'); G.save.money = money() - SLOT3_PRICE; G.save.slots = 3; saveProg(); sfx('green'); }
+function drawBayGear(c) {   // 비행기 그림에 단 것을 함께 그린다 (단위 m, 위가 +)
+  if (bayTank('rk')) { c.fillStyle = '#c9d2da'; c.beginPath(); c.ellipse(-0.6, -1.75, 2.2, 0.5, 0, 0, 7); c.fill(); c.fillStyle = '#8f9aa4'; c.fillRect(-0.9, -1.45, 0.6, 0.35); }
+  else for (let k = 0; k < 3; k++) { const y = -1.6 - k * 0.32; c.fillStyle = '#b8bfc6'; c.fillRect(-2.6 + k * 0.4, y, 2.6, 0.22); c.fillStyle = '#d8402a'; c.fillRect(0.0 + k * 0.4, y, 0.45, 0.22); }
+  if (bayTank('bm')) { c.fillStyle = '#c9d2da'; c.beginPath(); c.ellipse(1.6, -2.65, 2.8, 0.62, 0, 0, 7); c.fill(); c.fillStyle = '#8f9aa4'; c.fillRect(1.2, -2.2, 0.7, 0.3); }
+  else { c.fillStyle = '#4b5560'; c.beginPath(); c.ellipse(1.8, -2.65, 1.6, 0.55, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(0.4, -2.65); c.lineTo(-0.2, -2.1); c.lineTo(-0.2, -3.2); c.closePath(); c.fill(); c.fillStyle = '#8f9aa4'; c.fillRect(1.6, -2.2, 0.3, 0.3); }
+}
 function drawArsenal(c) {
-  const ko = LANG === 'ko', tab = G.arsTab === 2 ? 2 : 1;
+  const ko = LANG === 'ko', sel = BAYS.find(b => b.k === G.arsBay) || BAYS[0];
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
-  ['Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i + 1 === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
-  c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
-  { const gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,0.12)'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
-    c.save(); c.translate(662, 92); c.scale(4.1, -4.1); { const oc = ctx; ctx = c; try { drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); } finally { ctx = oc; } } c.restore();   // 정비창의 내 비행기
+  c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = '900 22px system-ui,sans-serif'; c.fillText(ko ? '🔧 정비창' : '🔧 Arsenal', 164, 92);
+  c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '비행기의 베이를 누르고 오른쪽에서 달 것을 고르세요' : 'Tap a bay on the plane, then pick what to mount', 164, 112);
+  c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
+  { const gl = c.createRadialGradient(ARS_X, ARS_Y, 10, ARS_X, ARS_Y, 190); gl.addColorStop(0, 'rgba(90,140,200,0.22)'); gl.addColorStop(1, 'rgba(90,140,200,0)'); c.fillStyle = gl; c.fillRect(150, 120, 350, 300); }
+  c.save(); c.translate(ARS_X, ARS_Y); c.scale(ARS_S, -ARS_S); { const oc = ctx; ctx = c; try { drawPlane({ gear: false, flaps: false, hook: false, thr: 0.4 }); drawBayGear(c); } finally { ctx = oc; } } c.restore();
+  for (const b of BAYS) {   // 베이 단추: 단 것의 아이콘, 고른 베이는 노란 테
+    const q = bayAt(b), on = b === sel, O = bayOpts(b.k).find(o => o.on), pul = on ? 1 + 0.12 * Math.sin(performance.now() / 160) : 1;
+    c.fillStyle = on ? 'rgba(255,200,61,0.95)' : O ? 'rgba(30,50,74,0.92)' : 'rgba(30,50,74,0.6)'; c.beginPath(); c.arc(q.x, q.y, 15 * pul, 0, 7); c.fill();
+    c.strokeStyle = on ? '#fff' : O ? '#5ee37a' : 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.stroke();
+    c.textAlign = 'center'; c.font = '15px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(O ? O.ic : '+', q.x, q.y + 5);
+    c.font = '800 11px system-ui,sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,16,24,0.9)'; const lb = ko ? b.kk : b.n; const ly = b.ly ? q.y - 21 : q.y + 29; c.strokeText(lb, q.x, ly); c.fillStyle = on ? '#ffd23f' : '#dbe4ee'; c.fillText(lb, q.x, ly);
   }
-  const card = (r, hi, col) => { c.fillStyle = hi ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); if (col) { c.strokeStyle = col; c.lineWidth = 2; c.stroke(); } };
-  const chip = (x, y, txt, col, fg) => { c.font = '800 13px system-ui,sans-serif'; const w = c.measureText(txt).width + 18; c.fillStyle = col; c.beginPath(); c.roundRect(x - w, y - 15, w, 26, 8); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, x - w / 2, y + 3); };
-  if (tab === 1) {
-    for (const r of ARS_GUN) {
-      const g = GUNT[r.k], own = owned('gun', r.k), eq = (G.save.gun || 'm2') === r.k;
-      card(r, eq, eq ? '#ffd23f' : null); c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(g.ic, r.x + 12, r.y + 33);
-      c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(ko ? g.k : g.n, r.x + 50, r.y + 20);
-      c.fillStyle = '#9fb3c8'; { const gd = (ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s · ' + (ko ? '위력 ' : 'Power ') + 'x' + g.dm; fitFont(c, gd, 14, '600', r.w - 200); c.fillText(gd, r.x + 50, r.y + 39); }
-      chip(r.x + r.w - 10, r.y + 24, eq ? (ko ? '장착 중' : 'Equipped') : own ? (ko ? '장착' : 'Equip') : '🔒 ' + unlockHint(r.k, ko), eq ? '#ffc83d' : own ? 'rgba(52,120,190,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#1c1405' : '#fff');
-    }
-  } else {
-    const eqN = (G.save.eq || []).length;
-    for (const r of ARS_PAS) {
-      const P = PASS[r.k], own = owned('pass', r.k), eq = (G.save.eq || []).includes(r.k);
-      card(r, eq, eq ? '#5ee37a' : null); c.textAlign = 'left'; c.font = '22px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(P.ic, r.x + 10, r.y + 32);
-      c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? P.k : P.n, r.x + 44, r.y + 19); c.fillStyle = '#9fb3c8'; { const ct = eq ? '✓' : own ? (ko ? '장착' : 'Equip') : fmt$(P.price); c.font = '800 13px system-ui,sans-serif'; const cw = c.measureText(ct).width + 18, mw = Math.min(180, (r.w - 44 - cw - 18) * (IS_TOUCH ? 0.8 : 1)); fitFont(c, ko ? P.dk : P.d, 13, '600', mw); c.fillText(ko ? P.dk : P.d, r.x + 44, r.y + 37); }
-      chip(r.x + r.w - 8, r.y + 24, eq ? '✓' : own ? (ko ? '장착' : 'Equip') : fmt$(P.price), eq ? '#5ee37a' : own ? 'rgba(52,120,190,0.95)' : money() >= P.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)', eq ? '#06210d' : '#fff');
-    }
-    const r = ARS_SLOT; card(r, false, null); c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText((ko ? '장착 칸 ' : 'Slots ') + eqN + ' / ' + slots(), r.x + 12, r.y + 25);
-    if (slots() < 3) chip(r.x + r.w - 8, r.y + 20, (ko ? '3번째 칸 ' : '3rd slot ') + fmt$(SLOT3_PRICE), money() >= SLOT3_PRICE ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)');
-  }
-  c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; c.fillText(G.upMsg, 480, 456); }
-  c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(UPG_CLOSE.x, UPG_CLOSE.y, UPG_CLOSE.w, UPG_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText('Close (Esc)', 480, UPG_CLOSE.y + 25);
-  c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; c.fillText(IS_TOUCH ? 'Earn money from bounties and operations' : 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations', 480, 478);
+  { const tf = tankK(); if (tf > 1) { c.textAlign = 'center'; c.fillStyle = '#8df0a8'; c.font = '800 12px system-ui,sans-serif'; c.fillText((ko ? '⛽ 연료 +' : '⛽ Fuel +') + Math.round((tf - 1) * 100) + '%', ARS_X, 404); } }
+  const opts = bayOpts(sel.k);   // 오른쪽: 고른 베이에 달 수 있는 것
+  c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = '900 17px system-ui,sans-serif'; c.fillText(ko ? sel.kk : sel.n, 512, 124);
+  opts.forEach((o, i) => { const r = arsRow(i, opts.length), small = r.h < 38;
+    c.fillStyle = o.on ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 8); c.fill(); if (o.on) { c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke(); }
+    c.textAlign = 'left'; c.font = (small ? 16 : 19) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(o.ic, r.x + 8, r.y + r.h / 2 + 6);
+    c.fillStyle = '#fff'; fitFont(c, (i + 1) + '. ' + o.nm, small ? 12 : 13, '800', 160); c.fillText((i + 1) + '. ' + o.nm, r.x + 36, r.y + (small ? 14 : 16));
+    c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31));
+    const ct = o.on ? (ko ? '장착 중' : 'On') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
+    c.fillStyle = o.on ? '#ffc83d' : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
+  if (PART_BAY && !['gun', 'rk', 'bm'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
+  c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
+  c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
+  if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기' : 'Q / E: change bay · 1-9: pick', 312, 462); }
   c.textAlign = 'left';
 }
 const ENCH_RATE = [1, 1, 1, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2, 0.13], ENCH_MAX = 10;   // +0~+2 는 안전, 그 뒤로 점점 어렵다
@@ -1413,19 +1446,17 @@ function drawLvUp(m) {   // 레벨 업 축하 (약 2.5초)
   c.font = '800 16px system-ui,sans-serif'; c.lineWidth = 5; const t2 = ko ? '스킬 포인트 +1 — 정비창 스킬 탭에서 배우세요' : '+1 skill point — spend it in the hangar Skills tab'; c.strokeText(t2, 0, 30); c.fillStyle = '#fff'; c.fillText(t2, 0, 30); c.restore();
 }
 function arsTap(m) {
-  const ti = ARS_TAB.findIndex(r => inR(m, r)); if (ti >= 0) { G.arsTab = ti + 1; G.upMsg = ''; return; }
-  const tab = G.arsTab === 2 ? 2 : 1;
-  if (tab === 1) { const r = ARS_GUN.find(r => inR(m, r)); if (r) { arsGun(r.k); return; } }
-  else { const r = ARS_PAS.find(r => inR(m, r)); if (r) { arsPass(r.k); return; } if (inR(m, ARS_SLOT)) { arsSlot(); return; } }
-  if (inR(m, UPG_CLOSE) || m.x < 140 || m.x > 820 || m.y < 56 || m.y > 488) G.upg = false;
+  for (const b of BAYS) { const q = bayAt(b); if (Math.hypot(m.x - q.x, m.y - q.y) < 22) { G.arsBay = b.k; G.upMsg = ''; sfx('click'); return; } }
+  const bk = G.arsBay || 'gun', opts = bayOpts(bk); for (let i = 0; i < opts.length; i++) if (inR(m, arsRow(i, opts.length))) { bayPick(bk, opts[i].id); return; }
+  if (inR(m, ARS_CLOSE) || m.x < 140 || m.x > 820 || m.y < 56 || m.y > 488) G.upg = false;
 }
 function arsKey(e) {
-  const tab = G.arsTab === 2 ? 2 : 1, n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
-  if (e.code === 'KeyQ') { G.arsTab = tab === 1 ? 2 : 1; G.upMsg = ''; } else if (e.code === 'KeyE' || e.code === 'Tab') { G.arsTab = tab === 1 ? 2 : 1; G.upMsg = ''; }
-  else if (n !== undefined) { if (tab === 1 && ARS_GUN[n]) arsGun(ARS_GUN[n].k); else if (tab === 2 && ARS_PAS[n]) arsPass(ARS_PAS[n].k); }
+  const bi = Math.max(0, BAYS.findIndex(b => b.k === (G.arsBay || 'gun'))), n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
+  if (e.code === 'KeyQ' || e.code === 'ArrowLeft' || e.code === 'ArrowUp') { G.arsBay = BAYS[(bi + BAYS.length - 1) % BAYS.length].k; G.upMsg = ''; }
+  else if (e.code === 'KeyE' || e.code === 'Tab' || e.code === 'ArrowRight' || e.code === 'ArrowDown') { G.arsBay = BAYS[(bi + 1) % BAYS.length].k; G.upMsg = ''; }
+  else if (n !== undefined) { const bk = BAYS[bi].k, o = bayOpts(bk)[n]; if (o) bayPick(bk, o.id); }
   else if (e.code === 'Escape' || e.code === 'KeyU' || e.code === 'Enter') G.upg = false;
 }
-
 // ───────── 보스: 작전 중 가끔 나타나는 거대 병기 5종 (직접 디자인한 가상의 병기). 무기로 파괴하면 큰 현상금과 희귀 이상 아이템 3개 ─────────
 const BOSSES = {
   strider: { n: "Iron Strider 'Tetsujin'", k: "강철 보행병기 '테츠진'", w: 20, h: 27, hp: 320, fly: false, sp: 5, bounty: 3000 }
@@ -2831,7 +2862,7 @@ const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs an
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => 0;   // 기체 강화 시스템 삭제 (사용자 요청)
 const gunK = () => (1 + 0.12 * upLv('gun')) * enK(GNid()) * (skOn('a1') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1);
-const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel') + (skOn('m2') ? 0.25 : 0));   // 연료 탱크 강화
+const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel') + (skOn('m2') ? 0.25 : 0)) * tankK();   // 연료 탱크 강화
 const starsLeft = () => starSum() - ((G.save && G.save.spent) || 0);
 function buyUpg(i) {
   const u = UPG[i]; if (!u) return; const lv = upLv(u.k);
@@ -2839,7 +2870,7 @@ function buyUpg(i) {
   const cost = upgCost(lv); if (money() < cost) { G.upMsg = 'Not enough money — earn more in operations'; return; }
   G.save.up = G.save.up || {}; G.save.up[u.k] = lv + 1; G.save.money = money() - cost; saveProg(); G.upMsg = ''; sfx('green');
 }
-function loadAmmo(i) { const a = { ...LOAD_AMMO[i] }, k = 1 + 0.15 * upLv('ammo') + (skOn('m4') ? 0.2 : 0); for (const w of ['rk', 'bm', 'tp']) if (a[w]) a[w] = Math.round(a[w] * k); a.gun = gunMax(); return a; }   // 기관총탄은 기종별 최대치까지 채운다
+function loadAmmo(i) { const a = { ...LOAD_AMMO[i] }, k = 1 + 0.15 * upLv('ammo') + (skOn('m4') ? 0.2 : 0); for (const w of ['rk', 'bm', 'tp']) if (a[w]) a[w] = Math.round(a[w] * k); if (bayTank('rk')) a.rk = 0; if (bayTank('bm')) a.bm = 0; a.gun = gunMax(); return a; }   // 기관총탄은 기종별 최대치까지 채운다
 const UPG_BTN = [0, 1, 2, 3, 4, 5].map(i => ({ x: 650, y: 122 + i * 46, w: 120, h: 38 })), UPG_CLOSE = { x: 400, y: 408, w: 160, h: 38 };
 function drawUpg(c) {
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);

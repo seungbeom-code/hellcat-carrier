@@ -1903,7 +1903,7 @@ const LOG_BTN = { x: -999, y: -999, w: 0, h: 0 }; let LOG_PAGE = 0;   // (예전
 const LOGB = { x: 320, w: 320, y1: 500, h1: 30, lines: 4, lh: 24 };   // 맨 아래 기록창: 접으면 한 줄, 펴면 4줄
 const logRect = () => G.logBig ? { x: LOGB.x, y: LOGB.y1 + LOGB.h1 - (LOGB.lines * LOGB.lh + 12), w: LOGB.w, h: LOGB.lines * LOGB.lh + 12 } : { x: LOGB.x, y: LOGB.y1, w: LOGB.w, h: LOGB.h1 };
 const logUp = () => { const r = logRect(); return { x: r.x + r.w - 30, y: r.y + 4, w: 26, h: (r.h - 12) / 2 }; }, logDn = () => { const r = logRect(); return { x: r.x + r.w - 30, y: r.y + 8 + (r.h - 12) / 2, w: 26, h: (r.h - 12) / 2 }; };
-function logBarOn() { return G.save && !(G.scene === 'play' && (hangarOpen() || G.result || G.intro || overElev() || landBtnOn())) && !(G.scene === 'menu' && (G.upg || G.files || G.medals || G.help || G.news)); }
+function logBarOn() { return false; }   // 맨 아래 기록창(채팅창)은 없앴다 (기록은 계속 남는다)
 function drawLogBox(c) {   // 기록창 그리기 (설계 좌표)
   if (!logBarOn()) return; const ko = LANG === 'ko', L = G.save.log || [], r = logRect(), n = G.logBig ? LOGB.lines : 1, maxOff = Math.max(0, L.length - n); G.logOff = clamp(G.logOff || 0, 0, maxOff);
   c.save(); c.fillStyle = G.logBig ? 'rgba(8,16,28,0.92)' : 'rgba(8,16,28,0.62)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.strokeStyle = 'rgba(170,205,255,0.35)'; c.lineWidth = 1.2; c.stroke();

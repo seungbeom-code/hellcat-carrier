@@ -293,7 +293,7 @@ function airStep(dt) {
   if (Math.abs(p.in) <= 0.05 && !p.turnPend && lowL > 0 && !p.stalled && p.gh > -0.45) p.gh = Math.max(-0.45, p.gh - lowL * 0.35 * dt);   // 느리면 날개가 몸무게를 덜 받쳐 기수가 처진다 (빠를수록 덜)
   else if (Math.abs(p.in) <= 0.05 && !p.turnPend && !p.gear && !p.stalled && !G.auto && p !== WP && p.gh > G_SAG_MAX) p.gh = Math.max(G_SAG_MAX, p.gh - G_SAG * Math.cos(gam) * dt);   // 중력: 손을 떼고 있으면 경로가 아주 조금씩 아래로 처진다 (자동조종·동료기는 그대로)   // 착함 속도가 2배라 경사는 절반: 내려오는 속도는 예전과 같다
   // 조종은 '몇 g로 당기는가'로 한다: 경로가 휘는 만큼 양력이 필요하고, 느릴수록 낼 수 있는 g가 작아진다 (속도가 모자라면 아무리 당겨도 안 올라간다)
-  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + PITCH_K * (p.in > 0 ? p.in * (1 - 0.7 * lowL) * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
+  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + PITCH_K * (p === WP ? 1 : AF().turn || 1) * (p.in > 0 ? p.in * (1 - 0.7 * lowL) * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
   nCmd = Math.max(-0.6, nCmd);
   let aCmd = clamp(((nCmd * GRAV / (q * df)) - cl0) / 5, (-cm * 0.8 - cl0) / 5, as * 0.96);   // 그 g를 내는 데 필요한 받음각 (실속 받음각 아래로 제한)
   if (p.stalled) aCmd = -0.14;
@@ -1288,6 +1288,7 @@ function stepArsenal(dt) {   // 매 순간: 불바다, 불붙은 표적·적기,
   const quiet = G.t - (G.lastHitT || -99);
   if (has('shield') && quiet > 5) G.shield = Math.min(30, (G.shield || 0) + 6 * dt);
   if ((has('nano') || skOn('d3')) && p.mode === 'air' && quiet > 3) p.hp = Math.min(100, p.hp + ((has('nano') ? 1.5 : 0) + (skOn('d3') ? 1 : 0)) * dt);
+  if (AF().rep > 0 && p.mode === 'air' && quiet > 3 && p.hp > 0) p.hp = Math.min(100, p.hp + AF().rep * dt);   // 기체 자동 수리
 }
 function drawNapalm(c) {   // 네이팜: 불붙은 땅의 붉은 띠와 그 위의 아지랑이 빛
   for (const z of FIREZ) {
@@ -1323,10 +1324,12 @@ const BAYS = [
   { k: 'af', n: 'Airframe', kk: '기체', sx: 450, sy: 172 }
 ];
 const AIRF = {
-  f6f: { n: 'F6F Hellcat', k: 'F6F 헬캣', buy: 0, thr: 1, arm: 1, fuel: 1, pay: 1, d: 'Standard airframe', dk: '기본 기체. 균형 잡힌 성능', pal: null },
-  f4u: { n: 'F4U Corsair', k: 'F4U 콜세어', buy: 15000, thr: 1.15, arm: 1, fuel: 1.1, pay: 1.25, d: 'Thrust +15% · payload +25% · fuel +10%', dk: '추력 +15% · 적재량 +25%', pal: { body: '#4a6a8a', belly: '#eef0f2', cowl: '#34506e', top: '#47678a', topE: '#3d5a76', bot: '#e3e7eb', botE: '#bcc4cc', tail: '#45647f', mid: '#7f9bb8', far: '#334e69', flap: '#2f4963', mark: null } },
-  f8f: { n: 'F8F Bearcat', k: 'F8F 베어캣', buy: 40000, thr: 1.3, arm: 0.8, fuel: 1.15, pay: 1.1, d: 'Thrust +30% · damage taken -20% · fuel +15% · payload +10%', dk: '추력 +30% · 피해 -20% · 연료 +15%', pal: { body: '#163a78', belly: '#163a78', cowl: '#b8322a', top: '#1a4286', topE: '#12306a', bot: '#14356f', botE: '#0f2a5a', tail: '#133570', mid: '#2a56a0', far: '#0f2a5e', flap: '#0e2856', mark: null } }
+  f6f: { n: 'F6F Hellcat', k: 'F6F 헬캣', buy: 0, thr: 1, arm: 1, fuel: 1, pay: 1, atk: 1, turn: 1, rep: 0, d: 'Standard airframe', dk: '기본 기체', pal: null },
+  f4u: { n: 'F4U Corsair', k: 'F4U 콜세어', buy: 15000, thr: 1.15, arm: 0.88, fuel: 1.15, pay: 1.25, atk: 1.1, turn: 1.1, rep: 0.5, d: 'Better in every way', dk: '모든 성능이 더 좋음', pal: { body: '#4a6a8a', belly: '#eef0f2', cowl: '#34506e', top: '#47678a', topE: '#3d5a76', bot: '#e3e7eb', botE: '#bcc4cc', tail: '#45647f', mid: '#7f9bb8', far: '#334e69', flap: '#2f4963', mark: null } },
+  f8f: { n: 'F8F Bearcat', k: 'F8F 베어캣', buy: 40000, thr: 1.3, arm: 0.75, fuel: 1.3, pay: 1.4, atk: 1.2, turn: 1.2, rep: 1, d: 'Best in every way', dk: '모든 성능이 가장 좋음', pal: { body: '#163a78', belly: '#163a78', cowl: '#b8322a', top: '#1a4286', topE: '#12306a', bot: '#14356f', botE: '#0f2a5a', tail: '#133570', mid: '#2a56a0', far: '#0f2a5e', flap: '#0e2856', mark: null } }
 };
+const AF_STATS = [['thr', '추력', 'Thrust', 1, 1.3], ['arm', '튼튼함', 'Armor', 1, 0.75], ['fuel', '연료', 'Fuel', 1, 1.3], ['pay', '적재량', 'Payload', 1, 1.4], ['atk', '공격력', 'Attack', 1, 1.2], ['turn', '선회', 'Turning', 1, 1.2], ['rep', '자동 수리', 'Self-repair', 0, 1]];   // [키, 이름, 영문, 기본값, 최고값]
+const afPct = (A, k) => { const v = A[k] ?? (k === 'rep' ? 0 : 1); if (k === 'rep') return v > 0 ? '+' + v + '/s' : '-'; const d = Math.round((k === 'arm' ? 1 - v : v - 1) * 100); return d > 0 ? '+' + d + '%' : '-'; };
 const AFid = () => { const id = (G.save && G.save.af) || 'f6f'; return AIRF[id] && isUnl('af_' + id) ? id : 'f6f'; }, AF = () => AIRF[AFid()], myPal = () => AF().pal || PAL_F6F;
 const PART_BAY = { burner: 'eng', nano: 'eng', flare: 'pit', rage: 'pit', magnet: 'pit', shield: 'body', recycle: 'body', stealth: 'paint' };
 const TANK = { rk: { buy: 3000, n: 'Wing drop tanks', k: '날개 보조 연료통', d: 'No rockets · fuel +30%', dk: '로켓 대신 연료 +30%', f: 0.3 }, bm: { buy: 4000, n: 'Belly drop tank', k: '동체 보조 연료통', d: 'No bombs · fuel +40%', dk: '폭탄 대신 연료 +40%', f: 0.4 } };
@@ -1367,6 +1370,14 @@ function drawBayGear(c) {   // 비행기 그림에 단 것을 함께 그린다 (
   if (bayTank('bm')) { c.fillStyle = '#c9d2da'; c.beginPath(); c.ellipse(1.6, -2.65, 2.8, 0.62, 0, 0, 7); c.fill(); c.fillStyle = '#8f9aa4'; c.fillRect(1.2, -2.2, 0.7, 0.3); }
   else { c.fillStyle = '#4b5560'; c.beginPath(); c.ellipse(1.8, -2.65, 1.6, 0.55, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(0.4, -2.65); c.lineTo(-0.2, -2.1); c.lineTo(-0.2, -3.2); c.closePath(); c.fill(); c.fillStyle = '#8f9aa4'; c.fillRect(1.6, -2.2, 0.3, 0.3); }
 }
+function drawAfTable(c, ko, y0) {   // 기체 속성 비교표: 비쌀수록 모든 칸이 좋다
+  const ids = Object.keys(AIRF), cur = AFid(), cx = i => 652 + i * 56, rh = 20;
+  c.fillStyle = 'rgba(14,24,38,0.9)'; c.beginPath(); c.roundRect(512, y0, 290, 26 + AF_STATS.length * rh + 4, 8); c.fill();
+  ids.forEach((id, i) => { if (id === cur) { c.fillStyle = 'rgba(255,210,63,0.16)'; c.beginPath(); c.roundRect(cx(i) - 27, y0 + 3, 54, 22 + AF_STATS.length * rh + 2, 6); c.fill(); }
+    c.textAlign = 'center'; c.fillStyle = id === cur ? '#ffd23f' : '#dbe4ee'; c.font = '800 12px system-ui,sans-serif'; c.fillText(id.toUpperCase(), cx(i), y0 + 18); });
+  AF_STATS.forEach(([k, kk, kn], j) => { const y = y0 + 22 + (j + 1) * rh - 4; c.textAlign = 'left'; c.fillStyle = '#9fb3c8'; c.font = '700 12px system-ui,sans-serif'; c.fillText(ko ? kk : kn, 522, y);
+    ids.forEach((id, i) => { const t = afPct(AIRF[id], k); c.textAlign = 'center'; c.fillStyle = t === '-' ? '#6c7a8a' : '#7ee89a'; c.font = '800 12px system-ui,sans-serif'; c.fillText(t, cx(i), y); }); });
+}
 function drawArsenal(c) {
   const ko = LANG === 'ko', sel = BAYS.find(b => b.k === G.arsBay) || BAYS[0];
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
@@ -1394,6 +1405,7 @@ function drawArsenal(c) {
     c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31)); c.restore();
     const ct = o.on ? (ko ? '장착 중' : 'On') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
     c.fillStyle = o.on ? '#ffc83d' : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
+  if (sel.k === 'af') drawAfTable(c, ko, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 8);
   if (!['gun', 'rk', 'bm', 'af'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
@@ -1773,7 +1785,7 @@ const DROP = {
   mech: [1, [0, 0, 40, 40, 20], 3000, 3]   // 보스 로봇: 희귀 이상만 3개
 };
 const LOOT = [], FLOATS = [];
-const dmgBuf = () => (G.t < (G.bufDmg || 0) ? 2 : 1) * (G.t < (G.bufRage || 0) ? 1.5 : 1);
+const dmgBuf = () => (G.t < (G.bufDmg || 0) ? 2 : 1) * (G.t < (G.bufRage || 0) ? 1.5 : 1) * (AF().atk || 1);   // 기체 공격력도 곱한다
 function rollRarity(w) { const tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, ri = 0; while (ri < 4 && r >= w[ri]) { r -= w[ri]; ri++; } return ri; }
 function dropItems(src, x, y) {
   if (true) return;   // 아이템 시스템 삭제 (사용자 요청)

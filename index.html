@@ -4141,7 +4141,7 @@ function stepProj(dt) {
       tseg = q.k === 'r' || q.k === 'm' ? hitTreeSeg(q, dt) : q.k === 'b' ? hitTreeSeg(q, dt, true) : null, tree0 = tseg ? tseg.t : null,   // 기관총·로켓·폭탄 모두 나무에 닿는지 본다
       g = gh(q.x), ground = g > 0 && q.y <= g, sea = !ground && q.y <= 0;
     tree = tree0;
-    if (tree && q.k === 'b') { q.pass = q.pass || new Set(); if (q.pass.has(tree)) tree = null; else { q.pass.add(tree); if (Math.random() >= 0.5) tree = null; else if (!hit) { q.x = tseg.x; q.y = tseg.y; } } }   // 기관총탄은 나무에 닿아도 50%만 걸리고, 나머지는 잎·가지 사이로 지나간다 (나무마다 한 번만 정한다)
+    if (tree && q.k === 'b') { q.pass = q.pass || new Set(); if (q.pass.has(tree)) tree = null; else { q.pass.add(tree); if (Math.random() >= 0.25) tree = null; else if (!hit) { q.x = tseg.x; q.y = tseg.y; } } }   // 기관총탄은 나무에 닿아도 25%만 걸리고, 나머지는 잎·가지 사이로 지나간다 (나무마다 한 번만 정한다)
     if (tree && (q.k === 'r' || q.k === 'm')) { q.pass = q.pass || new Set(); if (q.pass.has(tree)) tree = null; else { q.pass.add(tree); if (Math.random() >= 0.5) tree = null; else if (!hit) { q.x = tseg.x; q.y = tseg.y; } } }   // 로켓·폭탄은 나무 아래쪽 절반에 닿으면 50% 확률로 터진다 (윗부분 잎은 그냥 지나간다, 나무마다 한 번만 정한다)
     if (!(hit || tree || ground || sea)) { if (q.life <= 0) PROJ.splice(i, 1); continue; }
     if (q.k === 'b') {

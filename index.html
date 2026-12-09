@@ -158,7 +158,7 @@ Object.assign(KO, {
   'A named enemy ace hunts you one on one. Shoot him down.': '이름난 적 에이스가 1대1로 쫓아옵니다. 격추하세요.', 'Trucks drive to the depot at the end of the island. Wreck them before they get there.': '트럭이 섬 끝의 창고로 달립니다. 닿기 전에 부수세요.', 'Shoot down the Zeros and wreck the planes parked on the runways.': '제로센을 격추하고 활주로에 세워 둔 적기를 부수세요.', 'Fly through the yellow zones below 150 m. Nothing needs to be shot.': '노란 구역을 150m 아래로 지나가세요. 쏠 필요는 없습니다.',
   'Create missions in editor.html (PC)': '임무는 PC 브라우저에서 editor.html로 만듭니다',
   'Tap for the next page (1/2)': '누르면 다음 쪽 (1/2)',
-  'Earn money from bounties and operations': '돈은 현상금·작전 보수로 법니다', 'Other types are locked — clear missions to unlock them': '다른 종류는 잠겨 있습니다 — 미션을 깨면 풀립니다', 'Locked — clear missions to unlock this gun': '잠김 — 미션을 깨면 풀립니다', 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations': 'Q / E: 탭 바꾸기 · 1~9 선택 · 돈은 현상금·작전 보수로 법니다',
+  'Earn money from bounties and operations': '돈은 현상금·작전 보수로 법니다', 'Other types are locked — buy them in the Arsenal': '다른 종류는 아직 없습니다 — 정비창에서 사세요', 'Locked — clear missions to unlock this gun': '잠김 — 미션을 깨면 풀립니다', 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations': 'Q / E: 탭 바꾸기 · 1~9 선택 · 돈은 현상금·작전 보수로 법니다',
   'Lt (jg)': '중위',
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
   'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -6% per level': '단계마다 받는 피해 -6%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
@@ -201,7 +201,7 @@ const G = { t: 0, stickers: [], result: null, assist: true, lso: null, lsoT: 0, 
 let p;
 function reset() {
   p = { mode: 'taxi', x: 0, y: DECK_Y + WH, vx: SHIP_V, vy: 0, th: 0, a: 0.035, s: 1, in: 0, thr: 0,
-        gear: true, flaps: true, hook: false, turnPend: false, stalled: false, slowTurn: false, gunT: 0, rkT: 0, bmT: 0, ammo: baseAmmo(), fuel: LOADS[G.loadout].fuel, fuelMax: LOADS[G.loadout].fuel, hp: 100, lock: 0, flip: 0, flipFrom: 1, pushT: 0, el: null, xr: START_XR, vr: 0, held: true, flagT: 0,
+        gear: true, flaps: true, hook: false, turnPend: false, stalled: false, slowTurn: false, gunT: 0, rkT: 0, bmT: 0, ammo: baseAmmo(), fuel: fuelCap(G.loadout), fuelMax: fuelCap(G.loadout), hp: 100, lock: 0, flip: 0, flipFrom: 1, pushT: 0, el: null, xr: START_XR, vr: 0, held: true, flagT: 0,
         landing: false, wire: -1, turn: 0, go: false, off: false, liftT: 0, wx: null, eng: false, ld: 1, relT: 0, engT: 0, tookOff: false, prevY: DECK_Y + WH,
         ap: { maxErr: 0, maxSpd: 0, on: false }, td: null };
   p.x = ship.x + p.xr;
@@ -215,7 +215,7 @@ function aero(V, alpha) {   // 앞쪽 기준(오른쪽·왼쪽을 보든 같다)
   const cl0 = CL_BASE + (p.gear ? CL_FLAP : 0), cm = clMax(), as = (cm - cl0) / 5;
   const CL = alpha > as ? Math.max(0.5, cm - 2.8 * (alpha - as)) : Math.max(-cm, 5 * alpha + cl0);   // 임계 받음각을 넘으면 양력이 갑자기 줄어든다(실속)
   const q = KL * V * V, thr = p.fuel > 0 ? p.thr : 0, dn = airDen();   // 높이 올라갈수록 공기가 희박해 엔진 힘과 날개 양력이 줄어든다
-  return { aL: q * CL * (0.25 + 0.75 * dn), aD: KD0 * V * V * (p.gear ? DRAG_GEAR : 1) + q * CL * CL * 0.06, aT: thr * dn * Math.min(AMAX, PWR / Math.max(V, 1)) * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (G.t < (G.bufThr || 0) ? 1.25 : 1) * (has('burner') ? 1.15 : 1) };
+  return { aL: q * CL * (0.25 + 0.75 * dn), aD: KD0 * V * V * (p.gear ? DRAG_GEAR : 1) + q * CL * CL * 0.06, aT: thr * dn * Math.min(AMAX, PWR / Math.max(V, 1)) * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (G.t < (G.bufThr || 0) ? 1.25 : 1) * (has('burner') ? 1.15 : 1) * AF().thr };
 }
 function airDenAt(y) { return clamp(1 - Math.max(0, y - 250) / 400, 0.1, 1); }
 function airDen() { return airDenAt(p.y); }
@@ -361,7 +361,7 @@ function deckStep(dt) {
   p.rollT = fwdK ? (p.rollT || 0) + dt : 0;
   const cl0 = CL_BASE + CL_FLAP, cm = CL_MAX + CL_FLAP;
   {
-    let acc = 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (has('burner') ? 1.15 : 1) * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
+    let acc = 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (has('burner') ? 1.15 : 1) * AF().thr * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
     if (!fwdK) acc = -4;    // 키를 놓으면 천천히 선다
     if (backK) acc = -12;   // 반대 키: 브레이크
     const sp = Math.max(0, p.vr * d + acc * dt); p.vr = sp * d;
@@ -1128,7 +1128,7 @@ function addMoney(n, x, y) {
   saveProg();
 }
 const baseAmmo = () => ({ gun: gunMax(), rk: 0, bm: 0, tp: 0, lb: 550 });   // 기본 지급: 기관총탄은 기종별 최대치까지 (무료)
-const payCap = () => Math.round(16 * (1 + 0.15 * upLv('ammo')));   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸 (예전 48칸의 3분의 1, 사용자 요청)
+const payCap = () => Math.round(16 * (1 + 0.15 * upLv('ammo')) * AF().pay);   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸 (예전 48칸의 3분의 1, 사용자 요청)
 const payUsed = () => (p.ammo.rk || 0) * RK().slot + (p.ammo.bm || 0) * BM().slot;
 function shopBuy(k, n) {   // 격납고에서 로켓(rk)·폭탄(bm)을 사거나(+) 실린 것을 산 값에 되판다(-)
   if (G.shopM0 === undefined && hangarOpen()) G.shopM0 = money();   // 이번 보급에서 쓴 돈의 기준
@@ -1190,27 +1190,25 @@ function shopTap(m) {
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
 // ───────── 무기고: 기관총 5종(정비창에서 사서 장착), 로켓 4종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
 const GUNT = {
-  m2: { n: '.50 cal M2 ×6', k: '12.7mm 기관총 ×6', ic: '🔫', price: 0, rate: 16, dm: 1, spread: 0.02, max: 2400, per: 6, d: 'Standard issue, free. Balanced', dk: '기본 지급(무료). 균형 잡힌 성능' },
-  ap: { n: 'AP .50 cal', k: '철갑탄 기관총', ic: '🎯', price: 1800, rate: 16, dm: 1, hard: 3, spread: 0.02, max: 1800, per: 6, tc: '#bfe6ff', d: 'x3 damage to bunkers and towers', dk: '벙커·타워에 3배 피해' },
-  inc: { n: 'Incendiary .50', k: '소이탄 기관총', ic: '🔥', price: 2200, rate: 16, dm: 0.9, burn: 1, spread: 0.02, max: 2000, per: 6, tc: '#ff8a3c', d: 'Sets targets and planes on fire', dk: '맞은 건물·적기에 불이 붙어 계속 탄다' },
-  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 3000, rate: 9, dm: 2.6, spread: 0.025, max: 880, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Slow, hard-hitting exploding shells', dk: '느리지만 강한 작렬탄' },
-  gat: { n: '"Buzzsaw" Gatling', k: "개틀링 '버즈소'", ic: '🌀', price: 4500, rate: 30, dm: 0.65, spread: 0.05, max: 4000, per: 4, tc: '#ff5ad8', d: 'Huge rate of fire, wide spread', dk: '엄청난 연사력, 넓게 퍼진다' }
+  m2: { n: '.50 cal M2 ×6', k: '12.7mm 기관총 ×6', ic: '🔫', price: 0, buy: 0, rate: 16, dm: 1, spread: 0.02, max: 2400, per: 6, d: 'Standard issue. Balanced', dk: '기본 지급. 균형 잡힌 성능' },
+  ap: { n: 'AP .50 cal', k: '철갑탄 기관총', ic: '🎯', price: 0, buy: 2500, rate: 16, dm: 1.15, hard: 3, spread: 0.02, max: 2000, per: 6, tc: '#bfe6ff', d: 'Damage +15%, x3 to bunkers and towers', dk: '피해 +15%, 벙커·타워에 3배 피해' },
+  inc: { n: 'Incendiary .50', k: '소이탄 기관총', ic: '🔥', price: 0, buy: 6000, rate: 16, dm: 1.3, burn: 1, spread: 0.02, max: 2200, per: 6, tc: '#ff8a3c', d: 'Damage +30%, sets targets and planes on fire', dk: '피해 +30%, 맞은 건물·적기에 불이 붙는다' },
+  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 12000, rate: 10, dm: 2.6, spread: 0.025, max: 1000, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Hard-hitting exploding shells', dk: '강력한 작렬탄' },
+  gat: { n: '"Buzzsaw" Gatling', k: "개틀링 '버즈소'", ic: '🌀', price: 0, buy: 25000, rate: 30, dm: 1, spread: 0.04, max: 4000, per: 4, tc: '#ff5ad8', d: 'Huge rate of fire, the strongest gun', dk: '엄청난 연사력, 가장 강한 기관총' }
 };
 const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 풀며 강해진다
-  r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
-  r3: { n: '3-inch rocket', k: '3인치 로켓', s: '3"', sk: '3인치', price: 22, slot: 0.8, cd: 0.28, r: 11, mul: 0.7, d: 'Bigger warhead', dk: '더 큰 탄두' },
-  r3x2: { n: '3-inch twin', k: '3인치 2연발', s: '3" x2', sk: '3인치 ×2', price: 22, slot: 0.8, cd: 0.32, r: 11, mul: 0.7, multi: 2, d: 'Fires 2 rockets at once', dk: '한 번에 2발씩 발사' },
-  hvar: { n: 'HVAR 5-inch', k: 'HVAR 5인치', s: 'HVAR', sk: 'HVAR', price: 32, slot: 1, cd: 0.25, r: 14, mul: 1, d: 'Heavy 5-inch rocket', dk: '강력한 5인치 로켓' },
-  hvarx4: { n: 'HVAR quad salvo', k: '5인치 4연장', s: 'HVAR x4', sk: '5인치 ×4', price: 32, slot: 1, cd: 0.6, r: 14, mul: 1, multi: 4, d: 'Fires 4 rockets at once', dk: '한 번에 4발 동시 발사' },
-  clus: { n: 'Cluster rocket', k: '확산 로켓', s: 'Cluster', sk: '확산 로켓', price: 60, slot: 1.5, cd: 0.35, r: 10, mul: 0.8, sub: 6, d: 'Bursts into 6 more explosions', dk: '맞으면 주변에 6번 더 터진다' },
-  tiny: { n: 'Tiny Tim 11.75-inch', k: '타이니 팀 (초대형)', s: 'Tiny Tim', sk: '타이니 팀', price: 95, slot: 3, cd: 0.9, r: 30, mul: 2.2, big: 1, d: 'Huge blast, slow to fire', dk: '거대한 폭발, 발사 간격이 길다' }
+  r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
+  r3: { n: '3-inch rocket', k: '3인치 로켓', s: '3"', sk: '3인치', price: 22, buy: 1500, slot: 0.8, cd: 0.28, r: 11, mul: 0.7, d: 'Bigger warhead', dk: '더 큰 탄두' },
+  hvar: { n: 'HVAR 5-inch', k: 'HVAR 5인치', s: 'HVAR', sk: 'HVAR', price: 32, buy: 4000, slot: 1, cd: 0.25, r: 14, mul: 1, d: 'Heavy 5-inch rocket', dk: '강력한 5인치 로켓' },
+  clus: { n: 'Cluster rocket', k: '확산 로켓', s: 'Cluster', sk: '확산 로켓', price: 60, buy: 9000, slot: 1.5, cd: 0.35, r: 10, mul: 0.8, sub: 6, d: 'Bursts into 6 more explosions', dk: '맞으면 주변에 6번 더 터진다' },
+  tiny: { n: 'Tiny Tim 11.75-inch', k: '타이니 팀 (초대형)', s: 'Tiny Tim', sk: '타이니 팀', price: 95, buy: 18000, slot: 3, cd: 0.9, r: 30, mul: 2.2, big: 1, d: 'Huge blast, the strongest rocket', dk: '거대한 폭발, 가장 강한 로켓' }
 };
 const BMBS = {
-  gp: { n: '250 kg bomb', k: '250kg 폭탄', s: '250 kg', sk: '250kg', price: 12, slot: 0.5, lb: 550, mul: 1, dm: 1, R: 23, sp: 0, sz: 1, d: 'Light and cheap. Needs a direct hit', dk: '가볍고 싸다. 직격해야 부서진다' },
-  m500: { n: '500 kg bomb', k: '500kg 폭탄', s: '500 kg', sk: '500kg', price: 26, slot: 0.9, lb: 1100, mul: 1, dm: 2, R: 34, sp: 14, sz: 1.25, d: 'x2 damage; near misses still hurt', dk: '2배 피해, 조금 빗나가도 옆 건물이 다친다' },
-  hvy: { n: '1,000 kg bomb', k: '1,000kg 대형 폭탄', s: '1,000 kg', sk: '1,000kg', price: 42, slot: 1.5, lb: 2200, mul: 1, dm: 3, R: 52, sp: 24, sz: 1.5, d: 'x3 damage; the wide blast wrecks nearby targets', dk: '3배 피해, 넓은 폭발이 주변 건물까지 부순다' },
-  nap: { n: 'Napalm', k: '네이팜탄', s: 'Napalm', sk: '네이팜', price: 30, slot: 0.8, lb: 550, mul: 0.6, dm: 0.6, R: 18, sp: 0, sz: 1, nap: 1, d: 'A spreading sea of fire; concrete bunkers resist it', dk: '넓게 번지는 불바다, 콘크리트 벙커는 잘 버틴다' },
-  clu: { n: 'Cluster bomb', k: '클러스터 폭탄', s: 'Cluster', sk: '클러스터', price: 34, slot: 1, lb: 550, mul: 0.5, dm: 0.5, R: 23, sp: 0, sz: 1.1, clu: 1, d: 'Opens into 10 bomblets over the target', dk: '목표 위에서 작은 폭탄 10발로 갈라진다' }
+  gp: { n: '250 kg bomb', k: '250kg 폭탄', s: '250 kg', sk: '250kg', price: 12, buy: 0, slot: 0.5, lb: 550, mul: 1, dm: 1, R: 23, sp: 0, sz: 1, d: 'Light and cheap. Needs a direct hit', dk: '가볍고 싸다. 직격해야 부서진다' },
+  m500: { n: '500 kg bomb', k: '500kg 폭탄', s: '500 kg', sk: '500kg', price: 26, buy: 1500, slot: 0.9, lb: 1100, mul: 1, dm: 2, R: 34, sp: 14, sz: 1.25, d: 'x2 damage; near misses still hurt', dk: '2배 피해, 조금 빗나가도 옆 건물이 다친다' },
+  nap: { n: 'Napalm', k: '네이팜탄', s: 'Napalm', sk: '네이팜', price: 30, buy: 4000, slot: 0.8, lb: 550, mul: 0.6, dm: 0.6, R: 18, sp: 0, sz: 1, nap: 1, d: 'A spreading sea of fire; concrete bunkers resist it', dk: '넓게 번지는 불바다, 콘크리트 벙커는 잘 버틴다' },
+  clu: { n: 'Cluster bomb', k: '클러스터 폭탄', s: 'Cluster', sk: '클러스터', price: 34, buy: 9000, slot: 1, lb: 550, mul: 0.5, dm: 0.5, R: 23, sp: 0, sz: 1.1, clu: 1, d: 'Opens into 10 bomblets over the target', dk: '목표 위에서 작은 폭탄 10발로 갈라진다' },
+  hvy: { n: '1,000 kg bomb', k: '1,000kg 대형 폭탄', s: '1,000 kg', sk: '1,000kg', price: 42, buy: 18000, slot: 1.5, lb: 2200, mul: 1, dm: 3, R: 52, sp: 24, sz: 1.5, d: 'x3 damage; the wide blast wrecks nearby targets', dk: '3배 피해, 넓은 폭발이 주변 건물까지 부순다' }
 };
 const PASS = {
   shield: { n: 'Self-sealing Tanks', k: '자동 방루 연료탱크', ic: '🛢️', price: 3000, d: 'Absorbs 30 damage, re-seals after 5 s', dk: '피해 30 흡수, 5초 뒤 다시 막힘' },
@@ -1224,10 +1222,10 @@ const PASS = {
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
-const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], r3x2: ['rk', 2], hvar: ['rk', 2], hvarx4: ['rk', 3], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
-const LV_REWARD = { 1: ['r3'], 2: ['m500', 'ap'], 3: ['hvar'], 4: ['r3x2'], 5: ['nap'], 6: ['inc'], 7: ['hvy', 'c20'], 8: ['clus'], 9: ['hvarx4'], 10: ['clu'], 11: ['gat', 'tiny'] };
-const rwOf = L => LV_REWARD[L] || [];   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
-const unlockHint = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
+const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 1: ['r3'], 2: ['m500', 'ap'], 3: ['hvar'], 5: ['nap'], 6: ['inc'], 7: ['hvy', 'c20'], 8: ['clus'], 10: ['clu'], 11: ['gat', 'tiny'] };
+const rwOf = L => [];   // 클리어 보상 없음: 무기는 정비창에서 돈으로 산다   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
+const unlockHint = (id, ko) => (ko ? '정비창에서 구입 ' : 'Buy in Arsenal ') + fmt$((wpnOf(id) || {}).buy || 0), unlockHint_old = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
 const wpnName = id => { const w = wpnOf(id); return w ? (LANG === 'ko' ? w.k : w.n) : id; };
 function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 (예전 저장에도)
@@ -1240,7 +1238,9 @@ function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 
   if (G.save.eq && G.save.eq.some(id => !PASS[id])) { G.save.eq = G.save.eq.filter(id => PASS[id]); ch = true; }
   if (ch) saveProg();
 }
-const isUnl = id => true;   // 클리어 보상 삭제 — 모든 무기를 처음부터 쓸 수 있다 (사용자 요청)
+const isUnl = id => id === 'm2' || id === 'r2' || id === 'gp' || id === 'af_f6f' || !!(G.save && ((G.save.wown && G.save.wown[id]) || (G.save.guns && G.save.guns[id])));   // 무기는 정비창에서 사야 쓸 수 있다 (기본형은 무료)
+const TIER = ['Basic', 'Improved', 'Advanced', 'Elite', 'Top'], TIER_K = ['기본형', '개량형', '고급형', '특급형', '최고급형'];
+const wpnTier = id => { for (const T of [GUNT, RKTS, BMBS]) { const i = Object.keys(T).indexOf(id); if (i >= 0) return i; } return 0; };   // 클리어 보상 삭제 — 모든 무기를 처음부터 쓸 수 있다 (사용자 요청)
 const GNid = () => { const id = (G.save && G.save.gun) || 'm2'; return isUnl(id) && GUNT[id] ? id : 'm2'; };
 const enLv = id => (G.save && G.save.ench && G.save.ench[id]) || 0, enK = id => 1;   // 무기 강화 단계와 위력 배율
 const gunMax = () => Math.round((GN().max || 2400) * (1 + 0.15 * upLv('ammo') + (skOn('m4') ? 0.2 : 0) + (skOn('a3') ? 0.25 : 0))), gunPer = () => GN().per || 6;   // 기관총 기종별 최대 탄약(발)과 한 번 쏠 때 나가는 발 수(총열 수). 탄약 강화가 최대치를 늘린다
@@ -1256,7 +1256,7 @@ const magK = () => (has('magnet') ? 1.5 : 1);
 const FIREZ = [];   // 네이팜 불바다
 function setRkType(id) { if (!RKTS[id] || id === RKid()) return; const old = RK(); G.save.money = money() + p.ammo.rk * old.price; p.ammo.rk = 0; if (G.buy) G.buy.rk = 0; G.save.rkT = id; saveProg(); }   // 종류를 바꾸면 실은 로켓은 산 값에 되판다
 function setBmType(id) { if (!BMBS[id] || id === (G.save.bmT || 'gp')) return; const old = BM(); G.save.money = money() + p.ammo.bm * old.price; p.ammo.bm = 0; if (G.buy) G.buy.bm = 0; G.save.bmT = id; saveProg(); }
-function cycleType(k, d) { const keys = Object.keys(k === 'rk' ? RKTS : BMBS).filter(isUnl), cur = k === 'rk' ? RKid() : (isUnl(G.save.bmT || 'gp') ? G.save.bmT || 'gp' : 'gp'); if (keys.length < 2) { G.shopMsg = 'Other types are locked — clear missions to unlock them'; return; } const i = (keys.indexOf(cur) + d + keys.length) % keys.length; shopPick(k, keys[i]); }
+function cycleType(k, d) { const keys = Object.keys(k === 'rk' ? RKTS : BMBS).filter(isUnl), cur = k === 'rk' ? RKid() : (isUnl(G.save.bmT || 'gp') ? G.save.bmT || 'gp' : 'gp'); if (keys.length < 2) { G.shopMsg = 'Other types are locked — buy them in the Arsenal'; return; } const i = (keys.indexOf(cur) + d + keys.length) % keys.length; shopPick(k, keys[i]); }
 function rocketBoom(q, x, y, sea) {   // 로켓 종류마다 다른 폭발
   const R = RKTS[q.rt] || RKTS.hvar; G.expMul = R.mul; try { explode(x, y, R.r, 'rocket', sea); } finally { G.expMul = 1; }
   if (R.big) { FX.push({ k: 'flash', x, y: y + 3, vx: 0, vy: 0, life: 0.4, t: 0 }); for (let k = 0; k < 10; k++) FX.push({ k: 'fire', x: x + (Math.random() - 0.5) * 20, y: y + Math.random() * 8, vx: (Math.random() - 0.5) * 30, vy: 6 + Math.random() * 14, life: 1 + Math.random() * 0.8, t: 0, s: 3 + Math.random() * 3 }); sfx('boom', { k: 'bomb', r: 30, x }); }
@@ -1317,12 +1317,19 @@ const BAYS = [
   { k: 'eng', n: 'Engine', kk: '엔진', mx: 7.6, my: 0 },
   { k: 'pit', n: 'Cockpit', kk: '조종석', mx: 1.2, my: 2.6, ly: -1 },
   { k: 'body', n: 'Fuselage', kk: '동체', mx: -4.0, my: 0.2 },
-  { k: 'paint', n: 'Paint', kk: '도장', mx: -9.2, my: 3.2, ly: -1 }
+  { k: 'paint', n: 'Paint', kk: '도장', mx: -9.2, my: 3.2, ly: -1 },
+  { k: 'af', n: 'Airframe', kk: '기체', sx: 450, sy: 172 }
 ];
+const AIRF = {
+  f6f: { n: 'F6F Hellcat', k: 'F6F 헬캣', buy: 0, thr: 1, arm: 1, fuel: 1, pay: 1, d: 'Standard airframe', dk: '기본 기체. 균형 잡힌 성능', pal: null },
+  f4u: { n: 'F4U Corsair', k: 'F4U 콜세어', buy: 15000, thr: 1.15, arm: 1, fuel: 1.1, pay: 1.25, d: 'Thrust +15% · payload +25% · fuel +10%', dk: '추력 +15% · 적재량 +25%', pal: { body: '#4a6a8a', belly: '#eef0f2', cowl: '#34506e', top: '#47678a', topE: '#3d5a76', bot: '#e3e7eb', botE: '#bcc4cc', tail: '#45647f', mid: '#7f9bb8', far: '#334e69', flap: '#2f4963', mark: null } },
+  f8f: { n: 'F8F Bearcat', k: 'F8F 베어캣', buy: 40000, thr: 1.3, arm: 0.8, fuel: 1.15, pay: 1.1, d: 'Thrust +30% · damage taken -20% · fuel +15% · payload +10%', dk: '추력 +30% · 피해 -20% · 연료 +15%', pal: { body: '#163a78', belly: '#163a78', cowl: '#b8322a', top: '#1a4286', topE: '#12306a', bot: '#14356f', botE: '#0f2a5a', tail: '#133570', mid: '#2a56a0', far: '#0f2a5e', flap: '#0e2856', mark: null } }
+};
+const AFid = () => { const id = (G.save && G.save.af) || 'f6f'; return AIRF[id] && isUnl('af_' + id) ? id : 'f6f'; }, AF = () => AIRF[AFid()], myPal = () => AF().pal || PAL_F6F;
 const PART_BAY = { burner: 'eng', nano: 'eng', flare: 'pit', rage: 'pit', magnet: 'pit', shield: 'body', recycle: 'body', stealth: 'paint' };
-const TANK = { rk: { n: 'Wing drop tanks', k: '날개 보조 연료통', d: 'No rockets · fuel +30%', dk: '로켓 대신 연료 +30%', f: 0.3 }, bm: { n: 'Belly drop tank', k: '동체 보조 연료통', d: 'No bombs · fuel +40%', dk: '폭탄 대신 연료 +40%', f: 0.4 } };
+const TANK = { rk: { buy: 3000, n: 'Wing drop tanks', k: '날개 보조 연료통', d: 'No rockets · fuel +30%', dk: '로켓 대신 연료 +30%', f: 0.3 }, bm: { buy: 4000, n: 'Belly drop tank', k: '동체 보조 연료통', d: 'No bombs · fuel +40%', dk: '폭탄 대신 연료 +40%', f: 0.4 } };
 const ARS_X = 330, ARS_Y = 262, ARS_S = 16;   // 비행기 그림의 가운데와 크기 (1m = 16px, 기체는 꼬리 -10.2m ~ 기수 9.3m)
-const bayAt = b => ({ x: ARS_X + b.mx * ARS_S, y: ARS_Y - b.my * ARS_S });
+const bayAt = b => b.sx ? { x: b.sx, y: b.sy } : { x: ARS_X + b.mx * ARS_S, y: ARS_Y - b.my * ARS_S };
 const bayTank = k => !!(G.save && G.save.bay && G.save.bay[k] === 'tank');   // 로켓·폭탄 베이에 연료통을 달았나
 const tankK = () => 1 + (bayTank('rk') ? TANK.rk.f : 0) + (bayTank('bm') ? TANK.bm.f : 0);
 const ARS_CLOSE = { x: 170, y: 440, w: 130, h: 36 };
@@ -1331,13 +1338,17 @@ function arsMsg(t) { G.upMsg = t; }
 function arsGun(id) { if (!isUnl(id)) return arsMsg('Locked'); G.save.gun = id; saveProg(); arsMsg(''); sfx('click'); if (p.ammo) p.ammo.gun = gunMax(); }   // 기종을 바꾸면 그 기관총의 탄약으로 새로 채운다
 function bayOpts(bk) {   // 베이에 달 수 있는 것들: { id, ic, nm, d, on, price }
   const ko = LANG === 'ko';
-  if (bk === 'gun') return Object.keys(GUNT).map(id => { const g = GUNT[id]; return { id, ic: g.ic, nm: ko ? g.k : g.n, d: (ko ? g.dk : g.d) + ' · ' + (ko ? '연사 ' : 'Rate ') + g.rate + '/s', on: GNid() === id }; });
+  const tl = id => (ko ? TIER_K : TIER)[wpnTier(id)] + ' · ';
+  if (bk === 'gun') return Object.keys(GUNT).map(id => { const g = GUNT[id]; return { id, ic: g.ic, nm: ko ? g.k : g.n, d: tl(id) + (ko ? g.dk : g.d), on: GNid() === id, price: isUnl(id) ? 0 : g.buy }; });
   if (bk === 'rk' || bk === 'bm') { const T = bk === 'rk' ? RKTS : BMBS, cur = bk === 'rk' ? RKid() : BMid(), tk = bayTank(bk);
-    return Object.keys(T).map(id => ({ id, ic: bk === 'rk' ? '🚀' : '💣', nm: ko ? T[id].k : T[id].n, d: ko ? T[id].dk : T[id].d, on: !tk && cur === id })).concat([{ id: 'tank', ic: '⛽', nm: ko ? TANK[bk].k : TANK[bk].n, d: ko ? TANK[bk].dk : TANK[bk].d, on: tk }]); }
+    return Object.keys(T).map(id => ({ id, ic: bk === 'rk' ? '🚀' : '💣', nm: ko ? T[id].k : T[id].n, d: tl(id) + (ko ? T[id].dk : T[id].d), on: !tk && cur === id, price: isUnl(id) ? 0 : T[id].buy })).concat([{ id: 'tank', ic: '⛽', nm: ko ? TANK[bk].k : TANK[bk].n, d: ko ? TANK[bk].dk : TANK[bk].d, on: tk, price: isUnl('tank_' + bk) ? 0 : TANK[bk].buy }]); }
+  if (bk === 'af') return Object.keys(AIRF).map((id, i) => ({ id, ic: '✈️', nm: ko ? AIRF[id].k : AIRF[id].n, d: (ko ? ['기본형', '고급형', '최고급형'] : ['Basic', 'Advanced', 'Top'])[i] + ' · ' + (ko ? AIRF[id].dk : AIRF[id].d), on: AFid() === id, price: isUnl('af_' + id) ? 0 : AIRF[id].buy }));
   return Object.keys(PASS).filter(id => PART_BAY[id] === bk).map(id => { const P = PASS[id]; return { id, ic: P.ic, nm: ko ? P.k : P.n, d: ko ? P.dk : P.d, on: (G.save.eq || []).includes(id), price: owned('pass', id) ? 0 : P.price }; });
 }
 function bayPick(bk, id) {   // 베이에 단다 (부품은 같은 베이의 다른 부품을 떼고 단다, 단 것을 다시 누르면 뗀다)
   const ko = LANG === 'ko', play = G.scene === 'play' && p.ammo;
+  { const key = bk === 'af' ? 'af_' + id : id === 'tank' ? 'tank_' + bk : id; if (['gun', 'rk', 'bm', 'af'].includes(bk) && !isUnl(key)) { const W = bk === 'af' ? AIRF[id] : id === 'tank' ? TANK[bk] : wpnOf(id); if (money() < W.buy) return arsMsg(ko ? '돈이 모자랍니다 — 작전에서 더 버세요' : 'Not enough money — earn more in operations'); G.save.money = money() - W.buy; G.save.wown = G.save.wown || {}; G.save.wown[key] = 1; saveProg(); sfx('green'); logEv((ko ? '🛒 구입: ' : '🛒 Bought: ') + (ko ? W.k : W.n), '#8df0a8'); } }   // 처음 다는 무기·연료통·기체는 산다
+  if (bk === 'af') { G.save.af = id; saveProg(); arsMsg(''); sfx('clunk'); return; }
   if (bk === 'gun') return arsGun(id);
   if (bk === 'rk' || bk === 'bm') { G.save.bay = G.save.bay || {};
     if (id === 'tank') { if (bayTank(bk)) return; if (play && p.ammo[bk] > 0) { G.save.money = money() + p.ammo[bk] * (bk === 'rk' ? RK() : BM()).price; p.ammo[bk] = 0; if (p.loaded) p.loaded[bk] = false; } G.save.bay[bk] = 'tank'; }   // 실려 있던 무기는 산 값에 되판다
@@ -1362,7 +1373,7 @@ function drawArsenal(c) {
   c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '비행기의 베이를 누르고 오른쪽에서 달 것을 고르세요' : 'Tap a bay on the plane, then pick what to mount', 164, 112);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
   { const gl = c.createRadialGradient(ARS_X, ARS_Y, 10, ARS_X, ARS_Y, 190); gl.addColorStop(0, 'rgba(90,140,200,0.22)'); gl.addColorStop(1, 'rgba(90,140,200,0)'); c.fillStyle = gl; c.fillRect(150, 120, 350, 300); }
-  c.save(); c.translate(ARS_X, ARS_Y); c.scale(ARS_S, -ARS_S); { const oc = ctx; ctx = c; try { drawPlane({ gear: false, flaps: false, hook: false, thr: 0.4 }); drawBayGear(c); } finally { ctx = oc; } } c.restore();
+  c.save(); c.translate(ARS_X, ARS_Y); c.scale(ARS_S, -ARS_S); { const oc = ctx; ctx = c; try { drawPlane({ gear: false, flaps: false, hook: false, thr: 0.4, pal: myPal() }); drawBayGear(c); } finally { ctx = oc; } } c.restore();
   for (const b of BAYS) {   // 베이 단추: 단 것의 아이콘, 고른 베이는 노란 테
     const q = bayAt(b), on = b === sel, O = bayOpts(b.k).find(o => o.on), pul = on ? 1 + 0.12 * Math.sin(performance.now() / 160) : 1;
     c.fillStyle = on ? 'rgba(255,200,61,0.95)' : O ? 'rgba(30,50,74,0.92)' : 'rgba(30,50,74,0.6)'; c.beginPath(); c.arc(q.x, q.y, 15 * pul, 0, 7); c.fill();
@@ -1376,11 +1387,12 @@ function drawArsenal(c) {
   opts.forEach((o, i) => { const r = arsRow(i, opts.length), small = r.h < 38;
     c.fillStyle = o.on ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 8); c.fill(); if (o.on) { c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke(); }
     c.textAlign = 'left'; c.font = (small ? 16 : 19) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(o.ic, r.x + 8, r.y + r.h / 2 + 6);
+    c.save(); c.beginPath(); c.rect(r.x, r.y, r.w - 84, r.h); c.clip();   // 글이 오른쪽 단추를 넘지 않게
     c.fillStyle = '#fff'; fitFont(c, (i + 1) + '. ' + o.nm, small ? 12 : 13, '800', 160); c.fillText((i + 1) + '. ' + o.nm, r.x + 36, r.y + (small ? 14 : 16));
-    c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31));
+    c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31)); c.restore();
     const ct = o.on ? (ko ? '장착 중' : 'On') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
     c.fillStyle = o.on ? '#ffc83d' : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
-  if (PART_BAY && !['gun', 'rk', 'bm'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
+  if (!['gun', 'rk', 'bm', 'af'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
   if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기' : 'Q / E: change bay · 1-9: pick', 312, 462); }
@@ -2862,7 +2874,7 @@ const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs an
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => 0;   // 기체 강화 시스템 삭제 (사용자 요청)
 const gunK = () => (1 + 0.12 * upLv('gun')) * enK(GNid()) * (skOn('a1') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1);
-const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel') + (skOn('m2') ? 0.25 : 0)) * tankK();   // 연료 탱크 강화
+const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel') + (skOn('m2') ? 0.25 : 0)) * tankK() * AF().fuel;   // 연료 탱크 강화
 const starsLeft = () => starSum() - ((G.save && G.save.spent) || 0);
 function buyUpg(i) {
   const u = UPG[i]; if (!u) return; const lv = upLv(u.k);
@@ -3075,7 +3087,7 @@ function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrier
 function hurt(d, why) {
   if (p === WP) { wingHurt(d * 0.65); return; }   // 내 비행기와 같은 피해(적 공격력 -35%)   // 적의 사격 대상이 동료기일 때
   if (p.mode !== 'air' || G.result) return; if (CHEAT.god) { if (G.t - (G.godHitT || -9) > 0.1) { G.godHitT = G.t; sfx('ehit', { x: p.x }); } return; }   // 무적: 맞아도 피해가 없다
-  d *= DF().dmg * (1 - 0.06 * upLv('arm')) * (skOn('d1') ? 0.9 : 1) * (skOn('d2') ? 0.9 : 1) * (skOn('d4') ? 0.85 : 1) * (1 + 0.04 * (((G.cur && G.cur.lvl) || 1) - 1)) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
+  d *= DF().dmg * AF().arm * (1 - 0.06 * upLv('arm')) * (skOn('d1') ? 0.9 : 1) * (skOn('d2') ? 0.9 : 1) * (skOn('d4') ? 0.85 : 1) * (1 + 0.04 * (((G.cur && G.cur.lvl) || 1) - 1)) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
   p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit'); G.hurtT = G.t; G.hurtA = Math.min(1, (G.hurtA && G.t - G.hurtT0 < 0.4 ? G.hurtA : 0) + d / 12); G.hurtT0 = G.t; buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
@@ -3988,7 +4000,7 @@ function fireStep(dt) {
       const GW = GN(); p.gunT += 1 / GW.rate; if (!CHEAT.ammo) { p.ammo.gun -= gunPer(); if (p.ammo.gun < gunPer()) { p.ammo.gun = Math.max(0, p.ammo.gun); sfx('clunk'); G.msg = { text: 'Out of gun ammo! Land on the carrier to rearm', until: G.t + 3 }; } } p.gsn = (p.gsn || 0) + 1; G.gunFireT = G.t;
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
-      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: (G.save && G.save.gun) || 'm2', dm: GW.dm, tc: GW.tc });
+      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
       if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.4 + Math.random() * 0.9, life: 0.05, t: 0 }); }
     }
   } else p.gunT = 0;
@@ -6147,7 +6159,7 @@ function navLights(c) {   // 어두워지면 꼬리의 흰 등과 날개 끝 항
   c.restore();
 }
 function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 m
-  const c = ctx;
+  const c = ctx, P = o.pal || PAL_F6F;
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-5.5, -0.8); c.lineTo(-7.5, -2.95); c.lineTo(-7.0, -3.05); c.stroke(); }
   if (o.gear) {
     c.strokeStyle = '#9aa3ad'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(1.8, -1.6); c.lineTo(2.3, -2.5); c.stroke();
@@ -6155,23 +6167,23 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
     c.beginPath(); c.arc(-7.6, -1.2, 0.4, 0, 7); c.fill();
   }
   c.save(); c.scale(1, 0.8);   // 슬림한 기체
-  c.fillStyle = '#33649f'; c.beginPath(); c.moveTo(-6.2, 1.2); c.lineTo(-9.3, 5.2); c.lineTo(-10.2, 5.2); c.lineTo(-9.6, 0.8); c.closePath(); c.fill();   // 꼬리날개
+  c.fillStyle = P.tail; c.beginPath(); c.moveTo(-6.2, 1.2); c.lineTo(-9.3, 5.2); c.lineTo(-10.2, 5.2); c.lineTo(-9.6, 0.8); c.closePath(); c.fill();   // 꼬리날개
   c.beginPath(); c.moveTo(8.2, 1.0); c.bezierCurveTo(3, 4.4, -4, 3.2, -9.6, 1.3); c.lineTo(-9.6, 0.3); c.bezierCurveTo(-3, -2.8, 4, -3.3, 8.2, -1.0); c.closePath();
-  c.fillStyle = '#3f72b8'; c.fill();
-  c.save(); c.clip(); c.fillStyle = '#e9edf0'; c.fillRect(-10, -4, 19, 3.1); c.fillStyle = '#86b0e2'; c.fillRect(-10, -0.9, 19, 0.9); c.restore();   // 3색 위장
-  c.fillStyle = '#2a4d84'; c.beginPath(); c.moveTo(8.2, 1.0); c.quadraticCurveTo(9.3, 0, 8.2, -1.0); c.lineTo(6.4, -1.9); c.lineTo(6.4, 2.0); c.closePath(); c.fill();   // 엔진 덮개
+  c.fillStyle = P.body; c.fill();
+  c.save(); c.clip(); c.fillStyle = P.belly; c.fillRect(-10, -4, 19, 3.1); c.fillStyle = P.mid; c.fillRect(-10, -0.9, 19, 0.9); c.restore();   // 3색 위장
+  c.fillStyle = P.cowl; c.beginPath(); c.moveTo(8.2, 1.0); c.quadraticCurveTo(9.3, 0, 8.2, -1.0); c.lineTo(6.4, -1.9); c.lineTo(6.4, 2.0); c.closePath(); c.fill();   // 엔진 덮개
   c.fillStyle = '#bfe3f2'; c.beginPath(); c.moveTo(-1.2, 2.5); c.quadraticCurveTo(1, 4.6, 3.6, 2.7); c.closePath(); c.fill();   // 조종석
   c.fillStyle = '#6b4a2e'; c.beginPath(); c.arc(1.2, 3.0, 0.85, 0, 7); c.fill();
   c.fillStyle = '#f2c9a0'; c.beginPath(); c.arc(1.55, 2.9, 0.5, 0, 7); c.fill();
   if (o.fold) {   // 날개 접음: 안쪽 날개는 그대로, 바깥 날개 끝은 위로 접어 올린다
-    c.fillStyle = '#2e5896'; c.beginPath(); c.ellipse(0.2, -0.8, 2.0, 0.6, 0, 0, 7); c.fill();
-    c.fillStyle = '#27497e'; c.beginPath(); c.moveTo(-3.2, -0.2); c.lineTo(1.0, -0.2); c.lineTo(0.2, 6.0); c.lineTo(-1.8, 6.2); c.closePath(); c.fill();   // 먼 쪽 날개
-    c.fillStyle = '#3f72b8'; c.beginPath(); c.moveTo(-3.8, -0.3); c.lineTo(0.6, -0.3); c.lineTo(-0.6, 6.4); c.lineTo(-2.6, 6.6); c.closePath(); c.fill();   // 가까운 쪽 날개
-    c.strokeStyle = '#86b0e2'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(-2.6, 6.6); c.lineTo(-0.6, 6.4); c.stroke(); c.fillStyle = '#e9edf0'; c.beginPath(); c.moveTo(-3.2, 0.6); c.lineTo(0.1, 0.6); c.lineTo(-0.1, 2.0); c.lineTo(-2.9, 2.1); c.closePath(); c.fill();
+    c.fillStyle = P.topE; c.beginPath(); c.ellipse(0.2, -0.8, 2.0, 0.6, 0, 0, 7); c.fill();
+    c.fillStyle = P.far; c.beginPath(); c.moveTo(-3.2, -0.2); c.lineTo(1.0, -0.2); c.lineTo(0.2, 6.0); c.lineTo(-1.8, 6.2); c.closePath(); c.fill();   // 먼 쪽 날개
+    c.fillStyle = P.body; c.beginPath(); c.moveTo(-3.8, -0.3); c.lineTo(0.6, -0.3); c.lineTo(-0.6, 6.4); c.lineTo(-2.6, 6.6); c.closePath(); c.fill();   // 가까운 쪽 날개
+    c.strokeStyle = P.mid; c.lineWidth = 0.22; c.beginPath(); c.moveTo(-2.6, 6.6); c.lineTo(-0.6, 6.4); c.stroke(); c.fillStyle = P.belly; c.beginPath(); c.moveTo(-3.2, 0.6); c.lineTo(0.1, 0.6); c.lineTo(-0.1, 2.0); c.lineTo(-2.9, 2.1); c.closePath(); c.fill();
   } else {
-  c.fillStyle = '#2e5896'; c.beginPath(); c.ellipse(0.4, -0.7, 3.8, 0.75, 0, 0, 7); c.fill();   // 날개
+  c.fillStyle = P.topE; c.beginPath(); c.ellipse(0.4, -0.7, 3.8, 0.75, 0, 0, 7); c.fill();   // 날개
   }
-  if (o.flaps) { c.fillStyle = '#24457a'; c.save(); c.translate(-2.6, -1.0); c.rotate(-0.6); c.fillRect(-1.6, -0.25, 1.8, 0.5); c.restore(); }
+  if (o.flaps) { c.fillStyle = P.flap; c.save(); c.translate(-2.6, -1.0); c.rotate(-0.6); c.fillRect(-1.6, -0.25, 1.8, 0.5); c.restore(); }
   c.fillStyle = '#1a2f6b'; c.beginPath(); c.arc(-4.2, 0.9, 1.15, 0, 7); c.fill();   // 국적 표지
   c.fillStyle = '#fff'; c.fillRect(-6.1, 0.6, 3.8, 0.6);
   c.beginPath(); for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + i * 2.513; c.lineTo(-4.2 + Math.cos(a) * 1.0, 0.9 + Math.sin(a) * 1.0); } c.closePath(); c.fill();
@@ -6183,7 +6195,7 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
 }
 
 // 선회 중에는 기체를 간단한 입체 모형으로 그린다 (yaw: 수직축 회전, bank: 왼쪽 기울기)
-const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mark: null };
+const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mid: '#86b0e2', far: '#27497e', flap: '#24457a', mark: null };
 function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), hz: 경첩 위치, parked: 프로펠러를 그리지 않는다 }
   pal = pal || PAL_F6F;
   const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6, HY = -0.1 - 0.08 * HZ / 10.8, PT = opt && opt.pitch || 0, pc = Math.cos(PT), ps = Math.sin(PT);   // PT: 앞바퀴 접지점을 축으로 기수를 든 각도 (갑판에서 꼬리바퀴까지 닿게).  HZ: 날개 접는 경첩의 위치(동체 중심에서), HY: 경첩 높이(그 자리 날개 윗면)
@@ -6541,7 +6553,7 @@ function drawClouds(c) {
   const d = G.pCloud || 0;
   if (d > 0.05 && p.mode === 'air') {   // 구름 속: 화면이 뿌옇게, 내 비행기는 흐리게 다시 그린다
     c.fillStyle = (tint === 'night' ? 'rgba(70,80,100,' : 'rgba(232,238,245,') + (0.42 * Math.min(1, d)) + ')'; c.fillRect(-OX, -OY, VW, VH);
-    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.6; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 }); c.globalAlpha = 1; });
+    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.6; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); c.globalAlpha = 1; });
   }
 }
 function drawWorld() {
@@ -6579,13 +6591,13 @@ function drawWorld() {
   if (p.mode !== 'down' || G.result.kind === 'ditch' || (G.result.kind === 'wreck' && G.result.deck)) {
     world(p.x, p.y, () => {
       if (p.flip > 0) { const f = clamp(1 - p.flip / DECK_FLIP_T, 0, 1), ph = (p.flipFrom > 0 ? 0 : Math.PI) + Math.PI * f;   // 갑판에서 돌아서기: 꼬리바퀴를 갑판에 댄 채(기수를 든 자세 그대로) 제자리에서 돈다
-        drawPlane3D(ph, 0, true, null, { pitch: DECK_PITCH3D }); }
+        drawPlane3D(ph, 0, true, myPal(), { pitch: DECK_PITCH3D }); }
       else if (p.crashTurn && p.crashTurn.spin && p.mode === 'fall') {   // 선회 중 격추: 돌던 그대로 빙글빙글 돌며 기수를 숙이고 떨어진다
-        const C = p.crashTurn; c.rotate(C.pit * Math.cos(C.ph)); drawPlane3D(C.ph, C.bank, false);
+        const C = p.crashTurn; c.rotate(C.pit * Math.cos(C.ph)); drawPlane3D(C.ph, C.bank, false, myPal());
       }
       else if (p.turn > 0) {
         const f = clamp(1 - p.turn / TURN_T, 0, 1);
-        { const ph = (p.v0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((p.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f) * 1.0, p.gear); }   // 기울어진 채 돌면 기수가 위·아래를 향한 채로 돈다
+        { const ph = (p.v0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((p.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f) * 1.0, p.gear, myPal()); }   // 기울어진 채 돌면 기수가 위·아래를 향한 채로 돈다
       } else {
         let jit = 0, roll = 0;
         if (p.mode === 'air' && !G.paused) {
@@ -6596,8 +6608,8 @@ function drawWorld() {
           if (G.t < (p.rollEnd || 0)) { const k = (p.rollEnd - G.t) / 0.55; roll = Math.PI * k * k * (3 - 2 * k) / 1; }   // 이멜만: 뒤집힌 채에서 굴러 바로 선다   // 실속 중: 날개가 좌우로 흔들린다
         }
         c.rotate(p.th + jit); c.scale(1, p.s);
-        if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, p.gear);
-        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0 }); }
+        if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, p.gear, myPal());
+        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); }
       }
     });
   }

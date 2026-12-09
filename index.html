@@ -33,6 +33,7 @@ const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
 const PITCH_K = 1.1, PITCH_EASE = 1.2;   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
 const G_SAG = 0.012, G_SAG_MAX = -0.12, G_EX = 0.5;   // 중력의 영향(약간): 손을 떼면 기수가 1초에 약 0.7도씩 처진다(최대 -7도), 오를 때 속도를 더 잃고 내려갈 때 더 붙는다
+const TO_ACC = 0.69;   // 이륙 활주 가속: 가장 가벼울 때도 갑판의 40% 넘게 전력으로 달려야 겨우 뜬다
 const WIRE_PK = 0.45;   // 착함 와이어가 가장 세게 당기는 때(걸린 뒤 초)
 const TURN_T = 3.2;   // 선회에 걸리는 시간(초): 속도는 그대로 두고 시간을 2배로 늘려 선회 반경을 2배로
 const HOOK_BACK = 7.5, CRUISE_KT = 270 * SPD, SLOW_KT = 180 * SPD, APP_KT = 120 * TOL;   // 후크 끝 위치, 손을 뗐을 때 순항 속도, 항모 근처 접근 속도
@@ -357,7 +358,7 @@ function deckStep(dt) {
   p.rollT = fwdK ? (p.rollT || 0) + dt : 0;
   const cl0 = CL_BASE + CL_FLAP, cm = CL_MAX + CL_FLAP;
   {
-    let acc = 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (has('burner') ? 1.15 : 1) * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
+    let acc = TO_ACC * 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (has('burner') ? 1.15 : 1) * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
     if (!fwdK) acc = -4;    // 키를 놓으면 천천히 선다
     if (backK) acc = -12;   // 반대 키: 브레이크
     const sp = Math.max(0, p.vr * d + acc * dt); p.vr = sp * d;

@@ -32,6 +32,7 @@ const ZONE_B = 240, ZONE_A = 85, ZONE_L = ZONE_B - ZONE_A;   // 어레스팅 와
 const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
 const PITCH_K = 1.1, PITCH_EASE = 1.2;   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
+const LIFT_FULL = 1.9;   // 실속 속도의 1.9배보다 느리면 날개 힘이 점점 모자란다: 손을 떼면 기수가 처지고, 당겨도 덜 올라간다
 const G_SAG = 0.012, G_SAG_MAX = -0.12, G_EX = 0.5;   // 중력의 영향(약간): 손을 떼면 기수가 1초에 약 0.7도씩 처진다(최대 -7도), 오를 때 속도를 더 잃고 내려갈 때 더 붙는다
 const WIRE_PK = 0.45;   // 착함 와이어가 가장 세게 당기는 때(걸린 뒤 초)
 const TURN_T = 3.2;   // 선회에 걸리는 시간(초): 속도는 그대로 두고 시간을 2배로 늘려 선회 반경을 2배로
@@ -288,9 +289,11 @@ function airStep(dt) {
   if (Math.abs(p.in) > 0.05) p.gh = gam;
   else if (p.turnPend) p.gh = 0;
   else if (p.gear && p.neutral && G.t - p.liftT > 6) p.gh = Math.max(-0.055 / TOL, p.gh - 0.15 * dt);
-  else if (!p.gear && !p.stalled && !G.auto && p !== WP && p.gh > G_SAG_MAX) p.gh = Math.max(G_SAG_MAX, p.gh - G_SAG * Math.cos(gam) * dt);   // 중력: 손을 떼고 있으면 경로가 아주 조금씩 아래로 처진다 (자동조종·동료기는 그대로)   // 착함 속도가 2배라 경사는 절반: 내려오는 속도는 예전과 같다
+  const lw = clamp((V - Vs) / (Vs * (LIFT_FULL - 1)), 0, 1), lowL = !p.gear && !G.auto && p !== WP ? 1 - lw : 0;   // 속도가 모자란 정도 (0: 충분, 1: 실속 직전)
+  if (Math.abs(p.in) <= 0.05 && !p.turnPend && lowL > 0 && !p.stalled && p.gh > -0.45) p.gh = Math.max(-0.45, p.gh - lowL * 0.35 * dt);   // 느리면 날개가 몸무게를 덜 받쳐 기수가 처진다 (빠를수록 덜)
+  else if (Math.abs(p.in) <= 0.05 && !p.turnPend && !p.gear && !p.stalled && !G.auto && p !== WP && p.gh > G_SAG_MAX) p.gh = Math.max(G_SAG_MAX, p.gh - G_SAG * Math.cos(gam) * dt);   // 중력: 손을 떼고 있으면 경로가 아주 조금씩 아래로 처진다 (자동조종·동료기는 그대로)   // 착함 속도가 2배라 경사는 절반: 내려오는 속도는 예전과 같다
   // 조종은 '몇 g로 당기는가'로 한다: 경로가 휘는 만큼 양력이 필요하고, 느릴수록 낼 수 있는 g가 작아진다 (속도가 모자라면 아무리 당겨도 안 올라간다)
-  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + PITCH_K * (p.in > 0 ? p.in * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
+  let nCmd = Math.cos(gam) + clamp(8 * (p.gh - gam), -1.2, 1.2) / LIGHT + PITCH_K * (p.in > 0 ? p.in * (1 - 0.7 * lowL) * Math.min(3.2, 0.3 * V / GRAV) : p.in * Math.min(2.4, 0.22 * V / GRAV));   // 당기는 세기에도 한계: 느릴 때는 기수가 너무 빨리 돌지 않는다
   nCmd = Math.max(-0.6, nCmd);
   let aCmd = clamp(((nCmd * GRAV / (q * df)) - cl0) / 5, (-cm * 0.8 - cl0) / 5, as * 0.96);   // 그 g를 내는 데 필요한 받음각 (실속 받음각 아래로 제한)
   if (p.stalled) aCmd = -0.14;

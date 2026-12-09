@@ -335,13 +335,13 @@ function deckStep(dt) {
       const room = (d > 0 ? DECK_L - p.xr : p.xr) - 8;
       const tE = G.t - p.engT, wk = tE < WIRE_PK ? 0.35 + 1.25 * tE / WIRE_PK : Math.max(1, 1.6 - (tE - WIRE_PK) * 1.5);   // 와이어가 늘어나며 당기는 힘이 커지다가 WIRE_PK초에 가장 세고, 그 뒤 조금 줄어든다
       dec = Math.max(34, p.vr * p.vr / (2 * clamp(room, 6, 40))) * wk;
-      if (!p.tDrop) { if (dec > (p.decPk || 0)) p.decPk = dec; else if (tE > 0.1 && dec < p.decPk * 0.97) p.tDrop = true; }   // 당기는 힘이 가장 셌던 순간을 지나면 꼬리를 내린다
+      if (!p.tDrop && tE > 0.2 && Math.abs(p.vr) / Math.max(dec, 1) < 0.35) p.tDrop = true;   // 꼬리를 든 채 끌려가다가, 거의 다 멈출 때(남은 시간 0.35초) 꼬리를 내린다
     } else dec = Math.min(5, p.vr * p.vr / (2 * ((p.wx - hookX) * d + 4)));   // 와이어에 닿기 전: 바퀴만 굴러간다
     p.vr -= d * dec * dt; if (p.vr * d <= 0) p.vr = 0;
     p.xr += p.vr * dt;
     let tail = tailSit(Math.abs(p.vr + ship.v));
-    if (!p.eng || p.lp === undefined || p.lp === null) { p.lp = tail; p.lpw = 0; p.tDrop = false; p.decPk = 0; }
-    if (p.eng) {   // 후크가 걸리면 꼬리가 잡아당겨져 살짝 들리고, 당기는 힘이 가장 셀 때 꼬리가 툭 내려앉는다 (살짝 튕긴다)
+    if (!p.eng || p.lp === undefined || p.lp === null) { p.lp = tail; p.lpw = 0; p.tDrop = false; }
+    if (p.eng) {   // 후크가 걸리면 꼬리가 잡아당겨져 살짝 들린 채로 끌려가고, 끝에 거의 멈출 때 꼬리가 툭 내려앉는다 (살짝 튕긴다)
       const tg = p.tDrop ? tailSit(0) : -0.08;
       if (!p.tDrop) { p.lp += (tg - p.lp) * Math.min(1, 7 * dt); p.lpw = 0; }
       else { p.lpw += (140 * (tg - p.lp) - 10 * p.lpw) * dt; p.lp += p.lpw * dt; }

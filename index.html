@@ -33,6 +33,7 @@ const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
 const PITCH_K = 1.1, PITCH_EASE = 1.2;   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
 const G_SAG = 0.012, G_SAG_MAX = -0.12, G_EX = 0.5;   // 중력의 영향(약간): 손을 떼면 기수가 1초에 약 0.7도씩 처진다(최대 -7도), 오를 때 속도를 더 잃고 내려갈 때 더 붙는다
+const WIRE_PK = 0.45;   // 착함 와이어가 가장 세게 당기는 때(걸린 뒤 초)
 const TURN_T = 3.2;   // 선회에 걸리는 시간(초): 속도는 그대로 두고 시간을 2배로 늘려 선회 반경을 2배로
 const HOOK_BACK = 7.5, CRUISE_KT = 270 * SPD, SLOW_KT = 180 * SPD, APP_KT = 120 * TOL;   // 후크 끝 위치, 손을 뗐을 때 순항 속도, 항모 근처 접근 속도
 const MIN_KT = 150 * SPD;   // 날고 있을 때(바퀴를 올린 상태) 속도는 이 아래로 떨어지지 않는다. 방향 전환 중에도 마찬가지
@@ -331,11 +332,20 @@ function deckStep(dt) {
     if (p.wx === null) dec = 6;   // 걸 와이어가 없다: 바퀴 제동뿐이라 갑판 끝에서 떨어지기 쉽다
     else if (p.eng) {   // 와이어가 걸렸다: 남은 갑판 안에서 세워 준다
       const room = (d > 0 ? DECK_L - p.xr : p.xr) - 8;
-      dec = Math.max(34, p.vr * p.vr / (2 * clamp(room, 6, 40)));
+      const tE = G.t - p.engT, wk = tE < WIRE_PK ? 0.35 + 1.25 * tE / WIRE_PK : Math.max(1, 1.6 - (tE - WIRE_PK) * 1.5);   // 와이어가 늘어나며 당기는 힘이 커지다가 WIRE_PK초에 가장 세고, 그 뒤 조금 줄어든다
+      dec = Math.max(34, p.vr * p.vr / (2 * clamp(room, 6, 40))) * wk;
+      if (!p.tDrop) { if (dec > (p.decPk || 0)) p.decPk = dec; else if (tE > 0.1 && dec < p.decPk * 0.97) p.tDrop = true; }   // 당기는 힘이 가장 셌던 순간을 지나면 꼬리를 내린다
     } else dec = Math.min(5, p.vr * p.vr / (2 * ((p.wx - hookX) * d + 4)));   // 와이어에 닿기 전: 바퀴만 굴러간다
     p.vr -= d * dec * dt; if (p.vr * d <= 0) p.vr = 0;
     p.xr += p.vr * dt;
-    const tail = tailSit(Math.abs(p.vr + ship.v));
+    let tail = tailSit(Math.abs(p.vr + ship.v));
+    if (!p.eng || p.lp === undefined || p.lp === null) { p.lp = tail; p.lpw = 0; p.tDrop = false; p.decPk = 0; }
+    if (p.eng) {   // 후크가 걸리면 꼬리가 잡아당겨져 살짝 들리고, 당기는 힘이 가장 셀 때 꼬리가 툭 내려앉는다 (살짝 튕긴다)
+      const tg = p.tDrop ? tailSit(0) : -0.08;
+      if (!p.tDrop) { p.lp += (tg - p.lp) * Math.min(1, 7 * dt); p.lpw = 0; }
+      else { p.lpw += (140 * (tg - p.lp) - 10 * p.lpw) * dt; p.lp += p.lpw * dt; }
+      tail = p.lp;
+    }
     p.th = p.s > 0 ? tail : Math.PI - tail;
     p.x = ship.x + p.xr; p.y = DECK_Y + WH; p.vx = p.vr + ship.v; p.vy = 0;
     if (p.xr < -3 || p.xr > DECK_L + 3) { p.mode = 'air'; p.landing = false; p.vy = -3; p.off = true; p.offWhy = p.wx === null ? 'Overshot the wires and rolled off the deck. Touch down at the front of the yellow striped zone.' : 'Ran out of deck and fell into the sea. Touch down near the middle of the deck.'; return; }   // 갑판이 모자라 떨어진다

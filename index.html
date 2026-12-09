@@ -2871,7 +2871,7 @@ function startMission(i) {
   G.intro = null; G.newKs = [];
   if (G.scene === 'play' && M.gen) { const L = M.lvl, list = INTEL.filter(it => it.lv <= L && !intelSeen(it.k) && (M.goal === 'duel' ? ['ace', 'squad', 'n1k'].includes(it.k) : it.k !== 'ace' && it.k !== 'squad') && (it.k !== 'strider' || L === unitLv('strider') || L >= MAX_LVL) && (it.k !== 'flyboat' || L === unitLv('flyboat'))).sort((a, b) => (b.lv === L) - (a.lv === L) || b.lv - a.lv).slice(0, 3); if (list.length) { G.save.seen = G.save.seen || {}; for (const it of list) G.save.seen[it.k] = 1; saveProg(); } }   // 새 적 소개 카드와 머리 위 'NEW' 표시는 없앴다 (사용자 요청): 적 도감에만 조용히 기록한다   // 작전 설명은 무장을 고른 뒤에 보여 준다
 }
-function goMenu() { const fromTitle = G.scene === 'title'; if (fromTitle && G.save && G.save.news !== NEWS_VER && (G.save.best || 0) > 0) G.news = true; G.paused = false; G.askQuit = false; G.help = false; G.scene = 'menu'; G.sel = fromTitle ? 0 : (G.mi || 0); G.menuMsg = ''; G.demoFire = false; for (const k in keys) keys[k] = false; }
+function goMenu() { const fromTitle = G.scene === 'title'; G.news = false; G.paused = false; G.askQuit = false; G.help = false; G.scene = 'menu'; G.sel = fromTitle ? 0 : (G.mi || 0); G.menuMsg = ''; G.demoFire = false; for (const k in keys) keys[k] = false; }
 function tryStart(i) { if (unlocked(i)) startMission(i); else G.menuMsg = 'Finish the previous operation first'; }
 function afterCrash() { if (G.lives <= 0) endMission(false, 'All aircraft lost'); else startInHangar(); }   // 새 항공기도 격납고에서 무장을 고르고 올라온다
 function endMission(win, why) {
@@ -5706,7 +5706,7 @@ function drawScene() {
     if (G.upg) drawArsenal(c);
     if (G.files) drawFiles(c);
     if (G.medals) drawMedals(c);
-    if (G.news) drawNews(c);
+    // 업데이트 소식 창은 없앴다 (사용자 요청)
     if (!G.files && !G.medals && !G.upg && !G.help) drawMedalPop(c);
   } else if (G.scene === 'result') {
     const R = G.res, m = G.m, M = G.cur;

@@ -1128,7 +1128,7 @@ function addMoney(n, x, y) {
   saveProg();
 }
 const baseAmmo = () => ({ gun: gunMax(), rk: 0, bm: 0, tp: 0, lb: 550 });   // 기본 지급: 기관총탄은 기종별 최대치까지 (무료)
-const payCap = () => Math.round(48 * (1 + 0.15 * upLv('ammo')));   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸
+const payCap = () => Math.round(16 * (1 + 0.15 * upLv('ammo')));   // 실을 수 있는 무게: 로켓 1칸, 폭탄 0.5칸 (예전 48칸의 3분의 1, 사용자 요청)
 const payUsed = () => (p.ammo.rk || 0) * RK().slot + (p.ammo.bm || 0) * BM().slot;
 function shopBuy(k, n) {   // 격납고에서 로켓(rk)·폭탄(bm)을 사거나(+) 실린 것을 산 값에 되판다(-)
   if (G.shopM0 === undefined && hangarOpen()) G.shopM0 = money();   // 이번 보급에서 쓴 돈의 기준
@@ -2216,7 +2216,7 @@ function drawHangar(c) {
 // ───────── 작전, 섬, 표적, 적기, 무기 ─────────
 const RUNWAY_L = 520;   // 적 비행장 활주로 길이(m): 항모 갑판과 비슷하다
 const SMALL_W = 3000, BIG_W = 7200;   // 작은 섬, 큰 섬 길이(m): 예전의 2배
-const LOAD_AMMO = [{ gun: 9600, rk: 48, bm: 0, tp: 0, lb: 550 }, { gun: 9600, rk: 0, bm: 90, tp: 0, lb: 550 }, { gun: 9600, rk: 0, bm: 0, tp: 6, lb: 550 }];   // 폭탄은 250kg(550파운드) 소형탄
+const LOAD_AMMO = [{ gun: 9600, rk: 16, bm: 0, tp: 0, lb: 550 }, { gun: 9600, rk: 0, bm: 30, tp: 0, lb: 550 }, { gun: 9600, rk: 0, bm: 0, tp: 6, lb: 550 }];   // 폭탄은 250kg(550파운드) 소형탄
 let ISLANDS = [];
 function mkIsland(a, w, pk, seed) {   // 섬마다 언덕의 위치·폭·높이를 다르게 만든다
   let r = seed * 7.13 + 1; const R = () => { r = Math.sin(r * 12.9898 + 78.233) * 43758.5453; return r - Math.floor(r); };

@@ -6118,23 +6118,10 @@ function autoFly(dt) {
 const sx = x => (x - cam.x) * cam.z + W / 2, sy = y => H / 2 - (y - cam.y) * cam.z;
 function world(x, y, fn) { ctx.save(); ctx.translate(sx(x), sy(y)); ctx.scale(cam.z, -cam.z); fn(); ctx.restore(); }
 
-function drawPlaneFront(c) {   // 정면에서 본 아군기: 날개 끝을 위로 접고 갑판에 서 있다 (원점: 기체 중심)
-  const navy = '#3f72b8', dk = '#2a4d84', lt = '#86b0e2';
-  c.strokeStyle = '#9aa3ad'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(-1.5, -1.0); c.lineTo(-1.9, -2.4); c.moveTo(1.5, -1.0); c.lineTo(1.9, -2.4); c.stroke();
-  c.fillStyle = '#222'; [-1.9, 1.9].forEach(x => { c.beginPath(); c.ellipse(x, -2.5, 0.38, 0.7, 0, 0, 7); c.fill(); });
-  [-1, 1].forEach(sd => {   // 접힌 날개(두께 2배): 안쪽 날개는 옆으로 길게(예전의 1.3배), 바깥 날개는 그 끝에서 위로 꺾어 올려 위가 벌어진 사다리꼴을 이룬다 (바깥 날개 크기는 그대로)
-    const o = 1.2;   // 안쪽 날개가 길어진 만큼 접힌 바깥 날개를 바깥으로 옮긴다
-    c.fillStyle = dk; c.beginPath(); c.moveTo(sd * 1.0, -0.2); c.lineTo(sd * 6.2, -0.5); c.lineTo(sd * 6.2, -2.1); c.lineTo(sd * 1.0, -1.8); c.closePath(); c.fill();
-    c.fillStyle = navy; c.beginPath(); c.moveTo(sd * (3.7 + o), -0.3); c.lineTo(sd * (5.3 + o), -1.9); c.lineTo(sd * (1.6 + o), 6.3); c.lineTo(sd * (0.1 + o), 4.9); c.closePath(); c.fill();
-    c.fillStyle = '#e9edf0'; c.beginPath(); c.moveTo(sd * (1.9 + o), 4.7); c.lineTo(sd * (1.6 + o), 6.3); c.lineTo(sd * (0.1 + o), 4.9); c.lineTo(sd * (0.8 + o), 3.8); c.closePath(); c.fill();
-  });
-  c.fillStyle = navy; c.beginPath(); c.ellipse(0, 0.2, 1.55, 1.9, 0, 0, 7); c.fill();
-  c.fillStyle = lt; c.beginPath(); c.ellipse(0, -1.0, 1.1, 0.7, 0, 0, 7); c.fill();
-  c.fillStyle = '#bfe3f2'; c.beginPath(); c.ellipse(0, 1.9, 0.7, 0.55, 0, 0, 7); c.fill();
-  c.fillStyle = dk; c.beginPath(); c.arc(0, 0, 1.4, 0, 7); c.fill(); c.fillStyle = '#4a5f7a'; c.beginPath(); c.arc(0, 0, 0.55, 0, 7); c.fill();
-  c.fillStyle = '#c9ced4'; c.beginPath(); c.arc(0, 0, 0.3, 0, 7); c.fill();
-  c.strokeStyle = '#2b2b2b'; c.lineWidth = 0.38; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.9, 2.4); c.lineTo(0.9, -2.4); c.stroke(); c.lineCap = 'butt';   // 멈춘 프로펠러
+function drawPlaneFront(c) {   // 정면에서 본 아군기: 날아다니는 기체와 같은 모습에서 날개 끝만 위로 접고 갑판에 서 있다 (원점: 기체 중심)
+  const oc = ctx; ctx = c; try { drawPlane3D(-Math.PI / 2, 0, true, null, { fold: PARK_FOLD, hz: 5.4, parked: true }); } finally { ctx = oc; }
 }
+const PARK_FOLD = 1.83;   // 대기 중인 기체의 날개 접은 각도 (수직보다 살짝 안쪽으로)
 function navLights(c) {   // 어두워지면 꼬리의 흰 등과 날개 끝 항법등(오른쪽으로 날면 왼날개 빨강, 왼쪽이면 오른날개 초록)을 켜서 내 비행기가 잘 보이게 한다
   const a = clamp(((G.dark || 0) - 0.1) * 5, 0, 1); if (a <= 0) return;
   const R = 7 / Math.max(0.35, cam.z), blink = (G.t % 1.2) < 0.12 ? 1.6 : 1;
@@ -6183,10 +6170,11 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
 
 // 선회 중에는 기체를 간단한 입체 모형으로 그린다 (yaw: 수직축 회전, bank: 왼쪽 기울기)
 const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mark: null };
-function drawPlane3D(yaw, bank, gear, pal) {
+function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), parked: 멈춘 프로펠러 }
   pal = pal || PAL_F6F;
-  const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank);
-  const T = (x, y, z) => { const y1 = y * cb - z * sb, z1 = y * sb + z * cb; return [x * cy + z1 * sn, y1, -x * sn + z1 * cy]; };
+  const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6;   // HZ: 날개 접는 경첩의 위치(동체 중심에서)
+  const T = (x, y, z) => { if (FD && Math.abs(z) > HZ) { const m = Math.sign(z), d = Math.abs(z) - HZ; z = m * (HZ + d * Math.cos(FD)); y += d * Math.sin(FD); }   // 경첩 바깥쪽 날개는 위로 접어 올린다
+    const y1 = y * cb - z * sb, z1 = y * sb + z * cb; return [x * cy + z1 * sn, y1, -x * sn + z1 * cy]; };
   const parts = [], dn = T(0, -1, 0), topSeen = dn[2] < 0;
   const poly = (pts, fill, edge) => { const q = pts.map(a => T(a[0], a[1], a[2])); parts.push({ d: q.reduce((t, a) => t + a[2], 0) / q.length, f: () => {
     c.beginPath(); q.forEach((a, i) => i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1])); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = edge || fill; c.lineWidth = 0.4; c.lineJoin = 'round'; c.stroke(); } }); };
@@ -6197,9 +6185,12 @@ function drawPlane3D(yaw, bank, gear, pal) {
   const prof = [[-8.8, 0.9, 0.5], [-7.2, 0.8, 0.85], [-5.4, 0.6, 1.25], [-3.6, 0.4, 1.6], [-1.8, 0.3, 1.9], [0, 0.3, 2.1], [1.8, 0.2, 2.2], [3.6, 0.1, 2.1], [5.2, 0, 1.95]];
   for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < 4; k++) { const a = prof[i], b = prof[i + 1], u = k / 4; ball(lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u), pal.body, true); }
   ball(6.9, 0, 1.75, pal.cowl); ball(1.3, 2.3, 1.45, '#bfe3f2'); ball(8.9, 0, 0.6, '#c9ced4');
-  const wingCol = topSeen ? pal.top : pal.bot, wingEdge = topSeen ? pal.topE : pal.botE;
+  const wingCol = topSeen || FD ? pal.top : pal.bot, wingEdge = topSeen || FD ? pal.topE : pal.botE;   // 접은 날개는 윗면 색이 보인다
   [1, -1].forEach(m => {
-    poly([[3.4, -0.6, 0], [1.9, -0.4, 10.8 * m], [-0.5, -0.4, 10.8 * m], [-2.4, -0.6, 0]], wingCol, wingEdge);
+    if (FD) { const u = HZ / 10.8, le = 3.4 - 1.5 * u, te = -2.4 + 1.9 * u, yh = -0.6 + 0.2 * u;   // 접은 날개: 경첩에서 나눠 안쪽과 바깥쪽을 따로 그린다
+      poly([[3.4, -0.6, 0], [le, yh, HZ * m], [te, yh, HZ * m], [-2.4, -0.6, 0]], wingCol, wingEdge);
+      poly([[le, yh, HZ * m], [1.9, -0.4, 10.8 * m], [-0.5, -0.4, 10.8 * m], [te, yh, HZ * m]], wingCol, wingEdge);
+    } else poly([[3.4, -0.6, 0], [1.9, -0.4, 10.8 * m], [-0.5, -0.4, 10.8 * m], [-2.4, -0.6, 0]], wingCol, wingEdge);
     poly([[-6.4, 0.9, 0], [-7.3, 0.9, 4.2 * m], [-8.9, 0.9, 4.2 * m], [-9.4, 0.9, 0]], wingCol, wingEdge);
     if (pal.mark) ring(0.5, topSeen ? -0.38 : -0.42, 7.4 * m, 1.3, 'xz', pal.mark); else if (topSeen) ring(0.5, -0.38, 7.4 * m, 1.3, 'xz', '#f4f6f8');   // 적기는 위·아래 모두 붉은 히노마루
   });
@@ -6208,7 +6199,8 @@ function drawPlane3D(yaw, bank, gear, pal) {
     [2.7, -2.7].forEach(z => { poly([[1.6, -0.8, z], [2.1, -0.8, z], [2.5, -2.5, z], [2.1, -2.5, z]], '#9aa3ad'); ball(2.3, -2.5, 0.8, '#222', false, z); });
     ball(-7.6, -1.2, 0.42, '#222');
   }
-  ring(9.1, 0, 0, 3.6, 'yz', 'rgba(230,235,240,0.38)');
+  if (opt && opt.parked) poly([[9.3, -3.4, 1.33], [9.3, 3.4, -0.97], [9.3, 3.4, -1.33], [9.3, -3.4, 0.97]], '#2b2b2b');   // 멈춘 프로펠러
+  else ring(9.1, 0, 0, 3.6, 'yz', 'rgba(230,235,240,0.38)');
   parts.sort((a, b) => a.d - b.d).forEach(q => q.f());
 }
 

@@ -1087,15 +1087,19 @@ function updateSound(dt) {
 
 // ───────── 갑판 위 이동과 엘리베이터 ─────────
 const DECK_FLIP_T = 1.8;   // 갑판에서 돌아서는 시간(초): 전보다 3배 느리게
-function startFlip(dir) { p.flipFrom = p.s; p.flipTo = dir; p.flip = DECK_FLIP_T; p.vr = 0; }
+function startFlip(dir, hold) { p.flipFrom = p.s; p.flipTo = dir; p.flip = DECK_FLIP_T; p.vr = 0; p.flipHold = !!hold; }   // hold: 키를 누르고 있는 동안만 돈다 (자동조종은 끝까지 돈다)
 function startTakeoff() { G.depX = p.xr - p.s * 30; p.mode = 'deck'; p.landing = false; p.held = false; p.go = true; p.flagT = 0; p.vr = Math.sign(p.vr) === p.s ? p.vr : 0; p.pushT = 0; p.rollT = 0; }
 function taxiStep(dt) {
   p.y = DECK_Y + WH; p.vy = 0;
   if (G.t < p.lock) p.vr = 0;
-  else if (p.flip > 0) { p.flip -= dt; p.vr = 0; if (p.flip <= 0) { p.flip = 0; p.s = p.flipTo; } }
+  else if (p.flip > 0) {   // 갑판에서 돌아서는 중: 돌아서는 쪽 키를 누르는 동안만 돌고, 떼면 그 자세로 멈추고, 반대 키를 누르면 되돌아 돈다
+    const kd = ctl.right ? 1 : ctl.left ? -1 : 0, sp = !p.flipHold || G.auto ? 1 : kd === p.flipTo ? 1 : kd === p.flipFrom ? -1 : 0;
+    p.flip -= sp * dt; p.vr = 0;
+    if (p.flip <= 0) { p.flip = 0; p.s = p.flipTo; } else if (p.flip >= DECK_FLIP_T) { p.flip = 0; p.s = p.flipFrom; }
+  }
   else {
     const dir = ctl.right ? 1 : ctl.left ? -1 : 0, x0 = p.xr;
-    if (dir && dir !== p.s) { if (Math.abs(p.vr) > 0.3) { p.vr -= Math.sign(p.vr) * Math.min(Math.abs(p.vr), 12 * dt); p.xr += p.vr * dt; } else startFlip(dir); }   // 반대 방향 키: 먼저 멈추고, 멈추면 돌아선다
+    if (dir && dir !== p.s) { if (Math.abs(p.vr) > 0.3) { p.vr -= Math.sign(p.vr) * Math.min(Math.abs(p.vr), 12 * dt); p.xr += p.vr * dt; } else startFlip(dir, true); }   // 반대 방향 키: 먼저 멈추고, 멈추면 돌아선다
     else {
       p.vr += (dir * TAXI_V - p.vr) * Math.min(1, dt * 3); p.xr += p.vr * dt;
       if (p.xr < 6) { p.xr = 6; p.vr = 0; } if (p.xr > DECK_L - 4) { p.xr = DECK_L - 4; p.vr = 0; }

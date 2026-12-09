@@ -6176,8 +6176,8 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
 const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mark: null };
 function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), hz: 경첩 위치, parked: 프로펠러를 그리지 않는다 }
   pal = pal || PAL_F6F;
-  const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6;   // HZ: 날개 접는 경첩의 위치(동체 중심에서)
-  const T = (x, y, z) => { if (FD && Math.abs(z) > HZ) { const m = Math.sign(z), d = Math.abs(z) - HZ, e = y + 0.5, cf = Math.cos(FD), sf = Math.sin(FD); z = m * (HZ + d * cf - e * sf); y = -0.5 + d * sf + e * cf; }   // 경첩 바깥쪽 날개는 경첩을 축으로 위로 접어 올린다 (두께도 함께 돈다)
+  const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6, HY = -0.1 - 0.08 * HZ / 10.8;   // HZ: 날개 접는 경첩의 위치(동체 중심에서), HY: 경첩 높이(그 자리 날개 윗면)
+  const T = (x, y, z) => { if (FD && Math.abs(z) > HZ) { const m = Math.sign(z), d = Math.abs(z) - HZ, e = y - HY, cf = Math.cos(FD), sf = Math.sin(FD); z = m * (HZ + d * cf - e * sf); y = HY + d * sf + e * cf; }   // 경첩 바깥쪽 날개는 윗면의 경첩을 축으로 위로 접어 올린다: 위쪽만 붙어 있고 아래쪽은 V자로 벌어진다
     const y1 = y * cb - z * sb, z1 = y * sb + z * cb; return [x * cy + z1 * sn, y1, -x * sn + z1 * cy]; };
   const parts = [], dn = T(0, -1, 0), topSeen = dn[2] < 0;
   const poly = (pts, fill, edge) => { const q = pts.map(a => T(a[0], a[1], a[2])); parts.push({ d: q.reduce((t, a) => t + a[2], 0) / q.length, f: () => {
@@ -6193,12 +6193,14 @@ function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각�
   [1, -1].forEach(m => {
     if (FD) {   // 접은 날개: 두께가 있는 통통한 날개 (뿌리는 두껍고 끝으로 갈수록 얇다), 경첩에서 나눠 안쪽과 바깥쪽을 따로 그린다
       const at = z => { const u = z / 10.8; return [3.4 - 1.5 * u, -2.4 + 1.9 * u, -0.6 + 0.2 * u, 0.5 - 0.28 * u]; };   // 앞전, 뒷전, 높이, 두께의 절반
-      const slab = (z0, z1, tip) => { const [l0, t0, y0, h0] = at(z0), [l1, t1, y1, h1] = at(z1), Z0 = z0 * m, Z1 = z1 * m, dk = pal.topE;
+      const slab = (z0, z1, tip, root, b0, b1) => { const [l0, t0, y0, h0] = at(z0), [l1, t1, y1, h1] = at(z1), Z0 = z0 * m, Z1 = z1 * m, W0 = (z0 + b0) * m, W1 = (z1 + b1) * m, dk = pal.topE;   // W: 아랫면 쪽 끝 (경첩 자리는 비스듬히 깎여 있다)
         poly([[l0, y0 + h0, Z0], [l1, y1 + h1, Z1], [t1, y1 + h1, Z1], [t0, y0 + h0, Z0]], wingCol, wingEdge);
-        poly([[l0, y0 - h0, Z0], [l1, y1 - h1, Z1], [t1, y1 - h1, Z1], [t0, y0 - h0, Z0]], pal.bot, pal.botE);
-        poly([[l0, y0 + h0, Z0], [l1, y1 + h1, Z1], [l1, y1 - h1, Z1], [l0, y0 - h0, Z0]], dk, dk);   // 앞전 면: 정면에서 보이는 날개의 두께
-        if (tip) poly([[l1, y1 + h1, Z1], [t1, y1 + h1, Z1], [t1, y1 - h1, Z1], [l1, y1 - h1, Z1]], dk, dk); };
-      slab(0, HZ, false); slab(HZ, 10.8, true);
+        poly([[l0, y0 - h0, W0], [l1, y1 - h1, W1], [t1, y1 - h1, W1], [t0, y0 - h0, W0]], pal.bot, pal.botE);
+        poly([[l0, y0 + h0, Z0], [l1, y1 + h1, Z1], [l1, y1 - h1, W1], [l0, y0 - h0, W0]], dk, dk);   // 앞전 면: 정면에서 보이는 날개의 두께
+        if (tip) poly([[l1, y1 + h1, Z1], [t1, y1 + h1, Z1], [t1, y1 - h1, W1], [l1, y1 - h1, W1]], dk, dk);
+        if (root) poly([[l0, y0 + h0, Z0], [t0, y0 + h0, Z0], [t0, y0 - h0, W0], [l0, y0 - h0, W0]], dk, dk); };   // 접힌 자리의 잘린 면
+      const bv = 0.55;   // 경첩 자리 아랫면을 깎은 폭: 접으면 위쪽 경첩만 붙어 있고 아래는 V자로 벌어진다
+      slab(0, HZ, true, false, 0, -bv); slab(HZ, 10.8, true, true, bv, 0);
     } else poly([[3.4, -0.6, 0], [1.9, -0.4, 10.8 * m], [-0.5, -0.4, 10.8 * m], [-2.4, -0.6, 0]], wingCol, wingEdge);
     poly([[-6.4, 0.9, 0], [-7.3, 0.9, 4.2 * m], [-8.9, 0.9, 4.2 * m], [-9.4, 0.9, 0]], wingCol, wingEdge);
     if (pal.mark) ring(0.5, topSeen ? -0.38 : -0.42, 7.4 * m, 1.3, 'xz', pal.mark); else if (topSeen) ring(0.5, -0.38, 7.4 * m, 1.3, 'xz', '#f4f6f8');   // 적기는 위·아래 모두 붉은 히노마루

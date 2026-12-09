@@ -6170,7 +6170,7 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
 
 // 선회 중에는 기체를 간단한 입체 모형으로 그린다 (yaw: 수직축 회전, bank: 왼쪽 기울기)
 const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mark: null };
-function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), parked: 멈춘 프로펠러 }
+function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), hz: 경첩 위치, parked: 프로펠러를 그리지 않는다 }
   pal = pal || PAL_F6F;
   const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6;   // HZ: 날개 접는 경첩의 위치(동체 중심에서)
   const T = (x, y, z) => { if (FD && Math.abs(z) > HZ) { const m = Math.sign(z), d = Math.abs(z) - HZ, e = y + 0.5, cf = Math.cos(FD), sf = Math.sin(FD); z = m * (HZ + d * cf - e * sf); y = -0.5 + d * sf + e * cf; }   // 경첩 바깥쪽 날개는 경첩을 축으로 위로 접어 올린다 (두께도 함께 돈다)
@@ -6204,8 +6204,7 @@ function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각�
     [2.7, -2.7].forEach(z => { poly([[1.6, -0.8, z], [2.1, -0.8, z], [2.5, -2.5, z], [2.1, -2.5, z]], '#9aa3ad'); ball(2.3, -2.5, 0.8, '#222', false, z); });
     ball(-7.6, -1.2, 0.42, '#222');
   }
-  if (opt && opt.parked) poly([[9.3, -3.4, 1.33], [9.3, 3.4, -0.97], [9.3, 3.4, -1.33], [9.3, -3.4, 0.97]], '#2b2b2b');   // 멈춘 프로펠러
-  else ring(9.1, 0, 0, 3.6, 'yz', 'rgba(230,235,240,0.38)');
+  if (!(opt && opt.parked)) ring(9.1, 0, 0, 3.6, 'yz', 'rgba(230,235,240,0.38)');
   parts.sort((a, b) => a.d - b.d).forEach(q => q.f());
 }
 

@@ -3488,7 +3488,7 @@ function ebStep(dt) {
     if (b.life <= 0 || b.y <= gh(b.x)) { if (b.sp && b.kind !== 'orb' && b.y <= Math.max(0, gh(b.x)) + 1) explode(b.x, Math.max(0, b.y), 8, 'none', gh(b.x) <= 0); EB.splice(i, 1); }
   }
 }
-const SHELL = [], HOW = { how: { r: 1500, cd: 6 } };   // 곡사포는 이제 쓰지 않는다 (일반 벙커는 4연장 기관포)
+const SHELL = [], HOW = { how: { r: 1500, cd: 6 } }, SH_SPD = 3, SH_R = 30, SH_DMG = 8;   // 곡사포 탄: 속도 3배(날아가는 시간 1/3), 폭발 반경 30m(2배), 피해 8(2배)   // 곡사포는 이제 쓰지 않는다 (일반 벙커는 4연장 기관포)
 function shipMgStep(dt) {   // 전함의 대공기관총: 가까이 오면 짧게 연사한다
   if (p.mode !== 'air') return;
   for (const t of TARGETS) {
@@ -3732,12 +3732,12 @@ function quadStep(dt) {   // 일반 벙커의 4연장 기관포: 포신이 내 �
 function shellStep(dt) {   // 벙커의 곡사포: 내 비행기가 갈 곳을 내다보고 포물선으로 쏜다, 가까이에서 터지면 피해
   for (const t of TARGETS) {
     const H = HOW[t.type]; if (!H || !t.alive) continue;
-    { const d0 = Math.hypot(p.x - t.x, p.y - t.y), T0 = clamp(d0 / 260, 1.6, 5), want = p.mode === 'air' && d0 < H.r * 1.3 ? Math.atan2((p.y - t.y - 6.5 + 11 * T0 * T0) / T0, (p.x - t.x) / T0) : 1.1;
+    { const d0 = Math.hypot(p.x - t.x, p.y - t.y), T0 = clamp(d0 / 260, 1.6, 5) / SH_SPD, want = p.mode === 'air' && d0 < H.r * 1.3 ? Math.atan2((p.y - t.y - 6.5 + 11 * T0 * T0) / T0, (p.x - t.x) / T0) : 1.1;
       t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.2 * dt, 1.2 * dt); }   // 포가 돌아가는 게 보이도록 천천히
     t.hcd = (t.hcd === undefined ? 1 + Math.random() * H.cd : t.hcd) - dt; if (t.hcd > 0) continue; t.hcd = H.cd * (0.8 + Math.random() * 0.4);
     if (p.mode !== 'air') continue;
     const d = Math.hypot(p.x - t.x, p.y - t.y); if (d > H.r || d < 120) continue;
-    const T = clamp(d / 260, 1.6, 5), g = 22, err = 40 + d * 0.05;
+    const T = clamp(d / 260, 1.6, 5) / SH_SPD, g = 22, err = 40 + d * 0.05;
     const tx = p.x + p.vx * T + (Math.random() - 0.5) * err * 2, ty = Math.max(gh(p.x) + 5, p.y + p.vy * T + (Math.random() - 0.5) * err);
     const pb = t.type === 'pill' ? (t.aim === undefined ? Math.PI / 2 : t.aim) : 0, x0 = t.x + (t.type === 'pill' ? Math.cos(pb) * 9 : 2.5), y0 = t.y + (t.type === 'pill' ? 6.6 + Math.sin(pb) * 9 : 6.5), vx = (tx - x0) / T, vy = (ty - y0 + 0.5 * g * T * T) / T;
     if (Math.abs(angd(Math.atan2(vy, vx), t.aim)) > 0.35) { t.hcd = 0.4; continue; }   // 포신이 아직 덜 돌았으면 조금 뒤에
@@ -3749,8 +3749,8 @@ function shellStep(dt) {   // 벙커의 곡사포: 내 비행기가 갈 곳을 �
     const gy = gh(q.x);
     if (q.t <= 0 || (gy > 0 && q.y <= gy) || q.y <= 0) {   // 시한신관: 정한 시간에 공중에서 터진다
       if (q.y <= Math.max(gy, 0) + 0.5) { if (gy > 0) dirtBurst(q.x, gy, 1.5); else FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 0, life: 0.7, t: 0 }); }
-      else FX.push({ k: 'flak', x: q.x, y: q.y, vx: 0, vy: 1, life: 1.1, t: 0 });
-      if (p.mode === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < 15) hurt(4, 'Shot down by a howitzer shell.');
+      else for (let j = 0; j < 4; j++) FX.push({ k: 'flak', x: q.x + (j ? (Math.random() - 0.5) * 22 : 0), y: q.y + (j ? (Math.random() - 0.5) * 16 : 0), vx: 0, vy: 1, life: 1.1 + j * 0.1, t: 0 });   // 폭발 반경이 커진 만큼 연기도 넓게
+      if (p.mode === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < SH_R) hurt(SH_DMG, 'Shot down by a howitzer shell.');
       SHELL.splice(i, 1);
     }
   }

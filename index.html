@@ -117,7 +117,7 @@ Object.assign(KO, {
   'C — rockets · X — bombs. Buy them with money in the hangar; clearing operations unlocks better ones': 'C — 로켓 · X — 폭탄. 격납고에서 돈으로 사고, 작전을 깨면 더 좋은 무기가 풀립니다',
   'Rockets are fast and accurate and the only thing that cracks concrete pillboxes. Bombs wreck groups of buildings': '로켓은 빠르고 정확하며 콘크리트 벙커를 깰 수 있는 유일한 무기. 폭탄은 모여 있는 건물을 한꺼번에 부숩니다',
   'A new enemy joins in almost every operation. Each one is filed with tips in Enemy files (E)': '거의 모든 작전마다 새로운 적이 합류합니다. 적마다 요령이 적 도감(E)에 기록됩니다',
-  'Bounties and mission pay buy upgrades and passives in the Arsenal (U)': '현상금·작전 보수로 정비창(U)에서 강화와 패시브를 삽니다',
+  'Bounties and mission pay buy passives in the Arsenal (U)': '현상금·작전 보수로 정비창(U)에서 패시브를 삽니다',
   'WEAPONS': '무기', 'ENEMIES': '적', 'MONEY': '돈',
   'DOUBLE!': '더블!', 'TRIPLE!': '트리플!', 'QUAD!': '쿼드!', 'RAMPAGE!': '대폭주!', 'UNSTOPPABLE!': '막을 수 없다!', 'LEGENDARY!': '전설!',
   'Ace squadron': '에이스 편대', 'Open sea · 1 enemy ace · 2 wingmen': '먼바다 · 적 에이스 1 · 호위기 2', 'The ace no longer flies alone: two veteran wingmen guard his tail. Down the leader to win': '이제 에이스는 혼자 오지 않습니다. 노련한 호위기 둘이 꼬리를 지킵니다. 대장을 떨어뜨리면 승리', 'Pick off a wingman first, or catch the leader when he breaks away': '호위기부터 하나씩 떨어뜨리거나, 대장이 떨어져 나올 때를 노리세요', 'This time the ace does not come alone': '이번에는 에이스가 혼자 오지 않는다',
@@ -158,7 +158,7 @@ Object.assign(KO, {
   'A named enemy ace hunts you one on one. Shoot him down.': '이름난 적 에이스가 1대1로 쫓아옵니다. 격추하세요.', 'Trucks drive to the depot at the end of the island. Wreck them before they get there.': '트럭이 섬 끝의 창고로 달립니다. 닿기 전에 부수세요.', 'Shoot down the Zeros and wreck the planes parked on the runways.': '제로센을 격추하고 활주로에 세워 둔 적기를 부수세요.', 'Fly through the yellow zones below 150 m. Nothing needs to be shot.': '노란 구역을 150m 아래로 지나가세요. 쏠 필요는 없습니다.',
   'Create missions in editor.html (PC)': '임무는 PC 브라우저에서 editor.html로 만듭니다',
   'Tap for the next page (1/2)': '누르면 다음 쪽 (1/2)',
-  'Earn money from bounties and operations': '돈은 현상금·작전 보수로 법니다', 'Other types are locked — clear missions to unlock them': '다른 종류는 잠겨 있습니다 — 미션을 깨면 풀립니다', 'Locked — clear missions to unlock this gun': '잠김 — 미션을 깨면 풀립니다', 'Q / E: switch tab · 1-6 buy · earn money from bounties and operations': 'Q / E: 탭 바꾸기 · 1-6 구입 · 돈은 현상금·작전 보수로 법니다',
+  'Earn money from bounties and operations': '돈은 현상금·작전 보수로 법니다', 'Other types are locked — clear missions to unlock them': '다른 종류는 잠겨 있습니다 — 미션을 깨면 풀립니다', 'Locked — clear missions to unlock this gun': '잠김 — 미션을 깨면 풀립니다', 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations': 'Q / E: 탭 바꾸기 · 1~9 선택 · 돈은 현상금·작전 보수로 법니다',
   'Lt (jg)': '중위',
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
   'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -6% per level': '단계마다 받는 피해 -6%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓·폭탄 위력 +8%',
@@ -1231,6 +1231,7 @@ const wpnName = id => { const w = wpnOf(id); return w ? (LANG === 'ko' ? w.k : w
 function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 (예전 저장에도)
   const b = (G.save && G.save.best) || 0; let ch = false; G.save.unl = G.save.unl || {};
   for (const [L, ids] of Object.entries(LV_REWARD)) for (const id of ids) if (+L <= b && !isUnl(id)) { G.save.unl[id] = 1; ch = true; }
+  if (G.save.up && Object.keys(G.save.up).length) { let rf = 0; for (const k in G.save.up) for (let l = 0; l < (G.save.up[k] || 0); l++) rf += upgCost(l); G.save.money = money() + rf; G.save.up = {}; ch = true; }   // 없앤 기체 강화는 쓴 돈을 돌려준다
   if (G.save.pass && G.save.pass.lucky) { delete G.save.pass.lucky; G.save.money = money() + 3500; ch = true; }   // 없앤 패시브(건 카메라)는 산 값을 돌려준다
   if (G.save.eq && G.save.eq.some(id => !PASS[id])) { G.save.eq = G.save.eq.filter(id => PASS[id]); ch = true; }
   if (ch) saveProg();
@@ -1304,7 +1305,7 @@ function drawShield(c) {   // 보호막: 내 비행기 둘레의 푸른 막 (맞
   const tn = p.turn > 0 || p.flip > 0, lx = tn ? 0 : -0.35, ly = tn ? 0 : 0.7 * (p.s || 1), th = p.th || 0, ox = lx * Math.cos(th) - ly * Math.sin(th), oy = lx * Math.sin(th) + ly * Math.cos(th), X = sx(p.x) + ox * cam.z, Y = sy(p.y) - oy * cam.z, R = 13 * cam.z; c.save(); const g = c.createRadialGradient(X, Y, R * 0.55, X, Y, R); g.addColorStop(0, 'rgba(90,180,255,0)'); g.addColorStop(0.85, 'rgba(110,200,255,' + a + ')'); g.addColorStop(1, 'rgba(180,230,255,' + (a * 1.6) + ')'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.restore();   // 비행기 그림 한가운데에
 }
 // ───────── 정비창 (메뉴의 'U'): 강화 · 기관총 · 패시브 ─────────
-const ARS_TAB = [0, 1, 2].map(i => ({ x: 160 + i * 92, y: 70, w: 86, h: 38 }));
+const ARS_TAB = [0, 1].map(i => ({ x: 160 + i * 92, y: 70, w: 86, h: 38 }));
 const ARS_GUN = Object.keys(GUNT).map((k, i) => ({ k, x: 160, y: 124 + i * 54, w: 640, h: 48 }));
 const ARS_PAS = Object.keys(PASS).map((k, i) => ({ k, x: 160 + (i % 2) * 324, y: 120 + Math.floor(i / 2) * 54, w: 316, h: 48 }));
 const ARS_SLOT = { x: 484, y: 336, w: 316, h: 40 };
@@ -1318,27 +1319,17 @@ function arsPass(id) {
 }
 function arsSlot() { if (slots() >= 3) return; if (money() < SLOT3_PRICE) return arsMsg('Not enough money — earn more in operations'); G.save.money = money() - SLOT3_PRICE; G.save.slots = 3; saveProg(); sfx('green'); }
 function drawArsenal(c) {
-  const ko = LANG === 'ko', tab = Math.min(2, G.arsTab || 0);
+  const ko = LANG === 'ko', tab = G.arsTab === 2 ? 2 : 1;
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
   c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
-  ['Aircraft', 'Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
+  ['Guns', 'Passives'].forEach((nm, i) => { const r = ARS_TAB[i], on = i + 1 === tab; c.fillStyle = on ? 'rgba(255,200,61,0.92)' : 'rgba(46,60,80,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = on ? '#1c1405' : '#dbe4ee'; c.font = '800 16px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(nm, r.x + r.w / 2, r.y + 25); });
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 96);
-  { const tot = UPG.reduce((q, u) => q + upLv(u.k), 0), gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,' + (0.12 + 0.01 * tot) + ')'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
+  { const gl = c.createRadialGradient(662, 90, 2, 662, 90, 38); gl.addColorStop(0, 'rgba(255,210,63,0.12)'); gl.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = gl; c.fillRect(620, 60, 84, 52);
     c.save(); c.translate(662, 92); c.scale(4.1, -4.1); { const oc = ctx; ctx = c; try { drawPlane({ gear: true, flaps: false, hook: false, thr: 0.4 + 0.1 * upLv('eng') }); } finally { ctx = oc; } } c.restore();   // 정비창의 내 비행기
-    c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '800 10px system-ui,sans-serif'; c.fillText('★ ' + tot + ' / ' + UPG.length * UPG_MAX, 662, 117); }
+  }
   const card = (r, hi, col) => { c.fillStyle = hi ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); if (col) { c.strokeStyle = col; c.lineWidth = 2; c.stroke(); } };
   const chip = (x, y, txt, col, fg) => { c.font = '800 13px system-ui,sans-serif'; const w = c.measureText(txt).width + 18; c.fillStyle = col; c.beginPath(); c.roundRect(x - w, y - 15, w, 26, 8); c.fill(); c.fillStyle = fg || '#fff'; c.textAlign = 'center'; c.fillText(txt, x - w / 2, y + 3); };
-  if (tab === 0) {
-    UPG.forEach((u, i) => {
-      const r = UPG_BTN[i], y = r.y, lv = upLv(u.k), cost = upgCost(lv), max = lv >= UPG_MAX, ok = !max && money() >= cost;
-      c.fillStyle = 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(160, y - 3, 640, 44, 10); c.fill();
-      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText((i + 1) + '. ' + u.n, 176, y + 15);
-      c.fillStyle = '#9fb3c8'; fitFont(c, u.d, 13, '600', 290); c.fillText(u.d, 176, y + 33);
-      for (let k = 0; k < UPG_MAX; k++) { c.fillStyle = k < lv ? '#ffc83d' : 'rgba(255,255,255,0.15)'; c.beginPath(); c.arc(492 + k * 30, y + 19, 9, 0, 7); c.fill(); }
-      c.fillStyle = max ? 'rgba(80,90,104,0.9)' : ok ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill();
-      c.textAlign = 'center'; c.fillStyle = ok || max ? '#fff' : '#9fb0c4'; c.font = '800 15px system-ui,sans-serif'; c.fillText(max ? 'MAX' : fmt$(cost), r.x + r.w / 2, r.y + 25);
-    });
-  } else if (tab === 1) {
+  if (tab === 1) {
     for (const r of ARS_GUN) {
       const g = GUNT[r.k], own = owned('gun', r.k), eq = (G.save.gun || 'm2') === r.k;
       card(r, eq, eq ? '#ffd23f' : null); c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(g.ic, r.x + 12, r.y + 33);
@@ -1359,7 +1350,7 @@ function drawArsenal(c) {
   }
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; c.fillText(G.upMsg, 480, 456); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(UPG_CLOSE.x, UPG_CLOSE.y, UPG_CLOSE.w, UPG_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText('Close (Esc)', 480, UPG_CLOSE.y + 25);
-  c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; c.fillText(IS_TOUCH ? 'Earn money from bounties and operations' : 'Q / E: switch tab · 1-6 buy · earn money from bounties and operations', 480, 478);
+  c.fillStyle = '#9fb0c4'; c.font = '600 14px system-ui,sans-serif'; c.fillText(IS_TOUCH ? 'Earn money from bounties and operations' : 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations', 480, 478);
   c.textAlign = 'left';
 }
 const ENCH_RATE = [1, 1, 1, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2, 0.13], ENCH_MAX = 10;   // +0~+2 는 안전, 그 뒤로 점점 어렵다
@@ -1422,17 +1413,16 @@ function drawLvUp(m) {   // 레벨 업 축하 (약 2.5초)
   c.font = '800 16px system-ui,sans-serif'; c.lineWidth = 5; const t2 = ko ? '스킬 포인트 +1 — 정비창 스킬 탭에서 배우세요' : '+1 skill point — spend it in the hangar Skills tab'; c.strokeText(t2, 0, 30); c.fillStyle = '#fff'; c.fillText(t2, 0, 30); c.restore();
 }
 function arsTap(m) {
-  const ti = ARS_TAB.findIndex(r => inR(m, r)); if (ti >= 0) { G.arsTab = ti; G.upMsg = ''; return; }
-  const tab = Math.min(2, G.arsTab || 0);
-  if (tab === 0) { const i = UPG_BTN.findIndex(r => inR(m, r)); if (i >= 0) { buyUpg(i); return; } }
-  else if (tab === 1) { const r = ARS_GUN.find(r => inR(m, r)); if (r) { arsGun(r.k); return; } }
+  const ti = ARS_TAB.findIndex(r => inR(m, r)); if (ti >= 0) { G.arsTab = ti + 1; G.upMsg = ''; return; }
+  const tab = G.arsTab === 2 ? 2 : 1;
+  if (tab === 1) { const r = ARS_GUN.find(r => inR(m, r)); if (r) { arsGun(r.k); return; } }
   else { const r = ARS_PAS.find(r => inR(m, r)); if (r) { arsPass(r.k); return; } if (inR(m, ARS_SLOT)) { arsSlot(); return; } }
   if (inR(m, UPG_CLOSE) || m.x < 140 || m.x > 820 || m.y < 56 || m.y > 488) G.upg = false;
 }
 function arsKey(e) {
-  const tab = Math.min(2, G.arsTab || 0), n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
-  if (e.code === 'KeyQ') { G.arsTab = (tab + 2) % 3; G.upMsg = ''; } else if (e.code === 'KeyE' || e.code === 'Tab') { G.arsTab = (tab + 1) % 3; G.upMsg = ''; }
-  else if (n !== undefined) { if (tab === 0) buyUpg(n); else if (tab === 1 && ARS_GUN[n]) arsGun(ARS_GUN[n].k); else if (tab === 2 && ARS_PAS[n]) arsPass(ARS_PAS[n].k); }
+  const tab = G.arsTab === 2 ? 2 : 1, n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
+  if (e.code === 'KeyQ') { G.arsTab = tab === 1 ? 2 : 1; G.upMsg = ''; } else if (e.code === 'KeyE' || e.code === 'Tab') { G.arsTab = tab === 1 ? 2 : 1; G.upMsg = ''; }
+  else if (n !== undefined) { if (tab === 1 && ARS_GUN[n]) arsGun(ARS_GUN[n].k); else if (tab === 2 && ARS_PAS[n]) arsPass(ARS_PAS[n].k); }
   else if (e.code === 'Escape' || e.code === 'KeyU' || e.code === 'Enter') G.upg = false;
 }
 
@@ -2840,7 +2830,7 @@ const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
 const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -6% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
-const upLv = k => (G.save && G.save.up && G.save.up[k]) || 0;
+const upLv = k => 0;   // 기체 강화 시스템 삭제 (사용자 요청)
 const gunK = () => (1 + 0.12 * upLv('gun')) * enK(GNid()) * (skOn('a1') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1);
 const fuelCap = i => LOADS[i].fuel * (1 + 0.15 * upLv('fuel') + (skOn('m2') ? 0.25 : 0));   // 연료 탱크 강화
 const starsLeft = () => starSum() - ((G.save && G.save.spent) || 0);
@@ -5527,7 +5517,7 @@ const HELP = [
   ['', 'A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.'],
   ['OPS', 'Every operation is an island capture: clear each island of buildings and soldiers'],
   ['BOSSES', 'Each region ends with a named boss (red BOSS marker). It enrages at half health. Beat it to finish the op'],
-  ['MONEY', 'Bounties and mission pay buy upgrades and passives in the Arsenal (U)'],
+  ['MONEY', 'Bounties and mission pay buy passives in the Arsenal (U)'],
   ['FINISH', 'After "Mission complete", land and ride the elevator down. You get 3 aircraft per operation.'],
   ['KEYS', 'P pause · M sound · Esc leave the operation (press twice)']
 ];

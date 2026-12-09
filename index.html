@@ -1484,7 +1484,7 @@ function bossStep(dt) {
     const seen = p.mode === 'air' && !(G.pCloud > 0.5), d = Math.hypot(p.x - t.x, p.y - (t.y + B.h / 2)), isl = t.isl >= 0 ? ISLANDS[t.isl] : null;
     if (!t.rage && t.hp < t.hp0 * 0.5) bossRage(t, false);
     const rdt = dt * (t.rage ? 1.5 : 1);   // 분노하면 모든 공격 간격이 짧아진다
-    for (let i = 0; i < t.cd.length; i++) t.cd[i] -= rdt;
+    for (let i = 0; i < t.cd.length; i++) t.cd[i] -= rdt * EFIRE;
     if (t.rage && Math.random() < dt * 7) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: t.x + (Math.random() - 0.5) * B.w * 0.6, y: t.y + (B.fly ? 0 : B.h * 0.75), vx: (Math.random() - 0.5) * 6, vy: 9, life: 1.3, t: 0, s: 1.3 });   // 분노: 몸에서 연기와 불꽃
     t.fx = Math.max(0, t.fx - dt);
     if (p.mode === 'air' && Math.abs(p.x - t.x) < B.w / 2 && p.y > t.y && p.y < t.y + B.h) { crash('Flew into the ' + (LANG === 'ko' ? B.k : B.n) + '.'); if (p.mode === 'fall' || p.mode === 'slide') endCrash(false); }   // 들이받으면 내 비행기만 그 자리에서 터진다 (보스는 피해 없음)
@@ -1503,8 +1503,8 @@ function bossStep(dt) {
       else if (t.cd[0] <= 0 && d < 950) { t.cd[0] = 3.4; t.fx = 1.55; t.pre = t.rage ? 0.35 : 0.45; }
       if (t.pre > 0) { t.pre -= dt; if (t.pre <= 0) { t.pre = 0; t.burst = 1.0; t.bt = 0; } }   // 양팔 기관포 연사
       if (t.burst > 0) { t.burst -= dt; t.bt -= dt; while (t.bt <= 0 && t.burst > 0) { t.bt += 1 / 14; t.side = !t.side; const mx = t.x + t.dir * 12, my = t.y + 16 + (t.side ? 0.6 : -0.6), a = bossLead(mx, my, 520) + (Math.random() - 0.5) * 0.06; t.aim = a; bossShot(t, mx, my, a, 520, 1.0, { tr: Math.random() < 0.3 }); FX.push({ k: 'muz', x: mx, y: my, vx: 0, vy: 0, a, s: 2.4, life: 0.06, t: 0 }); if (Math.random() < 0.5) sfx('eshot', { g: 'c20', x: mx, y: my }); } }
-      if (t.skin === 'fujin') { t.skT = (t.skT === undefined ? 4 : t.skT) - dt; if (t.skT < 1.1 && d < 800 && !t.gw) { t.gw = true; sfx('zapc', { x: t.x }); } if (t.skT < 1.1 && d < 800 && Math.random() < dt * 30) { const a = Math.random() * 6.283; FX.push({ k: 'trail', x: t.x + Math.cos(a) * 46, y: t.y + 20 + Math.sin(a) * 24, vx: -Math.cos(a) * 44, vy: -Math.sin(a) * 22, life: 0.9, t: 0, s: 1.3 }); } if (t.skT <= 0 && d < 650 && p.mode === 'air') { t.skT = t.rage ? 4.5 : 7; t.gw = false; const ax = Math.sign(p.x - t.x) || 1; p.vx += ax * 45; p.vy += 22; G.shk = Math.max(G.shk || 0, 4); for (let k = 0; k < 14; k++) FX.push({ k: 'trail', x: t.x + (Math.random() - 0.5) * 10, y: t.y + 18 + Math.random() * 12, vx: ax * (70 + Math.random() * 90), vy: Math.random() * 25, life: 0.9, t: 0, s: 1.6 }); G.toast = { text: LANG === 'ko' ? '후진의 돌풍! 밀려납니다' : "Fujin's gale pushes you away!", grade: 'yellow', until: G.t + 1.6 }; sfx('boom', { k: 'flak', x: t.x }); } }   // 후진: 돌풍
-      if (t.skin === 'raijin') { t.skT = (t.skT === undefined ? 3 : t.skT) - dt; if (t.skT <= 0 && d < 1200) { t.skT = t.rage ? 3.3 : 5; for (let k = 0; k < (t.rage ? 3 : 2); k++) EB.push({ x: t.x - t.dir * 2.5, y: t.y + 25, vx: (k - 0.5) * 100, vy: 70, life: 8, why: 'Shot down by Raijin lightning.', dmg: 5, sp: 1, hm: 1, turn: 0.9, spd: 150, kind: 'orb' }); sfx('eshot', { x: t.x }); } }   // 라이진: 번개 구체 둘
+      if (t.skin === 'fujin') { t.skT = (t.skT === undefined ? 4 : t.skT) - dt * EFIRE; if (t.skT < 1.1 && d < 800 && !t.gw) { t.gw = true; sfx('zapc', { x: t.x }); } if (t.skT < 1.1 && d < 800 && Math.random() < dt * 30) { const a = Math.random() * 6.283; FX.push({ k: 'trail', x: t.x + Math.cos(a) * 46, y: t.y + 20 + Math.sin(a) * 24, vx: -Math.cos(a) * 44, vy: -Math.sin(a) * 22, life: 0.9, t: 0, s: 1.3 }); } if (t.skT <= 0 && d < 650 && p.mode === 'air') { t.skT = t.rage ? 4.5 : 7; t.gw = false; const ax = Math.sign(p.x - t.x) || 1; p.vx += ax * 45; p.vy += 22; G.shk = Math.max(G.shk || 0, 4); for (let k = 0; k < 14; k++) FX.push({ k: 'trail', x: t.x + (Math.random() - 0.5) * 10, y: t.y + 18 + Math.random() * 12, vx: ax * (70 + Math.random() * 90), vy: Math.random() * 25, life: 0.9, t: 0, s: 1.6 }); G.toast = { text: LANG === 'ko' ? '후진의 돌풍! 밀려납니다' : "Fujin's gale pushes you away!", grade: 'yellow', until: G.t + 1.6 }; sfx('boom', { k: 'flak', x: t.x }); } }   // 후진: 돌풍
+      if (t.skin === 'raijin') { t.skT = (t.skT === undefined ? 3 : t.skT) - dt * EFIRE; if (t.skT <= 0 && d < 1200) { t.skT = t.rage ? 3.3 : 5; for (let k = 0; k < (t.rage ? 3 : 2); k++) EB.push({ x: t.x - t.dir * 2.5, y: t.y + 25, vx: (k - 0.5) * 100, vy: 70, life: 8, why: 'Shot down by Raijin lightning.', dmg: 5, sp: 1, hm: 1, turn: 0.9, spd: 150, kind: 'orb' }); sfx('eshot', { x: t.x }); } }   // 라이진: 번개 구체 둘
       if (t.cd[1] <= 0 && d < 1500) { t.cd[1] = 9; for (let k = 0; k < 4; k++) { const mx = t.x - t.dir * 3, my = t.y + 27; EB.push({ x: mx + k * 0.8, y: my, vx: t.dir * 20 + (k - 1.5) * 18, vy: 110, life: 7, why, dmg: 5, aa: false, sp: 1, hm: 1, turn: 1.25, spd: 175, kind: 'missile' }); } sfx('rocket', { x: t.x }); t.fx = 0.6; }   // 어깨 유도 미사일 4발
     }
   }
@@ -3175,7 +3175,7 @@ function soldierStep(dt) {
     if (p.mode === 'air' && o.st !== 'enter') {   // 내가 낮게 날면 병사들이 멈춰 서서 소총을 하늘로 겨눠 쏜다 (총알은 보이지 않고 총구 화염만)
       const dx = p.x - o.x, agl = p.y - Math.max(0, gh(p.x));
       if (Math.abs(dx) < 380 && agl < 75 && agl > 2 && !(G.cur && G.cur.gen && G.cur.lvl <= 1)) {   // 1레벨 병사는 쏘지 않는다
-        o.shT = (o.shT === undefined ? Math.random() * 1.2 : o.shT) - dt;
+        o.shT = (o.shT === undefined ? Math.random() * 1.2 : o.shT) - dt * EFIRE;
         if (o.shT <= 0) {
           o.shT = 1.3 + Math.random() * 1.7; o.sh = G.t; o.sd = dx >= 0 ? 1 : -1;   // 쏠 때만 몸을 돌려 겨누고, 걷는 방향(o.dir)은 그대로 둔다
           const x0 = o.x + o.sd * 2.6, y0 = o.y + 6.3, d = Math.hypot(p.x - x0, p.y - y0), tf = d / 420, a = Math.atan2(p.y + p.vy * tf - y0, p.x + p.vx * tf - x0) + (Math.random() - 0.5) * (0.22 + d / 2500);
@@ -3512,7 +3512,7 @@ function enemyStep(dt) {
     if (!bomber && air && e.att && e.st === 'app' && !e.rv) {   // 사격
       const d = Math.hypot(p.x - e.x, p.y - e.y), tf = d / 560, aimA = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x);
       if (e.bt > 0) { e.bt -= dt; e.cd -= dt; if (e.bt <= 0) e.cd = 1.6 - 0.2 * (e.rk || 3) + Math.random() * 0.6; if (e.cd <= 0) { e.cd = 0.12; e.sn = (e.sn || 0) + 1; sfx('eshot', { g: e.type === 'd4y' || e.type === 'b6n' ? 'mg7' : e.sn % 3 === 0 ? 'c20' : 'mg7', x: e.x, y: e.y }); const a = e.h + clamp(angd(aimA, e.h), -0.16, 0.16) + (Math.random() - 0.5) * (0.14 - 0.02 * (e.rk || 3)) * (has('flare') ? 2.4 : 1); FX.push({ k: 'muz', x: e.x + Math.cos(e.h) * 6, y: e.y + Math.sin(e.h) * 6, vx: Math.cos(e.h) * e.v, vy: Math.sin(e.h) * e.v, a: e.h, s: 1.4 + Math.random() * 0.9, life: 0.06, t: 0 }); EB.push({ x: e.x + Math.cos(e.h) * 8, y: e.y + Math.sin(e.h) * 8, vx: Math.cos(a) * 480 + Math.cos(e.h) * e.v, vy: Math.sin(a) * 480 + Math.sin(e.h) * e.v, life: 0.8, tr: (e.trN = (e.trN > 0 ? e.trN : 0) - 1) < 0 && ((e.trN = 4 + ((Math.random() * 4) | 0)), true) }); } }   // 예광탄: 5~8발에 한 발
-      else { e.cd -= dt; if (e.cd <= 0 && d < 650 && !(G.pCloud > 0.5) && Math.abs(angd(aimA, e.h)) < 0.16) { e.bt = 0.45 + 0.12 * (e.rk || 3); e.cd = 0; } }
+      else { e.cd -= dt * EFIRE; if (e.cd <= 0 && d < 650 && !(G.pCloud > 0.5) && Math.abs(angd(aimA, e.h)) < 0.16) { e.bt = 0.45 + 0.12 * (e.rk || 3); e.cd = 0; } }
       if ((e.bt <= 0 || d < 90) && (d < 130 || (d < 600 && Math.abs(angd(Math.atan2(p.y - e.y, p.x - e.x), e.h)) > 2.0))) { e.st = 'ext'; e.up = e.y >= p.y; e.xt = 2.4 + Math.random() * 1.6; e.att = false; e.cd = 1.7 - 0.2 * (e.rk || 3); e.bt = 0; if ((e.rk || 1) >= 4 && !e.mv && (e.mvCd || 0) <= 0 && e.y - gA > 110 && e.y < MAX_ALT - 230 && Math.random() < 0.45) mvStart(e, 'imm'); }
     }
     if (e.att && (!air || Math.hypot(p.x - e.x, p.y - e.y) > 2200)) e.att = false;
@@ -3540,7 +3540,7 @@ function shipMgStep(dt) {   // 전함의 대공기관총: 가까이 오면 짧�
       const gx = t.x + g.lx * sk * dr, gy = t.y + SHIP_GUNS[t.type].gy * sk, d = Math.hypot(p.x - gx, p.y - gy);
       if (d > 650 || d < 30) continue;
       if (g.bn > 0) { g.bt -= dt; if (g.bt <= 0) { g.bt = 0.1; g.bn--; const tf = d / 520, a = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * 0.2; EB.push({ x: gx, y: gy + 3, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.6, why: 'Shot down by ship machine-gun fire.', dmg: 0.5, aa: true }); g.fl = G.t; } }
-      else { g.cd -= dt; if (g.cd <= 0) { g.cd = 2.5 + Math.random() * 2; g.bn = 6; } }
+      else { g.cd -= dt * EFIRE; if (g.cd <= 0) { g.cd = 2.5 + Math.random() * 2; g.bn = 6; } }
     }
   }
 }
@@ -3654,7 +3654,7 @@ function rktStep(dt) {
     const gx = t.x - 2.5, gy = t.y + 3.8, d = Math.hypot(p.x - gx, p.y - gy), tf = d / 230;
     const want = p.mode === 'air' && d < 1300 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.25, Math.PI - 0.25) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -0.9 * dt, 0.9 * dt);
-    t.rcd = (t.rcd === undefined ? 3 + Math.random() * 4 : t.rcd) - dt;
+    t.rcd = (t.rcd === undefined ? 3 + Math.random() * 4 : t.rcd) - dt * EFIRE;
     if (t.rn > 0) { t.rt -= dt; if (t.rt <= 0) { t.rt = 0.17; t.rn--; const a = t.aim + (Math.random() - 0.5) * 0.09 * litK(); ERK.push({ x: gx + Math.cos(t.aim) * 7, y: gy + Math.sin(t.aim) * 7, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 6.5 }); t.fireT = G.t; sfx('rocket', { x: gx }); for (let j = 0; j < 4; j++) FX.push({ k: 'smoke', x: gx, y: gy, vx: (Math.random() - 0.5) * 8, vy: 1 + Math.random() * 3, life: 1.2, t: 0, s: 1.5 + Math.random() }); } }
     else if (t.rcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 1100 && d > 150 && Math.abs(angd(want, t.aim)) < 0.1) { t.rn = 6; t.rt = 0; t.rcd = 9 + Math.random() * 3; alarmFauna(gx, gy, 220); }
   }
@@ -3677,7 +3677,7 @@ function tailGunStep(dt) {   // 겟코의 뒷자리 기관총: 꼬리 뒤에 붙
     if (e.dead || e.type !== 'j1n') continue;
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > 480 || d < 25) { e.tgn = 0; continue; }
     const a = Math.atan2(dy, dx); if (Math.abs(angd(a, e.h)) < 2.2) continue;   // 꼬리 뒤쪽 140도만 쏜다
-    e.tgc = (e.tgc === undefined ? 1 + Math.random() : e.tgc) - dt;
+    e.tgc = (e.tgc === undefined ? 1 + Math.random() : e.tgc) - dt * EFIRE;
     if (e.tgn > 0) { e.tgt -= dt; if (e.tgt <= 0) { e.tgt = 0.09; e.tgn--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x) + (Math.random() - 0.5) * (0.05 + d / 5000); EB.push({ x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.4, why: 'Shot down by a Gekko tail gunner.', dmg: 1.5 }); FX.push({ k: 'muz', x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (e.tgn % 2) sfx('eshot', { g: 'mg7', x: e.x, y: e.y }); } }
     else if (e.tgc <= 0) { e.tgn = 6; e.tgt = 0; e.tgc = 2.4 + Math.random() * 1.2; }
   }
@@ -3718,7 +3718,7 @@ function bigStep(dt) {
       const gx = b.x + tu.lx * BIG_K * b.dir, gy = b.y + tu.ly * BIG_K, d = Math.hypot(p.x - gx, p.y - gy); if (d > 560 || d < 15) { tu.n = 0; continue; }
       const a = Math.atan2(p.y - gy, p.x - gx), fw = b.dir > 0 ? 0 : Math.PI;
       const ok = tu.k === 'nose' ? Math.abs(angd(a, fw)) < 1.1 : tu.k === 'tail' ? Math.abs(angd(a, fw + Math.PI)) < 1.1 : Math.sin(a) > -0.05;
-      tu.cd -= dt; if (!ok) { tu.n = 0; continue; }
+      tu.cd -= dt * EFIRE; if (!ok) { tu.n = 0; continue; }
       if (tu.n > 0) { tu.tt -= dt; if (tu.tt <= 0) { tu.tt = 0.1; tu.n--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * (0.06 + d / 5000); EB.push({ x: gx, y: gy, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.5, why: 'Shot down by flying boat gunners.', dmg: 1.8 }); FX.push({ k: 'muz', x: gx, y: gy, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (tu.n % 2) sfx('eshot', { g: 'mg7', x: gx, y: gy }); } }
       else if (tu.cd <= 0) { tu.n = b.rage ? 7 : 5; tu.tt = 0; tu.cd = (b.rage ? 1.3 : 2) + Math.random() * 1.2; }
     }
@@ -3753,7 +3753,7 @@ function towerStep(dt) {   // 보초 타워의 병사가 기관총으로 쏜다 
     const gx = t.x + 0.6, gy = t.y + 19.9, d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520;
     const want = p.mode === 'air' && d < 750 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), -0.4, Math.PI + 0.4) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.6 * dt, 1.6 * dt);
-    t.tcd = (t.tcd === undefined ? Math.random() * 3 : t.tcd) - dt; t.tb = (t.tb || 0) - dt;
+    t.tcd = (t.tcd === undefined ? Math.random() * 3 : t.tcd) - dt * EFIRE; t.tb = (t.tb || 0) - dt;
     if (t.tb <= 0 && t.tcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 650 && d > 30 && Math.abs(angd(want, t.aim)) < 0.14) { t.tb = 0.8; t.tcd = 3 + Math.random() * 2.5; t.te = (Math.random() - 0.5) * (0.22 + d / 3500) * (has('stealth') ? 2.4 : 1) * litK(); alarmFauna(gx, gy, 220); }
     if (t.tb > 0) { t.tt = (t.tt || 0) - dt; while (t.tt <= 0) { t.tt += 1 / 11; sfx('eshot', { g: 'mg7', x: gx, y: gy }); const a = t.aim + (t.te || 0) + (Math.random() - 0.5) * 0.1; EB.push({ x: gx + Math.cos(t.aim) * 3, y: gy + Math.sin(t.aim) * 3, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 2, why: 'Shot down by a guard-tower machine gun.', dmg: 0.7, aa: true }); t.qf = G.t; } }
   }
@@ -3765,7 +3765,7 @@ function quadStep(dt) {   // 일반 벙커의 4연장 기관포: 포신이 내 �
     const pl = t.type === 'pill', off = pl ? 9 : 8.5, gx = t.x, gy = t.y + (pl ? 6.6 : 4.7), d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520;
     const want = p.mode === 'air' && d < 700 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.05, Math.PI - 0.05) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.4 * dt, 1.4 * dt);
-    t.qcd = (t.qcd === undefined ? Math.random() * 3 : t.qcd) - dt; t.burst = (t.burst || 0) - dt;
+    t.qcd = (t.qcd === undefined ? Math.random() * 3 : t.qcd) - dt * EFIRE; t.burst = (t.burst || 0) - dt;
     if (t.burst <= 0 && t.qcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 500 && d > 40 && Math.abs(angd(want, t.aim)) < 0.12) { t.burst = 0.5; alarmFauna(gx, gy, 220); t.qcd = 6.5 + Math.random() * 2; t.qn = 0; t.qe = (Math.random() - 0.5) * (0.2 + d / 4500) * (has('stealth') ? 2.4 : 1) * litK(); }
     if (t.burst > 0) { t.qt = (t.qt || 0) - dt; while (t.qt <= 0) { t.qt += 1 / 12; t.qn = (t.qn || 0) + 1; if (t.qn % 2) sfx('eshot', { g: 'c25', x: gx, y: gy }); const a = t.aim + t.qe + (Math.random() - 0.5) * 0.12, k = t.qn % 4; const sd = pl ? (k % 2 ? 1 : -1) * 0.9 : 0; EB.push({ x: gx + Math.cos(t.aim) * off - Math.sin(t.aim) * sd, y: gy + Math.sin(t.aim) * off + Math.cos(t.aim) * sd + (pl ? 0 : (k - 1.5) * 0.4), vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 2.2, why: 'Shot down by bunker cannon fire.', dmg: pl ? 2 : 1, aa: true }); t.qf = G.t; } }
   }
@@ -3775,7 +3775,7 @@ function shellStep(dt) {   // 벙커의 곡사포: 내 비행기가 갈 곳을 �
     const H = HOW[t.type]; if (!H || !t.alive) continue;
     { const d0 = Math.hypot(p.x - t.x, p.y - t.y), T0 = clamp(d0 / 260, 1.6, 5) / SH_SPD, want = p.mode === 'air' && d0 < H.r * 1.3 ? Math.atan2((p.y - t.y - 6.5 + 11 * T0 * T0) / T0, (p.x - t.x) / T0) : 1.1;
       t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.2 * dt, 1.2 * dt); }   // 포가 돌아가는 게 보이도록 천천히
-    t.hcd = (t.hcd === undefined ? 1 + Math.random() * H.cd : t.hcd) - dt; if (t.hcd > 0) continue; t.hcd = H.cd * (0.8 + Math.random() * 0.4);
+    t.hcd = (t.hcd === undefined ? 1 + Math.random() * H.cd : t.hcd) - dt * EFIRE; if (t.hcd > 0) continue; t.hcd = H.cd * (0.8 + Math.random() * 0.4);
     if (p.mode !== 'air') continue;
     const d = Math.hypot(p.x - t.x, p.y - t.y); if (d > H.r || d < 120) continue;
     const T = clamp(d / 260, 1.6, 5) / SH_SPD, g = 22, err = 40 + d * 0.05;
@@ -6120,6 +6120,7 @@ function drawPlaneFront(c) {   // 정면에서 살짝 비스듬히 본 아군기
   const oc = ctx; ctx = c; try { drawPlane3D(-Math.PI / 2 + PARK_YAW, 0, true, null, { fold: 1, hz: 3.4, parked: true }); } finally { ctx = oc; }
 }
 const DECK_PITCH3D = Math.atan2(1.68, 9.9);   // 갑판에 선 자세: 앞바퀴(x 2.3, 바닥 -3.3)와 꼬리바퀴(x -7.6, 바닥 -1.62)가 함께 갑판에 닿는 기울기
+const EFIRE = 1.5;   // 적 사격 간격: 모든 적(병사·대공포·감시탑·로켓·곡사포·전투기·후방 기총·함포·보스)이 쉬는 시간을 1/1.5(약 67%)로 줄인다 (사용자 요청)
 const BOMB_SELF = 40;   // 바로 위에서 터진 250kg 폭탄이 내 비행기에 주는 피해 (큰 폭탄은 더 크다)
 const PARK_YAW = 0.5;   // 대기 중인 기체를 정면에서 살짝 돌려 본다: 뒤로 접어 동체 옆에 붙인 날개가 보이게
 function navLights(c) {   // 어두워지면 꼬리의 흰 등과 날개 끝 항법등(오른쪽으로 날면 왼날개 빨강, 왼쪽이면 오른날개 초록)을 켜서 내 비행기가 잘 보이게 한다

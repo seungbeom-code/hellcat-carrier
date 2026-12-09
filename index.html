@@ -2176,7 +2176,7 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
   c.fillStyle = 'rgba(7,14,25,0.97)'; c.fillRect(-OX, -OY, VW, VH);
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = F(900, 26); c.fillText(ko ? '격납고 보급' : 'Hangar supply', 26, 40);
   c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k + ' ' + gunMax().toLocaleString() + '발' : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n + ' · ' + gunMax().toLocaleString() + ' rds'; fitFont(c, sub, 15, '600', 500); c.fillText(sub, 26, 63); }
-  rr(SHOP_ARS.x, SHOP_ARS.y, SHOP_ARS.w, SHOP_ARS.h, 12, 'rgba(160,110,20,0.92)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 17); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 11); c.fillText(ko ? '강화 · 스킬' : 'upgrades · skills', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 45);
+  rr(SHOP_ARS.x, SHOP_ARS.y, SHOP_ARS.w, SHOP_ARS.h, 12, 'rgba(160,110,20,0.92)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 17); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 11); c.fillText(ko ? '무기·기체·부품' : 'gear · planes', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 45);
   rr(700, 12, 236, 56, 12, 'rgba(255,210,63,0.12)', 'rgba(255,210,63,0.55)');
   c.textAlign = 'left'; c.fillStyle = '#d8c27a'; c.font = F(700, 13); c.fillText(ko ? '가진 돈' : 'Wallet', 716, 45);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = F(900, 28); c.fillText(fmt$(money()), 922, 51);
@@ -2193,7 +2193,7 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓·�
       const D = shopTab(k)[ch.id], un = isUnl(ch.id), on = ch.id === cur, r = ch.r;
       rr(r.x, r.y, r.w, r.h, 9, on ? 'rgba(255,210,63,0.2)' : un ? 'rgba(44,62,86,0.95)' : 'rgba(30,38,48,0.95)', on ? '#ffd23f' : un ? 'rgba(140,170,210,0.35)' : null);
       c.textAlign = 'center'; c.fillStyle = on ? '#ffe27a' : un ? '#e8eef5' : '#5c6878'; c.font = F(800, 14); c.fillText((un ? '' : '🔒 ') + (ko ? D.sk : D.s), r.x + r.w / 2, r.y + 22);
-      { const ht = un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : unlockHint(ch.id, ko); fitFont(c, ht, 14, '700', r.w - 6); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#6a7686'; c.fillText(ht, r.x + r.w / 2, r.y + 40); }
+      { const ht = un ? fmt$(D.price) + (ko ? ' / 개' : ' ea') : (ko ? '정비창 ' : 'Arsenal ') + fmt$(D.buy || 0); fitFont(c, ht, 14, '700', r.w - 6); c.fillStyle = on ? '#ffd23f' : un ? '#9fb3c8' : '#6a7686'; c.fillText(ht, r.x + r.w / 2, r.y + 40); }
     }
     // 고른 종류 설명
     const iy = C.y + 168; rr(C.x + 12, iy, C.w - 24, 88, 10, 'rgba(12,22,36,0.9)');
@@ -5163,6 +5163,10 @@ function hpBar(c, X, Y, bw, fr, col) {   // 체력바: 물체보다 좁고, 화�
 function drawPlayerHp(c) {   // 내 비행기 위에 항상 보이는 체력바
   if (!SMOKY[p.mode] || G.scene !== 'play') return;
   hpBar(c, sx(p.x), sy(p.y + 8) - 3 * cam.z, 11.7 * cam.z, clamp(p.hp / 100, 0, 1));
+  { const bw = Math.max(8, 11.7 * cam.z), bh = Math.max(2.5, bw * 0.14) * HP_K, X = sx(p.x), Y = sy(p.y + 8) - 3 * cam.z + bh + 3, fr = clamp(p.fuel / (p.fuelMax || 100), 0, 1), low = fr < 0.25, blink = fr < 0.12 && Math.sin(performance.now() / 120) < 0;   // 남은 연료 바: 체력바 바로 아래, 파란색 (4분의 1 아래는 주황, 아주 적으면 깜빡인다)
+    c.save(); c.fillStyle = 'rgba(8,12,20,0.78)'; c.beginPath(); c.roundRect(X - bw / 2 - 1, Y - 1, bw + 2, bh + 2, bh / 2 + 1); c.fill();
+    if (!blink && fr > 0) { c.fillStyle = low ? '#ff9a3c' : '#4fb4ff'; c.beginPath(); c.roundRect(X - bw / 2, Y, Math.max(bh, bw * fr), bh, bh / 2); c.fill(); }
+    c.font = '700 ' + Math.max(9, Math.round(bh * 2.2)) + 'px system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('⛽', X - bw / 2 - 3, Y + bh / 2); c.restore(); }
 }
 function drawEnemyHp(c, noName) {   // 적기 위에 항상 보이는 체력바 (noName: 이름표 없이)
   let lufN = 0; for (const e of ENE) if (!e.dead && e.rk >= 4 && !e.att && e.st === 'app' && !e.mv) lufN++;
@@ -6817,9 +6821,13 @@ function drawHUD() {
     c.fillText('Gun ' + w.ammo.gun + ' · ' + (w.load === 1 ? 'Bomb ' + w.ammo.bm : w.load === 2 ? 'Torp ' + w.ammo.tp : 'Rocket ' + w.ammo.rk), 880, 114);
   }
   if (!wv && p.mode === 'air') {   // 계기판: 이름은 작게 왼쪽, 숫자는 크게 오른쪽 (실속에 가까우면 속도가 빨갛게)
-    panel(808, 8, 144, 54, 0.6); c.fillStyle = 'rgba(170,205,255,0.18)'; c.fillRect(818, 35, 124, 1);
+    panel(808, 8, 144, 78, 0.6); c.fillStyle = 'rgba(170,205,255,0.18)'; c.fillRect(818, 35, 124, 1); c.fillRect(818, 61, 124, 1);
     const row = (lb, v, u, y, col) => { c.textAlign = 'left'; c.font = '700 12px system-ui,sans-serif'; c.fillStyle = HUD_C.sub; c.fillText(lb, 818, y); c.textAlign = 'right'; c.font = '600 11px system-ui,sans-serif'; c.fillStyle = HUD_C.sub; c.fillText(u, 942, y); const uw = c.measureText(u).width; c.font = '800 18px system-ui,sans-serif'; c.fillStyle = col; c.fillText(v, 938 - uw, y + 1); };
-    row('Speed ', String(KMH(kt)), 'km/h', 28, stall ? '#ff6a4d' : HUD_C.text); row('Altitude ', String(Math.round(Math.max(0, p.y))), 'm', 54, HUD_C.text); }
+    row('Speed ', String(KMH(kt)), 'km/h', 28, stall ? '#ff6a4d' : HUD_C.text); row('Altitude ', String(Math.round(Math.max(0, p.y))), 'm', 54, HUD_C.text);
+    { const fr = clamp(p.fuel / (p.fuelMax || 100), 0, 1), low = fr < 0.25, bl = fr < 0.12 && Math.sin(performance.now() / 120) < 0;   // 남은 연료 바 (4분의 1 아래는 주황, 아주 적으면 깜빡임)
+      c.textAlign = 'left'; c.font = '700 12px system-ui,sans-serif'; c.fillStyle = low ? '#ffb070' : HUD_C.sub; c.fillText(LANG === 'ko' ? '연료' : 'Fuel', 818, 78);
+      c.fillStyle = 'rgba(8,12,20,0.6)'; c.beginPath(); c.roundRect(850, 68, 92, 11, 5); c.fill(); if (!bl && fr > 0) { c.fillStyle = low ? '#ff9a3c' : '#4fb4ff'; c.beginPath(); c.roundRect(851, 69, Math.max(9, 90 * fr), 9, 4.5); c.fill(); }
+      c.textAlign = 'center'; c.font = '800 9px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(Math.round(fr * 100) + '%', 896, 77); } }
   // 항모 방향
   if (!wv && p.mode === 'air') {
     const d = (ship.x + DECK_L / 2) - p.x, far = Math.abs(d) > VW / cam.z * 0.6;

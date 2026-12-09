@@ -5178,10 +5178,6 @@ function hpBar(c, X, Y, bw, fr, col) {   // 체력바: 물체보다 좁고, 화�
 function drawPlayerHp(c) {   // 내 비행기 위에 항상 보이는 체력바
   if (!SMOKY[p.mode] || G.scene !== 'play') return;
   hpBar(c, sx(p.x), sy(p.y + 8) - 3 * cam.z, 11.7 * cam.z, clamp(p.hp / 100, 0, 1));
-  { const bw = Math.max(8, 11.7 * cam.z), bh = Math.max(2.5, bw * 0.14) * HP_K, X = sx(p.x), Y = sy(p.y + 8) - 3 * cam.z + bh + 3, fr = clamp(p.fuel / (p.fuelMax || 100), 0, 1), low = fr < 0.25, blink = fr < 0.12 && Math.sin(performance.now() / 120) < 0;   // 남은 연료 바: 체력바 바로 아래, 파란색 (4분의 1 아래는 주황, 아주 적으면 깜빡인다)
-    c.save(); c.fillStyle = 'rgba(8,12,20,0.78)'; c.beginPath(); c.roundRect(X - bw / 2 - 1, Y - 1, bw + 2, bh + 2, bh / 2 + 1); c.fill();
-    if (!blink && fr > 0) { c.fillStyle = low ? '#ff9a3c' : '#4fb4ff'; c.beginPath(); c.roundRect(X - bw / 2, Y, Math.max(bh, bw * fr), bh, bh / 2); c.fill(); }
-    c.font = '700 ' + Math.max(9, Math.round(bh * 2.2)) + 'px system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('⛽', X - bw / 2 - 3, Y + bh / 2); c.restore(); }
 }
 function drawEnemyHp(c, noName) {   // 적기 위에 항상 보이는 체력바 (noName: 이름표 없이)
   let lufN = 0; for (const e of ENE) if (!e.dead && e.rk >= 4 && !e.att && e.st === 'app' && !e.mv) lufN++;

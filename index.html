@@ -490,7 +490,7 @@ function crash(why, ditch) {
       p.turn = 0; p.vy = Math.min(p.vy, -2);
     } else if (why.includes('tree')) {   // 나무에 걸림: 한쪽 날개 끝이 나뭇가지에 걸려, 그 날개를 축으로 빙글 돌며 기수부터 땅에 꽂힌다
       const sd = Math.random() < 0.5 ? 1 : -1, ph = p.vx >= 0 ? 0 : Math.PI;
-      p.crashTurn = { spin: true, tree: true, t: G.t, ph, ph0: ph, w: sd * (6.5 + Math.random() * 2), bank: 0, bk: sd * 1.35, pit: levelPitch(), dr: p.vx * 0.25, R: 5.5, sg: p.vx >= 0 ? 1 : -1, wob: Math.random() * 6 };
+      p.crashTurn = { spin: true, tree: true, t: G.t, ph, ph0: ph, w: sd * (6.5 + Math.random() * 2), bank: 0, bk: sd * 1.35, pit: levelPitch(), dr: p.vx * 0.45, nt: 0, R: 5.5, sg: p.vx >= 0 ? 1 : -1, wob: Math.random() * 6 };
       p.vy = Math.min(p.vy, 0); sfx('hit'); chips(p.x, p.y, 14, ['#4f8a3c', '#356b2c', '#7a5a36']);   // 걸린 가지에서 잎과 나뭇조각이 튄다
     } else if (snag) { p.vx *= 0.5; p.vy = Math.min(p.vy, -3); }
     p.impV = Math.max(0, -p.vy);
@@ -538,7 +538,16 @@ function crashStep(dt) {
       C.ph += C.w * dt; C.w *= 1 - 0.45 * dt;   // 도는 힘은 조금씩 줄어든다
       C.bank += (C.bk + 0.15 * Math.sin(G.t * 9 + C.wob) - C.bank) * Math.min(1, 5 * dt);
       C.pit += (-1.3 - C.pit) * Math.min(1, 1.8 * dt);
-      C.dr *= 1 - 1.5 * dt;   // 앞으로 날던 힘은 나무가 붙잡아 금방 사라진다
+      C.dr *= 1 - 0.9 * dt;   // 앞으로 날던 힘은 나무에 걸려 점점 줄어든다
+      for (const t of TREES) {   // 휘둘리며 밀려가는 기체가 닿는 나무를 부러뜨린다: 나무는 밀리는 쪽으로 쓰러지고, 기체는 부딪힐 때마다 느려지며 조각이 떨어져 나간다
+        if (!t.alive || Math.abs(t.x - p.x) > 4 + t.r * 0.6 || p.y > t.y + t.H + 2 || p.y < t.y - 2) continue;
+        const d = Math.sign(p.vx) || C.sg; t.hp = 0; t.alive = false; t.fall = { t: G.t, d };
+        chips(t.x + t.lean * t.H, t.y + t.H * 0.8, 10, ['#4f8a3c', '#356b2c', '#7a5a36']); chips(t.x, t.y + 1.5, 8, ['#7a5a36', '#4b3621']); sfx('hit');
+        C.dr *= 0.72; C.w *= 0.85; C.nt++;
+        const part = C.nt === 1 ? 'wing' : C.nt === 2 ? 'tail' : 'bit';   // 처음엔 걸린 날개가, 다음엔 꼬리가 떨어져 나간다
+        FX.push({ k: part, deb: true, x: p.x, y: p.y + 1, vx: p.vx * 0.3 + (Math.random() - 0.5) * 10, vy: 4 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 9, t: 0 });
+        for (let j = 0; j < 3; j++) FX.push({ k: 'bit', deb: true, x: p.x, y: p.y + 1, vx: p.vx * 0.4 + (Math.random() - 0.5) * 16, vy: 3 + Math.random() * 10, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, life: 9, t: 0 });
+      }
       p.vx = C.dr + C.sg * C.R * C.w * Math.cos(C.ph - C.ph0) * 0.6;   // 날개 끝을 축으로 몸통이 휘둘린다
       p.vy -= GRAV * 1.2 * dt; p.vy = Math.max(p.vy, -45);
       p.s = Math.cos(C.ph) >= 0 ? 1 : -1; p.th = p.s > 0 ? C.pit : Math.PI - C.pit;
@@ -4392,12 +4401,20 @@ function drawTreeJungle(c, t, sway, hurt) {   // 야자·활엽수 말고 정글
     c.lineCap = 'butt';
   }
 }
+const TREE_FALL_T = 0.9;   // 부러진 나무가 다 넘어가는 데 걸리는 시간(초)
 function drawTree(c, t) {
   const sway = Math.sin(G.t * 1.3 + t.x) * 0.05, hurt = t.hp < t.hp0;
+  if (!t.alive && t.fall && G.t - t.fall.t < TREE_FALL_T) {   // 방금 부러진 나무: 밑동을 축으로 밀린 쪽으로 점점 빨리 넘어간다
+    const u = (G.t - t.fall.t) / TREE_FALL_T, a = Math.PI * 0.47 * u * u;
+    c.save(); c.translate(t.x, t.y); c.rotate(-t.fall.d * a); c.translate(-t.x, -t.y); t.alive = true;
+    try { drawTree(c, t); } finally { t.alive = false; c.restore(); }
+    return;
+  }
   if (!t.alive) {   // 부러진 그루터기와 쓰러진 줄기
+    const fd = t.fall ? t.fall.d : 1;   // 쓰러진 쪽으로 줄기가 누워 있다
     c.fillStyle = '#5e4628'; c.beginPath(); c.moveTo(t.x - 0.7, t.y - 0.3); c.lineTo(t.x - 0.6, t.y + 1.8); c.lineTo(t.x - 0.1, t.y + 1.3); c.lineTo(t.x + 0.2, t.y + 2.1); c.lineTo(t.x + 0.7, t.y - 0.3); c.closePath(); c.fill();
-    c.strokeStyle = '#6b5233'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(t.x + 1, t.y + 0.4); c.lineTo(t.x + t.H * 0.6, t.y + 0.2); c.stroke();
-    c.fillStyle = '#4d5a2a'; c.beginPath(); c.ellipse(t.x + t.H * 0.62, t.y + 0.8, t.r * 0.7, 0.9, 0, 0, 7); c.fill();
+    c.strokeStyle = '#6b5233'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(t.x + fd, t.y + 0.4); c.lineTo(t.x + t.H * 0.6 * fd, t.y + 0.2); c.stroke();
+    c.fillStyle = '#4d5a2a'; c.beginPath(); c.ellipse(t.x + t.H * 0.62 * fd, t.y + 0.8, t.r * 0.7, 0.9, 0, 0, 7); c.fill();
     return;
   }
   if (t.kind !== 'palm' && t.kind !== 'broad') { drawTreeJungle(c, t, sway, hurt); return; }

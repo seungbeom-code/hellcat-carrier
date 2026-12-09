@@ -6567,7 +6567,8 @@ function drawWorld() {
   // 플레이어 기체
   if (p.mode !== 'down' || G.result.kind === 'ditch' || (G.result.kind === 'wreck' && G.result.deck)) {
     world(p.x, p.y, () => {
-      if (p.flip > 0) { const f = clamp(1 - p.flip / DECK_FLIP_T, 0, 1); drawPlane3D((p.flipFrom > 0 ? 0 : Math.PI) + Math.PI * f, 0, true); }
+      if (p.flip > 0) { const f = clamp(1 - p.flip / DECK_FLIP_T, 0, 1), ph = (p.flipFrom > 0 ? 0 : Math.PI) + Math.PI * f, px = 2.3 * Math.cos(ph);   // 갑판에서 돌아서기: 꼬리바퀴를 갑판에 댄 채(기수를 든 자세 그대로) 제자리에서 돈다
+        c.translate(px, -3.3); c.rotate(0.168 * Math.cos(ph)); c.translate(-px, 3.3); drawPlane3D(ph, 0, true); }
       else if (p.crashTurn && p.crashTurn.spin && p.mode === 'fall') {   // 선회 중 격추: 돌던 그대로 빙글빙글 돌며 기수를 숙이고 떨어진다
         const C = p.crashTurn; c.rotate(C.pit * Math.cos(C.ph)); drawPlane3D(C.ph, C.bank, false);
       }

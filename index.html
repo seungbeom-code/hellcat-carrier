@@ -1114,6 +1114,7 @@ function taxiStep(dt) {
   p.x = ship.x + p.xr; p.vx = p.vr + ship.v;
 }
 const ELEV_BTN = { x: 330, y: 452, w: 300, h: 56 };
+const elevBtnOn = () => overElev() && (p.tookOff || (G.m && G.m.obj));   // 격납고에서 막 올라왔을 때는 다시 내려가는 단추를 감춘다 (처음 하는 사람이 헷갈리지 않게)
 const HG_CARDS = [].map(i => ({ x: 440 + (i % 2) * 230, y: 112 + Math.floor(i / 2) * 150, w: 215, h: 136 })), HG_GO = { x: 340, y: 446, w: 280, h: 46 };
 const SV = e => { const d1 = 2.2, d2 = 1.8, d3 = 0.4 + (100 - e.hp0) * 0.03; return { d1, d2, d3, tot: d1 + d2 + d3 }; };
 const smooth = k => k * k * (3 - 2 * k);
@@ -2140,7 +2141,7 @@ function drawChat(m) {
     chatWrap(c, l.text, CHAT_W - 34 - tagW).forEach((t, k) => rows.push({ l, t, k, a, tagW }));
   }
   while (rows.length > 7) rows.shift();   // 너무 길면 오래된 줄부터 자른다
-  const bottom = overElev() && p.mode === 'taxi' ? ELEV_BTN.y - 8 : landBtnOn() ? LANDBTN.y - 8 : 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
+  const bottom = elevBtnOn() && p.mode === 'taxi' ? ELEV_BTN.y - 8 : landBtnOn() ? LANDBTN.y - 8 : 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
   const boxA = Math.max(...rows.map(r => r.a));
   c.globalAlpha = boxA; c.fillStyle = 'rgba(6,14,26,0.38)'; c.beginPath(); c.roundRect(x0, y0, CHAT_W, h, 10); c.fill();   // 반투명 바탕
   c.strokeStyle = 'rgba(170,205,255,0.18)'; c.lineWidth = 1; c.stroke();
@@ -6126,7 +6127,7 @@ cv.addEventListener('pointerdown', e => {
   if (landBtnOn() && inR(m, LANDBTN)) { startLanding(); return; }
   if (hangarOpen()) { if (G.upg) arsTap(m); else shopTap(m); return; }
   if (!G.paused && logBoxTap(m)) return;   // 기록창
-  if (overElev() && inR(m, ELEV_BTN)) { startLift(); return; }
+  if (elevBtnOn() && inR(m, ELEV_BTN)) { startLift(); return; }
   if (p.mode === 'air' || onDeckArm()) for (const b of fireBtns()) if (inR(m, b)) { if (b.k === 'gun') { touch.ids[e.pointerId] = 'gun'; touch.on.gun++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'rocket') { fireRocket(); touch.ids[e.pointerId] = 'rocket'; touch.on.rocket++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'torp') fireTorpedo(); else { dropBomb(); touch.ids[e.pointerId] = 'bomb'; touch.on.bomb++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   { const hit = DPAD.filter(d => inR(m, d)).sort((a, b) => Math.hypot(m.x - a.x - a.w / 2, m.y - a.y - a.h / 2) - Math.hypot(m.x - b.x - b.w / 2, m.y - b.y - b.h / 2))[0];
     if (hit) { if (G.auto) autoToggle(false); touch.ids[e.pointerId] = hit.k; touch.on[hit.k]++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; } }
@@ -6892,7 +6893,7 @@ function drawHUD() {
     c.fillStyle = HUD_C.text; c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center';
     { const lb = b.id === 'snd' ? (sound.muted ? 'Effects off' : 'Effects on') : b.id === 'mus' ? (sound.musOff ? 'Music off' : 'Music on') : b.id === 'wing' ? (G.camWing ? 'My plane' : 'Wingman') : b.id === 'auto' ? (G.auto ? 'Auto ON' : 'Auto') : b.label; fitFont(c, lb, 13, '800', b.w - 14); c.fillText(lb, b.x + b.w / 2 + 2, b.y + b.h / 2 + 5); }
   }
-  if (!wv && overElev()) {   // 엘리베이터 버튼
+  if (!wv && elevBtnOn()) {   // 엘리베이터 버튼
     const b = ELEV_BTN; c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = '#9fd0ff'; c.lineWidth = 2; c.stroke();
     c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Elevator down (Space)', b.x + b.w / 2, b.y + 34);
   }

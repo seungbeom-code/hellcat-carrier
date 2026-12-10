@@ -1,8 +1,8 @@
 {
-  "name": "Blue Wings of the Pacific",
-  "short_name": "Blue Wings",
-  "description": "Carrier air combat in the 1942 Pacific: take off, take back the islands one by one, and land on the deck",
-  "lang": "en",
+  "name": "태평양의 푸른 날개 1942",
+  "short_name": "푸른 날개",
+  "description": "1942년 태평양, 항공모함에서 날아올라 섬을 하나씩 되찾고 다시 갑판에 내려앉는 비행 게임",
+  "lang": "ko",
   "id": "./",
   "start_url": "./",
   "scope": "./",

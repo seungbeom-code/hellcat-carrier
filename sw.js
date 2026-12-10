@@ -1,6 +1,6 @@
 // 오프라인 실행용 서비스 워커: 한 번 열어 두면 인터넷이 없어도 게임이 열린다
 // 아이콘이나 manifest 를 바꾸면 CACHE 이름의 숫자를 올린다
-const CACHE = 'blue-wings-v2';
+const CACHE = 'blue-wings-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {

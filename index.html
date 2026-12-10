@@ -7,6 +7,8 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b1622">
+<meta name="description" content="1942년 태평양, 항공모함에서 날아올라 섬을 하나씩 되찾는 2D 비행 게임">
+<meta name="apple-mobile-web-app-title" content="푸른 날개">
 <title>Blue Wings of the Pacific 1942</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1622;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -5745,7 +5747,7 @@ function drawScene() {
     if (R.promo) { const pu = 0.8 + 0.2 * Math.sin(performance.now() / 150), txt = 'PROMOTED! Rank: ' + R.promo; c.save(); c.fillStyle = 'rgba(52,120,190,' + (0.92 * pu) + ')'; c.beginPath(); c.roundRect(300, 58, 360, 30, 15); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; fitFont(c, txt, 16, '900', 340); c.fillText(txt, 480, 79); c.restore(); }   // 진급 띠
     if (R.daily && !R.reward) { c.fillStyle = 'rgba(52,150,84,0.9)'; c.beginPath(); c.roundRect(330, 345, 300, 28, 14); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText('First win today! +' + fmt$(R.daily), 480, 364); }   // 하루 첫 승리
     if (R.reward) { const pu = 0.75 + 0.25 * Math.sin(performance.now() / 180), txt = 'NEW WEAPON UNLOCKED: ' + [].concat(R.reward).map(wpnName).join(' · '); c.fillStyle = 'rgba(255,200,60,' + (0.85 * pu) + ')'; c.beginPath(); c.roundRect(250, 345, 460, 30, 15); c.fill(); c.fillStyle = '#2a1c00'; fitFont(c, txt, 16, '900', 440); c.fillText(txt, 480, 366); }
-    RES_BTN.forEach((r, i) => { c.fillStyle = i ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(i ? (R.win ? (M.custom ? 'Next mission (N)' : 'Next: Mission ' + (M.gen ? M.lvl + 1 : '') + ' (N)') : 'Retry (new map)') : 'Operations (Enter)', r.x + r.w / 2, r.y + 31); });
+    RES_BTN.forEach((r, i) => { c.fillStyle = i ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(i ? (R.win ? (M.custom ? 'Next mission (N)' : 'Next: Mission ' + (M.gen ? M.lvl + 1 : '') + ' (N)') : (LANG === 'ko' ? '다시 하기 (N)' : 'Retry (N)')) : (LANG === 'ko' ? '메인화면 (Enter)' : 'Main menu (Enter)'), r.x + r.w / 2, r.y + 31); });
   }
   c.textAlign = 'left';
 }

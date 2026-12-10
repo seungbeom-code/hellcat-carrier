@@ -2669,7 +2669,7 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
     else spec = { isl, ships, goal: 'capture', waves: Math.min(6, Math.floor(L / 2)) };
   }
   spec = { ...spec, ships: [] };   // 적 함정과 적 공습(폭격기)은 게임에서 뺐다: 함대 작전은 섬 공략으로 바꾼다
-  if (spec.goal === 'fleet' || spec.goal === 'defend') spec = { ...spec, goal: 'capture', isl: L < 10 ? ['s', 'b'] : L < 16 ? ['s', 'b', 'b'] : ['b', 'b', 'b'] };
+  if (spec.goal !== 'capture') spec = { ...spec, goal: 'capture', isl: L < 10 ? ['s', 'b'] : L < 16 ? ['s', 'b', 'b'] : ['b', 'b', 'b'] };   // 모든 미션은 섬 탈환 (수송대·비행장·정찰·결투는 나오지 않는다)
   const reg = regOf(OP), goal = spec.goal, tint = L < 3 ? 'day' : !rnd && (OP === unitLv('light') || OP === unitLv('j1n')) ? 'dusk' : pick(REGION[reg].tints.filter(t => t !== 'night'));
   const rain = L >= 6 && ((Math.imul((seed | 0) ^ 0x5bd1e995, 2654435761) >>> 13) & 3) === 0;   // 날씨: 4번에 1번꼴로 비 (다른 무작위 값에 영향을 주지 않게 seed 로 정한다)
   const place = pick(PLACES), M = { rain, gen: true, skirmish: !!rnd, lvl: OP, reg, seed, name: 'Operation ' + pick(OPS) + ' · ' + place, place, tint, goal, islands: [], waves: [] };

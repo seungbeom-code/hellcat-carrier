@@ -1724,20 +1724,8 @@ function drawBosses(c) {
   }
   drawBossShots(c);
 }
-function drawToastLine(m) {   // 중요한 알림 한 줄 (아래 채팅창을 없앤 대신 화면 위쪽 가운데에 하나만 잠깐)
-  if (G.scene !== 'play' || G.paused || G.intro || hangarOpen() || G.result || G.regBan) return;
-  let T = null, col = '#dfeeff', left = 9;
-  if (G.msg && G.t < G.msg.until) { T = G.msg.text; left = G.msg.until - G.t; }
-  if (G.toast && G.t < G.toast.until) { T = G.toast.text; col = GRADE_COL[G.toast.grade] || '#fff'; left = G.toast.until - G.t; }
-  if (!T && G.m && G.m.obj && p.mode === 'air') { T = 'Mission complete! Return, land on the carrier and take the elevator down'; col = GRADE_COL.green; }
-  if (!T) return; T = tr(String(T));
-  const c = ctx0; c.save(); c.setTransform(m); c.globalAlpha = clamp(left / 0.5, 0, 1); c.textAlign = 'center';
-  fitFont(c, T, 17, '800', 700); const w = Math.min(740, c.measureText(T).width + 40);
-  c.fillStyle = 'rgba(8,16,30,0.8)'; c.beginPath(); c.roundRect(480 - w / 2, 148, w, 36, 18); c.fill(); c.strokeStyle = col; c.lineWidth = 2; c.stroke();
-  c.fillStyle = '#fff'; c.fillText(T, 480, 172); c.restore();
-}
 function drawNewbieTip(m) {   // 처음 두 미션: 이륙하는 법, 처음 날아오른 뒤 몇 초 동안 쏘는 법 (채팅창이 없어서 화면 가운데 위에 띄운다)
-  if (G.scene !== 'play' || !G.cur || !G.m || (G.cur.lvl || 1) > 2 || G.intro || G.paused || G.auto || hangarOpen() || G.regBan || (G.toast && G.t < G.toast.until) || (G.msg && G.t < G.msg.until)) return;
+  if (G.scene !== 'play' || !G.cur || !G.m || (G.cur.lvl || 1) > 2 || G.intro || G.paused || G.auto || hangarOpen() || G.regBan) return;
   const ko = LANG === 'ko', M = G.m; let t = '';
   if (p.mode === 'air' && M.upT === undefined) M.upT = G.t;
   if ((p.mode === 'taxi' || p.mode === 'deck') && M.upT === undefined && G.t >= (p.lock || 0) && !p.landing) t = IS_TOUCH ? (ko ? '◀ ▶ 버튼을 꾹 누르고 있으면 달려서 이륙합니다' : 'Hold ◀ or ▶ to roll down the deck and take off') : (ko ? '◀ ▶ 방향키를 꾹 누르고 있으면 달려서 이륙합니다' : 'Hold ◀ or ▶ to roll down the deck and take off');
@@ -2913,7 +2901,7 @@ function startMission(i) {
     G.map = { a: a - 200, b: b + 300 };
   }
   startInHangar();
-  G.toast = null; G.brief = null;   // 미션 설명은 띄우지 않는다 (사용자 요청)
+  G.toast = null; G.brief = mLabel(M) + ' — ' + M.brief;
   G.intro = null; G.newKs = [];
   if (G.scene === 'play' && M.gen) { const L = M.lvl, list = INTEL.filter(it => it.lv <= L && !intelSeen(it.k) && (M.goal === 'duel' ? ['ace', 'squad', 'n1k'].includes(it.k) : it.k !== 'ace' && it.k !== 'squad') && (it.k !== 'strider' || L === unitLv('strider') || L >= MAX_LVL) && (it.k !== 'flyboat' || L === unitLv('flyboat'))).sort((a, b) => (b.lv === L) - (a.lv === L) || b.lv - a.lv).slice(0, 3); if (list.length) { G.save.seen = G.save.seen || {}; for (const it of list) G.save.seen[it.k] = 1; saveProg(); } }   // 새 적 소개 카드와 머리 위 'NEW' 표시는 없앴다 (사용자 요청): 적 도감에만 조용히 기록한다   // 작전 설명은 무장을 고른 뒤에 보여 준다
 }
@@ -6776,7 +6764,6 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawBossUI(m); } catch (e) {}
   try { drawRegBan(m); } catch (e) {}
   try { drawNewbieTip(m); } catch (e) {}
-  try { drawToastLine(m); } catch (e) {}
   try { drawLvUp(m); } catch (e) {}
   ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawGoalTip(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); if (G.upg) drawArsenal(ctx0); } finally { ctx0.restore(); } }

@@ -404,7 +404,7 @@ function lsoSignal() {
 const CHEAT = { god: false, ammo: false }; try { localStorage.removeItem('hcCheat'); } catch (e) {}   // 치트 없음 (예전에 켜 둔 것도 지운다)
 const VIEW_STEPS = [0.85, 1, 1.2, 1.4], VIEW_NAME = [['Far', '멀리'], ['Normal', '보통'], ['Close', '가까이'], ['Very close', '아주 가까이']], VIEW_BTN = { x: 380, y: 390, w: 200, h: 42 };
 let VIBE = (() => { try { return localStorage.getItem('hellcat-vib') !== '0'; } catch (_) { return true; } })();   // 진동 켜기·끄기 (일시정지 화면)
-const VIB_BTN = { x: 600, y: 390, w: 170, h: 42 };
+const VIB_BTN = { x: 600, y: 390, w: 170, h: 42 }, PMUS_BTN = { x: 280, y: 300, w: 190, h: 42 }, PSFX_BTN = { x: 490, y: 300, w: 190, h: 42 };   // 일시정지 화면의 배경음악·효과음 단추
 let VIEWK = (() => { try { const v = +localStorage.getItem('hellcat-view'); return VIEW_STEPS.includes(v) ? v : 1; } catch (_) { return 1; } })();   // 화면 확대 배율 (일시정지 화면에서 바꾼다, 모든 모드 공통)
 function cycleView() { const i = (VIEW_STEPS.indexOf(VIEWK) + 1) % VIEW_STEPS.length; VIEWK = VIEW_STEPS[i]; try { localStorage.setItem('hellcat-view', String(VIEWK)); } catch (_) {} sfx('click'); }
 const CHEAT_BTN = [];   // 치트 버튼 없음
@@ -2114,6 +2114,7 @@ function drawCheat(m) {
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; 
     { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = 'rgba(160,210,255,0.8)'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
+    for (const [b, on, nm] of [[PMUS_BTN, !sound.musOff, ko ? '🎵 배경음악' : '🎵 Music'], [PSFX_BTN, !sound.muted, ko ? '🔊 효과음' : '🔊 Effects']]) { c.fillStyle = on ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(nm + ': ' + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
     if (IS_TOUCH) { const b = VIB_BTN; c.fillStyle = VIBE ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '진동: ' : 'Vibration: ') + (VIBE ? (ko ? '켜짐' : 'ON') : (ko ? '꺼짐' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
     for (const b of CHEAT_BTN) { const on = !b.act && CHEAT[b.k];
       c.fillStyle = on ? 'rgba(255,140,40,0.92)' : 'rgba(10,18,32,0.88)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = on ? '#ffe0b0' : 'rgba(255,170,90,0.7)'; c.lineWidth = 2; c.stroke();
@@ -6121,6 +6122,8 @@ cv.addEventListener('pointerdown', e => {
   if (G.scene !== 'play') { sceneTap(m); return; }
   if (G.intro) { introNext(); return; }
   if (G.paused && !G.askQuit && !G.quiet && inR(m, VIEW_BTN)) { cycleView(); return; }
+  if (G.paused && !G.askQuit && !G.quiet && inR(m, PMUS_BTN)) { setMus(!sound.musOff); sfx('click'); return; }
+  if (G.paused && !G.askQuit && !G.quiet && inR(m, PSFX_BTN)) { setSfx(!sound.muted); sfx('click'); return; }
   if (G.paused && !G.askQuit && !G.quiet && IS_TOUCH && inR(m, VIB_BTN)) { VIBE = !VIBE; try { localStorage.setItem('hellcat-vib', VIBE ? '1' : '0'); } catch (_) {} if (VIBE) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} } sfx('click'); return; }
   if (G.paused && !G.askQuit && !G.quiet) { const cb = CHEAT_BTN.find(b => inR(m, b)); if (cb) { if (cb.act) cheatBosses(); else cheatSet(cb.k, !CHEAT[cb.k]); return; } }   // 일시정지 화면의 치트 버튼 (게임은 계속 멈춰 있다)
   if (G.paused) { const quit = G.askQuit && inR(m, BTN[0]); G.paused = false; G.askQuit = false; if (quit) goMenu(); return; }   // 멈춘 동안에는 어디를 눌러도 다시 시작 (나가기를 물은 뒤 Ops 를 또 누르면 나간다)

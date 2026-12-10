@@ -1400,15 +1400,18 @@ function drawArsenal(c) {
   const opts = bayOpts(sel.k);   // 오른쪽: 고른 베이에 달 수 있는 것
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = '900 17px system-ui,sans-serif'; c.fillText(ko ? sel.kk : sel.n, 512, 124);
   opts.forEach((o, i) => { const r = arsRow(i, opts.length), small = r.h < 38;
-    c.fillStyle = o.on ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 8); c.fill(); if (o.on) { c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke(); }
+    c.fillStyle = o.on ? 'rgba(60,80,110,0.95)' : 'rgba(40,56,76,0.9)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 8); c.fill(); if (o.on || arsPend(sel.k, o)) { c.strokeStyle = o.on ? '#ffd23f' : '#ff9a3c'; c.lineWidth = 2; c.stroke(); }
     c.textAlign = 'left'; c.font = (small ? 16 : 19) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(o.ic, r.x + 8, r.y + r.h / 2 + 6);
     c.save(); c.beginPath(); c.rect(r.x, r.y, r.w - 84, r.h); c.clip();   // 글이 오른쪽 단추를 넘지 않게
     c.fillStyle = '#fff'; fitFont(c, (i + 1) + '. ' + o.nm, small ? 12 : 13, '800', 160); c.fillText((i + 1) + '. ' + o.nm, r.x + 36, r.y + (small ? 14 : 16));
     c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31)); c.restore();
-    const ct = o.on ? (ko ? '장착 중' : 'On') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
-    c.fillStyle = o.on ? '#ffc83d' : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
+    const pend = arsPend(sel.k, o), ct = o.on ? (ko ? '장착 중' : 'On') : pend ? (ko ? '눌러서 구입' : 'Tap to buy') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
+    c.fillStyle = o.on ? '#ffc83d' : pend ? (Math.sin(performance.now() / 140) > 0 ? '#ff9a3c' : '#e0782a') : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
   if (sel.k === 'af') drawAfTable(c, ko, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 8);
   if (!['gun', 'rk', 'bm', 'af'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
+  { const P = G.arsSel && G.arsSel.o; if (P && arsPend(sel.k, P) && !G.upMsg) { c.textAlign = 'center'; c.fillStyle = 'rgba(14,24,38,0.92)'; c.beginPath(); c.roundRect(156, 392, 348, 44, 8); c.fill(); c.strokeStyle = '#ff9a3c'; c.lineWidth = 1.5; c.stroke();
+    const l1 = P.ic + ' ' + P.nm + ' · ' + fmt$(P.price), l2 = P.d; c.fillStyle = '#fff'; fitFont(c, l1, 14, '800', 330); c.fillText(l1, ARS_X, 410); c.fillStyle = '#c9d4de'; fitFont(c, l2, 12, '600', 330); c.fillText(l2, ARS_X, 428);
+    if (money() < P.price) { c.fillStyle = '#ff9a7a'; c.font = '700 11px system-ui,sans-serif'; c.fillText(ko ? '돈이 ' + fmt$(P.price - money()) + ' 모자랍니다' : fmt$(P.price - money()) + ' short', ARS_X, 388); } } }
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
   if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기' : 'Q / E: change bay · 1-9: pick', 312, 462); }
@@ -1473,16 +1476,21 @@ function drawLvUp(m) {   // 레벨 업 축하 (약 2.5초)
   c.font = '900 38px system-ui,sans-serif'; c.lineWidth = 7; c.strokeStyle = 'rgba(40,24,0,0.9)'; const t1 = (ko ? '레벨 업! Lv.' : 'LEVEL UP! Lv.') + U.lv; c.strokeText(t1, 0, 0); c.fillStyle = '#ffd84a'; c.fillText(t1, 0, 0);
   c.font = '800 16px system-ui,sans-serif'; c.lineWidth = 5; const t2 = ko ? '스킬 포인트 +1 — 정비창 스킬 탭에서 배우세요' : '+1 skill point — spend it in the hangar Skills tab'; c.strokeText(t2, 0, 30); c.fillStyle = '#fff'; c.fillText(t2, 0, 30); c.restore();
 }
+const arsPend = (bk, o) => !!(o && o.price && G.arsSel && G.arsSel.k === bk + ':' + o.id && performance.now() - G.arsSel.t < 5000);   // 사려고 한 번 누른 것
+function arsChoose(bk, o) {   // 값이 있는 것은 한 번 누르면 설명과 값을 보이고, 한 번 더 누르면 산다
+  if (o.price && !arsPend(bk, o)) { G.arsSel = { k: bk + ':' + o.id, t: performance.now(), o }; G.upMsg = ''; sfx('click'); return; }
+  G.arsSel = null; bayPick(bk, o.id);
+}
 function arsTap(m) {
-  for (const b of BAYS) { const q = bayAt(b); if (Math.hypot(m.x - q.x, m.y - q.y) < 22) { G.arsBay = b.k; G.upMsg = ''; sfx('click'); return; } }
-  const bk = G.arsBay || 'gun', opts = bayOpts(bk); for (let i = 0; i < opts.length; i++) if (inR(m, arsRow(i, opts.length))) { bayPick(bk, opts[i].id); return; }
+  for (const b of BAYS) { const q = bayAt(b); if (Math.hypot(m.x - q.x, m.y - q.y) < 22) { G.arsBay = b.k; G.upMsg = ''; G.arsSel = null; sfx('click'); return; } }
+  const bk = G.arsBay || 'gun', opts = bayOpts(bk); for (let i = 0; i < opts.length; i++) if (inR(m, arsRow(i, opts.length))) { arsChoose(bk, opts[i]); return; }
   if (inR(m, ARS_CLOSE) || m.x < 140 || m.x > 820 || m.y < 56 || m.y > 488) G.upg = false;
 }
 function arsKey(e) {
   const bi = Math.max(0, BAYS.findIndex(b => b.k === (G.arsBay || 'gun'))), n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
   if (e.code === 'KeyQ' || e.code === 'ArrowLeft' || e.code === 'ArrowUp') { G.arsBay = BAYS[(bi + BAYS.length - 1) % BAYS.length].k; G.upMsg = ''; }
   else if (e.code === 'KeyE' || e.code === 'Tab' || e.code === 'ArrowRight' || e.code === 'ArrowDown') { G.arsBay = BAYS[(bi + 1) % BAYS.length].k; G.upMsg = ''; }
-  else if (n !== undefined) { const bk = BAYS[bi].k, o = bayOpts(bk)[n]; if (o) bayPick(bk, o.id); }
+  else if (n !== undefined) { const bk = BAYS[bi].k, o = bayOpts(bk)[n]; if (o) arsChoose(bk, o); }
   else if (e.code === 'Escape' || e.code === 'KeyU' || e.code === 'Enter') G.upg = false;
 }
 // ───────── 보스: 작전 중 가끔 나타나는 거대 병기 5종 (직접 디자인한 가상의 병기). 무기로 파괴하면 큰 현상금과 희귀 이상 아이템 3개 ─────────

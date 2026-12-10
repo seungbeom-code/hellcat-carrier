@@ -5394,27 +5394,28 @@ function autoDeck(D, dt, K) {   // 갑판·엘리베이터 위
 }
 function autoLand(D, dt, K) {   // 항모로 돌아가 착함: 멀리서 3도쯤 미끄러지듯 내려와 와이어 앞에 닿는다. 지나치면 다시 돌아온다
   D.rearm = true;
-  const dir = p.s > 0 ? 1 : -1, touchXr = dir > 0 ? 60 : 310, dx = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
+  const dir = p.s > 0 ? 1 : -1, touchXr = dir > 0 ? 100 : 310, dx = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
   let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * 45));
   let l = 0, r = 0, gd;
-  const xr0 = p.x - ship.x, inZone = dir > 0 ? xr0 > -20 && xr0 < 200 : xr0 < DECK_L + 20 && xr0 > 125;   // 와이어 구역 안: 아직 내려앉을 수 있다
+  const xr0 = p.x - ship.x, inZone = dir > 0 ? xr0 > -20 && xr0 < 220 : xr0 < DECK_L + 20 && xr0 > 125;   // 와이어 구역 안: 아직 내려앉을 수 있다
   if (dx < 0 && inZone && p.y - deckH < 15) gd = -0.06;
   else if (dx < 0) {   // 항모가 뒤에 있다: 충분히 멀어진 뒤 돌아선다
     if (-dx > 1300 * TOL && p.turn <= 0 && kts() > TURN_KT + 5 && p.y - ground > 60) { if (dir > 0) l = 1; else r = 1; }   // 착함 속도가 2배라 거리도 2배로 잡는다
     gd = clamp((150 - p.y) * 0.01, -0.1, 0.15);
   } else {
-    const yd = dx > 1700 * TOL ? 150 : Math.min(150, deckH - 1.5 + dx * 0.06 / TOL);   // 2배 속도: 2배 멀리서부터 절반 기울기로 내려온다 (내려오는 속도는 예전과 같다)   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
-    gd = dx > 1700 * TOL ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : -0.06 / TOL + clamp((yd - p.y) * 0.015, -0.08, 0.08);
+    const yd = Math.min(150, deckH + 0.5 + dx * 0.06 / TOL), onPath = yd < 150;   // 착함 경사선이 순항 높이와 만나는 곳부터 이어서 내려온다 (갑자기 27 m 뚝 떨어지던 것 고침)   // 2배 속도: 2배 멀리서부터 절반 기울기로 내려온다 (내려오는 속도는 예전과 같다)   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
+    gd = !onPath ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : -0.06 / TOL + clamp((yd - p.y) * 0.015, -0.08, 0.08);
     if (dx < 70 * TOL && p.y - deckH < 6) gd = -0.025 / TOL;   // 닿기 직전에는 살짝 들어 부드럽게
   }
-  const gm = Math.atan2(p.vy, Math.abs(p.vx)), er = gd - gm, near = dx >= 0 && dx < 700 * TOL && p.gear; let u = Math.abs(er) < (near ? 0.006 : 0.003) ? 0 : clamp(er * (near ? 11 : 12), -1, 1);   // 바퀴를 내린 마지막 접근에서는 손을 떼고 게임의 착함 경사 유지에 맡긴다 (크게 벗어날 때만 고친다)
-  if (near && levelPitch() < -0.06) u = Math.max(u, 0);   // 기수를 더 숙이지 않는다
+  const gm = Math.atan2(p.vy, Math.abs(p.vx)), er = gd - gm, near = dx >= 0 && dx < 700 * TOL && p.gear; let u = Math.abs(er) < (near ? 0.006 : 0.003) ? 0 : clamp(er * (near ? 11 : 12) - D.rate * 2.5, -1, 1);   // 바퀴를 내린 마지막 접근에서는 손을 떼고 게임의 착함 경사 유지에 맡긴다 (크게 벗어날 때만 고친다)
+  if (near && levelPitch() < (dx > 0 && p.y - deckH > 0.5 + dx * 0.06 / TOL + 3 ? -0.14 : -0.06)) u = Math.max(u, 0);   // 기수를 더 숙이지 않는다 (경사선보다 높으면 조금 더 숙여 높이를 맞춘다)   // 기수를 더 숙이지 않는다
   if ((dx >= 0 && dx < 140 * TOL || dx < 0 && inZone) && p.y - deckH < 12) {   // 갑판 바로 위: 와이어 구역 가운데쯤에 닿도록 내려앉는 속도를 정한다 (착함 속도가 2배라 미리 계산해서 내린다)
-    const lp = levelPitch(), h = p.y - deckH, room = Math.max(25, dx + 45), vT = clamp(-(h + 0.6) * Math.abs(p.vx) / room, -5.5, -1.2);
-    u = clamp((vT - p.vy) * 0.45 - D.rate * 0.25, -1, 1); if (lp < -0.07) u = Math.max(u, 0.5); if (lp > 0.18) u = Math.min(u, -0.4);
+    const lp = levelPitch(), h = p.y - deckH, room = Math.max(25, dx + 45), vT = clamp(-(h + 0.6) * Math.abs(p.vx) / room, -8, -1.5);
+    const ah = (dir > 0 ? -xr0 : xr0 - DECK_L) / Math.max(1, Math.abs(p.vx)); const vT2 = ah > 0 ? Math.max(vT, -(h - 1.5) / Math.max(0.15, ah)) : vT;   // 고물(갑판 끝)을 넘기 전에는 1.5 m 위로 넘도록 덜 내려간다
+    u = clamp((vT2 - p.vy) * 0.45 - D.rate * 0.5, -1, 1); if (lp < (h > 1.2 ? -0.09 : -0.06)) u = Math.max(u, 0.5);   // 닿기 직전에는 기수를 거의 수평으로 (-0.12보다 숙이면 착함 실패) if (lp > 0.18) u = Math.min(u, -0.4);
   }   // 갑판 바로 위: 기수를 수평 가까이 두고 천천히 내려앉는다
   if (kts() < stallKt() * 1.15) u = Math.min(u, 0);   // 느리면 당기지 않는다 (실속 방지)
-  { const xr = p.x - ship.x; if (!(xr > 2 && xr < DECK_L - 2) && p.y + Math.min(0, p.vy) * 0.6 < deckH + 3.5) u = 1; }   // 갑판 밖에서는 선체에 부딪히지 않게
+  { const xr = p.x - ship.x, ahead = dir > 0 ? -xr : xr - DECK_L, vx = Math.max(1, Math.abs(p.vx)); if (!(xr > 2 && xr < DECK_L - 2) && (ahead > 0 ? ahead < vx * 0.7 && p.y + Math.min(0, p.vy) * (ahead / vx) < deckH + 0.6 : p.y + Math.min(0, p.vy) * 0.6 < deckH + 3.5)) u = 1; }   // 갑판 밖에서는 선체에 부딪히지 않게 (다가갈 때는 고물에 닿기 직전만 본다: 예전엔 500 m 앞에서부터 들어 올려 갑판 위로 너무 높게 들어왔다)   // 갑판 밖에서는 선체에 부딪히지 않게
   if (p.y - ground < 50 && ground > 0) u = 1;
   K(u, l, r, false);
 }

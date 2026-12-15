@@ -550,7 +550,7 @@ function crashBuildings(o, hitSet) {   // 떨어지는 비행기가 건물 몸�
 }
 function plowThrough(o, x, y, vx, hitSet) {   // 미끄러지는 기체가 지나가며 주는 피해. 반환값: 속도에 곱할 값
   const sp = Math.abs(vx); let k = 1;
-  for (const q of SOLD) if (q.alive && Math.abs(q.x - x) < 5) killSoldier(q);
+  for (const q of SOLD) if (q.alive && Math.abs(q.x - x) < 5) killSoldier(q, x - Math.sign(vx || 1) * 3);
   for (const t of TARGETS) {
     if (!t.alive || t.boss || SHIPS[t.type] || hitSet.has(t) || Math.abs(t.x - x) > BOX[t.type].w / 2 + 3 || y > t.y + BOX[t.type].h + 2) continue;
     hitSet.add(t); if (t.type === 'runway') killParkedNear(t, x, y, 12); else applyDmg(t, 999); k *= t.type === 'runway' ? 0.9 : 0.45; sfx('hit');   // 추락한 비행기에 부딪힌 건물은 완전히 부서진다
@@ -1306,7 +1306,7 @@ function stepArsenal(dt) {   // 매 순간: 불바다, 불붙은 표적·적기,
     if (el < 1.5 && Math.random() < dt * 30) { const x = cx + z.dir * hw * (0.8 + Math.random() * 0.2), gy = Math.max(0, gh(x)); FX.push({ k: 'fire', x, y: gy + 0.5, vx: z.dir * 18, vy: 2, life: 0.5, t: 0, s: 1.6 }); }   // 번지는 앞머리
     if (Math.random() < dt * 9 * fade) { const x = cx + (Math.random() * 2 - 1) * hw; FX.push({ k: 'smoke', x, y: Math.max(0, gh(x)) + 4, vx: -2, vy: 6, life: 1.8, t: 0, s: 2.2 }); }
     for (const t of TARGETS) if (t.alive && t.type !== 'runway' && !SHIPS[t.type] && Math.abs(t.x - cx) < hw + (BOX[t.type] ? BOX[t.type].w / 2 : 4)) applyDmg(t, 1.6 * dt * (0.4 + 0.6 * fade) * (t.type === 'pill' || t.type === 'bunker' ? 0.2 : 1));   // 콘크리트 벙커는 불에 잘 견딘다
-    for (const o of SOLD) if (o.alive && Math.abs(o.x - cx) < hw) killSoldier(o);
+    for (const o of SOLD) if (o.alive && Math.abs(o.x - cx) < hw) killSoldier(o, cx);
     for (const tr of TREES) if (tr.alive && Math.abs(tr.x - cx) < hw && Math.random() < dt * 0.8) { tr.alive = false; chips(tr.x, tr.y + 2, 6, ['#3a2a1a', '#7a5a36']); }
   }
   for (const t of TARGETS) if (t.alive && t.fireT > G.t) { applyDmg(t, 0.45 * dt); if (Math.random() < dt * 14) FX.push({ k: 'fire', x: t.x + (Math.random() - 0.5) * 6, y: t.y + 3 + Math.random() * 3, vx: 0, vy: 5, life: 0.7, t: 0, s: 1.4 }); }
@@ -3194,7 +3194,10 @@ function killEnemy(e) {
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + (Math.random() - 0.5) * 10, y: t.y, isl: t.isl, dir: Math.random() < 0.5 ? -1 : 1, v: 4 + Math.random() * 2.5, alive: true, st: 'walk', t: 0, ph: Math.random() * 6, deadT: 0, gun: null }); }
-function killSoldier(o) { if (!o.alive) return; o.alive = false; o.deadT = G.t; onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
+function killSoldier(o, bx) { if (!o.alive) return; o.alive = false; o.deadT = G.t; o.face = ((G.t - (o.sh || -9) < 0.45 && o.sd ? o.sd : o.dir) < 0 ? -1 : 1); o.fd = Math.sign(o.x - p.x) || 1;
+  if (bx !== undefined) { const d = o.x - bx, k = 1 - Math.min(1, Math.abs(d) / 40) * 0.6; o.dk = 'blast'; o.vx = (Math.sign(d) || (Math.random() < 0.5 ? -1 : 1)) * (5 + Math.random() * 9) * k; o.vy = (6 + Math.random() * 7) * k; o.ra = 0; o.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 7); }   // 폭발: 바깥쪽으로 날아가며 빙글 돈다
+  else o.dk = ['back', 'back', 'knees', 'spin'][Math.floor(Math.random() * 4)];   // 총: 뒤로 넘어지거나, 무릎 꿇고 앞으로 쓰러지거나, 몸을 틀며 쓰러진다
+  { let nd = 0; for (const q of SOLD) if (!q.alive) nd++; if (nd > 150) { const j = SOLD.findIndex(q => !q.alive && q !== o); if (j >= 0) SOLD.splice(j, 1); } } onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
 function goldStep(dt) {   // 황금 보급 트럭: 가끔 섬에 나타나 반대편 끝으로 달아난다 (놓치면 사라진다)
   const m = G.m, M = G.cur; if (!m || G.scene !== 'play') return;
   if (m.goldT === undefined) m.goldT = 1e9;   // 황금 트럭 없음 (사용자 요청)
@@ -3281,7 +3284,7 @@ function soldierStep(dt) {
   for (let i = SOLD.length - 1; i >= 0; i--) {
     const o = SOLD[i], s = ISLANDS[o.isl];
     if (!s) { SOLD.splice(i, 1); continue; }
-    if (!o.alive) { if (G.t - o.deadT > 6) SOLD.splice(i, 1); continue; }
+    if (!o.alive) { deadStep(o, dt); if (o.gone) SOLD.splice(i, 1); continue; }   // 시체는 계속 남는다
     if (o.st === 'enter') {
       o.t += dt;
       if (o.t > 2.5) { const g = o.gun; if (g && !g.alive) { g.alive = true; g.hp = g.hp0; g.burn = 0; g.claim = false; g.hcd = 2; if (G.m) G.m.revived++; G.toast = { text: 'Japanese troops restored a wrecked ' + (g.type === 'aa' ? 'AA gun' : g.type === 'pill' ? 'concrete bunker' : 'bunker') + '!', grade: 'brown', until: G.t + 3 }; } SOLD.splice(i, 1); }
@@ -3327,13 +3330,51 @@ function islandStep() {   // 섬의 모든 건물과 일본군이 없어져야 �
     sfx('green');
   });
 }
+function deadStep(o, dt) {   // 폭발에 날아간 병사: 포물선으로 날아가 땅에 한 번 튀고 눕는다 (바다에 떨어지면 사라진다)
+  if (o.dk !== 'blast' || o.rest) return;
+  o.vy -= GRAV * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.ra += o.spin * dt;
+  const g = gh(o.x);
+  if (g <= 0 && o.y <= 0) { o.gone = true; FX.push({ k: 'splash', x: o.x, y: 0, vx: 0, vy: 0, life: 0.6, t: 0 }); return; }
+  if (o.y <= g && o.vy < 0) {
+    o.y = g; FX.push({ k: 'dust', x: o.x, y: g + 0.5, vx: 0, vy: 1.5, life: 0.6, t: 0 });
+    if (o.vy < -6 && !o.bn) { o.bn = 1; o.vy *= -0.25; o.vx *= 0.4; o.spin *= 0.4; }
+    else { o.rest = true; o.restT = G.t; o.ra0 = o.ra; const a = ((o.ra % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); o.lie = a < Math.PI ? o.ra - a + Math.PI / 2 : o.ra - a + Math.PI * 1.5; }
+  }
+}
+function trooper(c, leg, arm) {   // 병사 몸 (발이 원점, 위가 +y): leg = 다리 벌림, arm = 팔 들기
+  c.strokeStyle = '#4e4630'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(0, 0.8); c.lineTo(-leg, 0); c.moveTo(0, 0.8); c.lineTo(leg, 0); c.stroke();
+  c.fillStyle = '#a08f4c'; c.fillRect(-0.25, 0.8, 0.5, 0.75); c.strokeStyle = '#2d2618'; c.lineWidth = 0.08; c.strokeRect(-0.25, 0.8, 0.5, 0.75);
+  if (arm) { c.strokeStyle = '#8a7a40'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(0, 1.45); c.lineTo(-0.35 - arm * 0.2, 1.45 + arm * 0.5); c.moveTo(0, 1.45); c.lineTo(0.35 + arm * 0.2, 1.45 + arm * 0.45); c.stroke(); }
+  c.fillStyle = '#e0c9a0'; c.beginPath(); c.arc(0, 1.75, 0.2, 0, 7); c.fill();
+  c.fillStyle = '#6b6a3a'; c.beginPath(); c.arc(0, 1.82, 0.24, Math.PI, 0); c.fill();
+}
+function drawDead(c, o) {   // 쓰러지는 동작과 남는 시체
+  const t = G.t - o.deadT, lf = o.fd * o.face, E = u => u * u, cl = u => Math.max(0, Math.min(1, u));
+  let rot = 0, lift = 0, sx = 1, low = 0, leg = 0.12, arm = 0, gun = t > 0.35;
+  if (o.dk === 'blast') {
+    if (!o.rest) { rot = o.ra; arm = 1; leg = 0.3; gun = false; }
+    else { const u = cl((G.t - o.restT) / 0.18); rot = o.ra0 + (o.lie - o.ra0) * u; lift = 0.25 * u; arm = 1 - u * 0.5; leg = 0.25; }
+  } else if (o.dk === 'knees') {   // 무릎이 꺾이고 잠깐 버티다가 앞으로 쓰러진다
+    low = 0.45 * cl(t / 0.3); leg = 0.12 + 0.3 * cl(t / 0.3);
+    const u = cl((t - 0.65) / 0.45); rot = lf * (0.12 + (Math.PI / 2 - 0.12) * E(u)) + (t < 0.65 ? Math.sin(t * 14) * 0.05 : 0); lift = 0.25 * u; arm = 0.6 * (1 - u);
+  } else if (o.dk === 'spin') {   // 맞은 충격에 몸이 돌아가며 주저앉고 옆으로 쓰러진다
+    sx = t < 0.45 ? Math.cos(t / 0.45 * Math.PI) : -1; low = 0.3 * cl((t - 0.3) / 0.3);
+    const u = cl((t - 0.45) / 0.5); rot = -lf * sx * (Math.PI / 2) * E(u); lift = 0.25 * u; arm = 0.8 * (1 - u);
+  } else {   // 뒤로: 맞은 순간 몸이 젖혀지며 한두 걸음 물러나다 뒤로 넘어간다 (마지막에 살짝 튄다)
+    const u = cl((t - 0.12) / 0.6); let th = t < 0.12 ? 0.25 * t / 0.12 : 0.25 + (Math.PI / 2 - 0.25) * E(u);
+    if (t > 0.72 && t < 0.95) th -= 0.1 * Math.sin((t - 0.72) / 0.23 * Math.PI);
+    rot = -lf * th; lift = 0.25 * u; arm = t < 0.72 ? 1 : 0.4; leg = 0.12 + 0.15 * cl(t / 0.3);
+  }
+  if (gun) { c.strokeStyle = '#3a2e20'; c.lineWidth = 0.12; c.beginPath(); c.moveTo(-lf * 0.9, 0.08); c.lineTo(-lf * 0.9 + 1.4, 0.14); c.stroke(); }   // 떨어뜨린 소총
+  c.save(); c.translate(0, lift - low); c.rotate(rot); c.scale(sx, 1); trooper(c, leg, arm); c.restore();
+}
 function drawSoldiers(c) {
   const span = VW / cam.z;
   for (const o of SOLD) {
     if (Math.abs(o.x - cam.x) > span / 2 + 10) continue;
     world(o.x, o.y, () => {
-      c.scale(4 * ((G.t - (o.sh || -9) < 0.45 && o.sd ? o.sd : o.dir) < 0 ? -1 : 1), 4);
-      if (!o.alive) { c.fillStyle = '#6b6040'; c.fillRect(-0.9, 0, 1.8, 0.4); return; }
+      c.scale(4 * (!o.alive ? o.face || 1 : (G.t - (o.sh || -9) < 0.45 && o.sd ? o.sd : o.dir) < 0 ? -1 : 1), 4);
+      if (!o.alive) return drawDead(c, o);
       const lg = o.st === 'enter' ? 0 : Math.sin(o.ph * 2.2) * 0.35;
       c.strokeStyle = '#4e4630'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(0, 0.8); c.lineTo(-lg, 0); c.moveTo(0, 0.8); c.lineTo(lg, 0); c.stroke();
       c.fillStyle = '#a08f4c'; c.fillRect(-0.25, 0.8, 0.5, 0.75); c.strokeStyle = '#2d2618'; c.lineWidth = 0.08; c.strokeRect(-0.25, 0.8, 0.5, 0.75);   // 테두리로 배경과 구분
@@ -4056,7 +4097,7 @@ function explode(x, y, r, kind, sea) {
     for (let i = 0; i < Math.max(3, r / 4); i++) FX.push({ k: 'smoke', x: x + (Math.random() - 0.5) * r * 0.5, y: y + 2, vx: (Math.random() - 0.5) * 8, vy: 4 + Math.random() * 8, life: 1.4 + Math.random(), t: 0, s: 2 + Math.random() * 3 });
   }
   damageAt(x, y, r, kind);
-  if (kind !== 'none') for (const o of SOLD) if (o.alive && Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 8) killSoldier(o);
+  if (kind !== 'none') for (const o of SOLD) if (o.alive && Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 8) killSoldier(o, x);
   if (kind !== 'none') for (const e of ENE) if (!e.dead && Math.hypot(e.x - x, e.y - y) <= r + 6) { e.hp -= kind === 'bomb' ? 16 : kind === 'rocket' ? 18 : 6; if (e.hp <= 0) killEnemy(e); }
   if (!sea && gh(x) > 0) { dirtBurst(x, y, Math.max(2, r / 5)); if (kind !== 'none') for (const t of TREES) if (t.alive && Math.hypot(t.x - x, t.y - y) <= r) { t.alive = false; chips(t.x, t.y + 2, 10, ['#4f8a3c', '#7a5a36']); } }
   sfx('boom', { k: kind === 'rocket' ? 'rocket' : kind === 'bomb' ? 'bomb' : 'none', r, sea, x });
@@ -4149,7 +4190,7 @@ function bombImpact(q, hit, g, sea) {   // 폭탄은 표적에 직격했을 때�
   if (q.bt === 'blet') {   // 확산탄의 작은 폭탄: 맞으면 작은 피해, 근처 병사는 죽는다
     const y = Math.max(q.y, g); if (sea) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 0, life: 0.4, t: 0 }); return; }
     FX.push({ k: 'flash', x: q.x, y: y + 1, vx: 0, vy: 0, life: 0.1, t: 0 }); dirtBurst(q.x, y, 0.8); if (Math.random() < 0.35) sfx('boom', { k: 'shell', x: q.x });
-    for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 7) killSoldier(o); if (hit && hit.type !== 'runway' && !SHIPS[hit.type]) applyDmg(hit, 4.5); else if (hit && hit.type === 'runway') killParkedNear(hit, q.x, q.y, 8); return;
+    for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 7) killSoldier(o, q.x); if (hit && hit.type !== 'runway' && !SHIPS[hit.type]) applyDmg(hit, 4.5); else if (hit && hit.type === 'runway') killParkedNear(hit, q.x, q.y, 8); return;
   }
   if (q.bt === 'nap' && !sea) { const y = Math.max(q.y, g); FIREZ.push({ x: q.x, y, w: 10, t0: G.t, until: G.t + 8, dir: q.vx >= 0 ? 1 : -1, maxW: 95 }); explode(q.x, y, 18, 'none', false); for (let k = 0; k < 16; k++) FX.push({ k: 'fire', x: q.x + (Math.random() - 0.5) * 40, y: y + Math.random() * 4, vx: (Math.random() - 0.5) * 20, vy: 6 + Math.random() * 12, life: 1.2 + Math.random(), t: 0, s: 2.5 + Math.random() * 2.5 }); sfx('boom', { k: 'bomb', r: 30, x: q.x }); if (hit && hit.type !== 'runway' && !SHIPS[hit.type]) applyDmg(hit, (DMG.bomb[hit.type] || 0) * 0.6); return; }   // 네이팜: 불바다
   const BT = bombT(q), R = BT.R;   // 폭발 범위(직격 연출·병사 살상 반경)
@@ -4158,12 +4199,12 @@ function bombImpact(q, hit, g, sea) {   // 폭탄은 표적에 직격했을 때�
     const y = Math.max(q.y, g); chips(q.x, y + 0.5, 14, ['#6e4e2c', '#8a6b43', '#a8885a', '#4d3720'], 1.5); dirtBurst(q.x, y, 1.5); FX.push({ k: 'flash', x: q.x, y: y + 1, vx: 0, vy: 0, life: 0.12, t: 0 });
     for (let i = 0; i < 4; i++) FX.push({ k: 'smoke', x: q.x + (Math.random() - 0.5) * 4, y: y + 1, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 4, life: 0.8 + Math.random() * 0.5, t: 0, s: 1.2 + Math.random() * 1.2 });
     alarmFauna(q.x, y, 170); sfx('thump', { x: q.x });
-    for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o);   // 빗나가도 폭발 근처의 병사는 죽는다
+    for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x);   // 빗나가도 폭발 근처의 병사는 죽는다
     if (BT.sp) { explode(q.x, y, R * 0.7, 'none', false); bombSplash(q, null, y); }   // 큰 폭탄은 가까이 빗나가도 주변 건물이 다친다
     return;
   }
   explode(q.x, q.y, R, 'none', false);   // 직격: 큰 폭발 연출
-  for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o);
+  for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x);
   for (const e of ENE) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) <= 18) { e.hp -= 8; if (e.hp <= 0) killEnemy(e); }
   if (SHIPS[hit.type]) { hit.hitAt = G.t; if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Ships sink only to torpedoes · rockets knock out their guns', grade: 'yellow', until: G.t + 3 }; return; }
   if (hit.type === 'runway') { killParkedNear(hit, q.x, q.y, 14); return; }
@@ -4265,7 +4306,7 @@ function stepProj(dt) {
     if (q.k === 'b') { const sd = SOLD.find(o => o.alive && o.st !== 'enter' && Math.abs(q.x - o.x) < 4.5 && q.y >= o.y - 0.5 && q.y <= o.y + 8); if (sd) { killSoldier(sd); PROJ.splice(i, 1); continue; } }
     if (q.k === 'r' || q.k === 'm') {   // 로켓·폭탄도 병사를 직접 맞힌다 (빠른 탄이 건너뛰지 않게 한 프레임 이동 거리만큼 판정을 넓힌다)
       const sd = SOLD.find(o => o.alive && o.st !== 'enter' && Math.abs(q.x - o.x) < 4.5 + Math.abs(q.vx) * dt * 0.6 && q.y >= o.y - 0.5 - Math.abs(q.vy) * dt * 0.6 && q.y <= o.y + 8 + Math.abs(q.vy) * dt * 0.6);
-      if (sd) { if (q.k === 'r') rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); else { const R = bombT(q).R; explode(q.x, Math.max(q.y, gh(q.x)), R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o); } killSoldier(sd); PROJ.splice(i, 1); continue; }
+      if (sd) { if (q.k === 'r') rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); else { const R = bombT(q).R; explode(q.x, Math.max(q.y, gh(q.x)), R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); } killSoldier(sd, q.x); PROJ.splice(i, 1); continue; }
     }
     let tree; const hit = hitTest(q.x, q.y, q.k === 'b' ? 0.5 : q.k === 'm' ? 2 : 1.5),   // 기관총도 건물·벙커·대공포·함선의 포에 피해를 준다
       tseg = q.k === 'r' || q.k === 'm' ? hitTreeSeg(q, dt) : q.k === 'b' ? hitTreeSeg(q, dt, true) : null, tree0 = tseg ? tseg.t : null,   // 기관총·로켓·폭탄 모두 나무에 닿는지 본다
@@ -4278,8 +4319,8 @@ function stepProj(dt) {
       if (tree) treeHit(tree, 0.35);
       else if (hit) gunHitTarget(hit, q);
       else if (sea) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 3, life: 0.4, t: 0 }); if (Math.random() < 0.3) sfx('wsplash', { s: 0, x: q.x }); }
-      else { dirtBurst(q.x, g, 1); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o); }
-    } else if (q.k === 'm' && tree && !hit) { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o); tree.hp = 0; treeHit(tree, 0); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
+      else { dirtBurst(q.x, g, 1); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
+    } else if (q.k === 'm' && tree && !hit) { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); tree.hp = 0; treeHit(tree, 0); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
     else if (q.k === 'm') bombImpact(q, hit, g, sea);
     else { rocketBoom(q, q.x, Math.max(q.y, g), sea); if (tree) { tree.hp = 0; treeHit(tree, 0); } }   // 로켓이 나무에 걸리면 폭발하면서 그 나무는 반드시 쓰러진다
     PROJ.splice(i, 1);

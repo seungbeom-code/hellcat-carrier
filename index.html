@@ -254,11 +254,15 @@ function loopStep(dt) {
   }
   if (L.ph >= 2 * Math.PI - 0.02) { p.loop = null; p.gh = Math.atan2(p.vy, Math.abs(p.vx)); p.a = 0; p.aw = 0; }   // 한 바퀴 다 돌면 원래 방향으로 수평 비행
 }
+const SLIDE_T = 1, SLIDE_V = 12;   // ▲▼ 처음 1초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s)
 function airStep(dt) {
   p.prevY = p.y;
   if (p.turnPend && !p.off && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.5) startTurn();   // 선회 대기: 수평에 가까워지면 그때 돈다 (예전에는 이 줄이 빠져서 ▲▼ 가 계속 잠겼다)
   if (p.turnPend) p.in = 0;   // 선회 대기 중에는 ▲▼ 를 받지 않는다
   if (G.t < (p.immT || 0)) { p.in = Math.min(p.in, 0); p.gh = -0.06; }   // 이멜만 직후: 잠깐 ▲를 무시하고 수평으로 속도를 붙인다
+  let slide = 0, slideK = 0;   // ▲▼를 누른 처음 1초: 기수는 그대로 두고 비행기만 위아래로 옮긴다 (그 뒤에 기수가 돈다)
+  { const sg = p.in > 0.05 ? 1 : p.in < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
+    if (sg && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && G.t - p.inT0 < SLIDE_T) { slide = sg; slideK = Math.min(1, (G.t - p.inT0) / 0.2); p.in = 0; } }
   if (p.off) {                            // 갑판에서 떨어지는 중: 조종 불가
     p.vy -= 11 * dt; p.vx *= 1 - 0.4 * dt; p.th += -p.s * 0.9 * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; return;
@@ -320,6 +324,7 @@ function airStep(dt) {
   const thF = Math.atan2(vy, vf) + al;
   p.vx = vf * s; p.vy = vy; p.a = s * al; p.th = s > 0 ? thF : Math.PI - thF;
   p.x += p.vx * dt; p.y += p.vy * dt;
+  if (slide) { const vNow = slide * p.vy, ex = vNow < SLIDE_V ? (SLIDE_V - vNow) * slide : 0; p.y = Math.min(MAX_ALT, p.y + ex * slideK * dt); }   // 기수를 돌리지 않고 누른 쪽으로 최소 12m/s로 오르내린다 (내려가던 중에 ▲를 눌러도 바로 오른다)
 }
 // 수평선에 대한 기수 각도 (어느 쪽을 보고 날든 같은 기준)
 function levelPitch() { const a = p.s > 0 ? p.th : Math.PI - p.th; return Math.atan2(Math.sin(a), Math.cos(a)); }

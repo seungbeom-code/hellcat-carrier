@@ -3194,7 +3194,7 @@ function killEnemy(e) {
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + (Math.random() - 0.5) * 10, y: t.y, isl: t.isl, dir: Math.random() < 0.5 ? -1 : 1, v: 4 + Math.random() * 2.5, alive: true, st: 'walk', t: 0, ph: Math.random() * 6, deadT: 0, gun: null }); }
-function killSoldier(o, bx) { if (!o.alive) return; o.alive = false; o.deadT = G.t; o.face = ((G.t - (o.sh || -9) < 0.45 && o.sd ? o.sd : o.dir) < 0 ? -1 : 1); o.fd = Math.sign(o.x - p.x) || 1;
+function killSoldier(o, bx) { if (!o.alive) return; o.alive = false; o.deadT = G.t; o.face = o.dir < 0 ? -1 : 1; o.fd = Math.sign(o.x - p.x) || 1;
   if (bx !== undefined) { const d = o.x - bx, k = 1 - Math.min(1, Math.abs(d) / 40) * 0.6; o.dk = 'blast'; o.vx = (Math.sign(d) || (Math.random() < 0.5 ? -1 : 1)) * (5 + Math.random() * 9) * k; o.vy = (6 + Math.random() * 7) * k; o.ra = 0; o.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 7); }   // 폭발: 바깥쪽으로 날아가며 빙글 돈다
   else o.dk = ['back', 'back', 'knees', 'spin'][Math.floor(Math.random() * 4)];   // 총: 뒤로 넘어지거나, 무릎 꿇고 앞으로 쓰러지거나, 몸을 틀며 쓰러진다
   { let nd = 0; for (const q of SOLD) if (!q.alive) nd++; if (nd > 150) { const j = SOLD.findIndex(q => !q.alive && q !== o); if (j >= 0) SOLD.splice(j, 1); } } onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
@@ -3295,7 +3295,7 @@ function soldierStep(dt) {
       if (Math.abs(dx) < 380 && agl < 75 && agl > 2 && !(G.cur && G.cur.gen && G.cur.lvl <= 1)) {   // 1레벨 병사는 쏘지 않는다
         o.shT = (o.shT === undefined ? Math.random() * 1.2 : o.shT) - dt * EFIRE;
         if (o.shT <= 0) {
-          o.shT = 1.3 + Math.random() * 1.7; o.sh = G.t; o.sd = dx >= 0 ? 1 : -1;   // 쏠 때만 몸을 돌려 겨누고, 걷는 방향(o.dir)은 그대로 둔다
+          o.shT = 1.3 + Math.random() * 1.7; o.sh = G.t; o.sd = dx >= 0 ? 1 : -1;   // 몸은 돌리지 않고 소총만 비행기 쪽으로 겨눈다 (걷는 방향 o.dir은 섬 끝에서만 바뀐다)
           const x0 = o.x + o.sd * 2.6, y0 = o.y + 6.3, d = Math.hypot(p.x - x0, p.y - y0), tf = d / 420, a = Math.atan2(p.y + p.vy * tf - y0, p.x + p.vx * tf - x0) + (Math.random() - 0.5) * (0.22 + d / 2500);
           EB.push({ x: x0, y: y0, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 1.6, why: 'Shot down by infantry rifle fire.', dmg: 0.45, aa: true });
           FX.push({ k: 'muz', x: x0, y: y0, vx: 0, vy: 0, a, s: 1.1, life: 0.07, t: 0 }); FX.push({ k: 'smoke', x: x0, y: y0 + 0.4, vx: 0, vy: 1.5, life: 0.6, t: 0, s: 0.6 });
@@ -3373,7 +3373,7 @@ function drawSoldiers(c) {
   for (const o of SOLD) {
     if (Math.abs(o.x - cam.x) > span / 2 + 10) continue;
     world(o.x, o.y, () => {
-      c.scale(4 * (!o.alive ? o.face || 1 : (G.t - (o.sh || -9) < 0.45 && o.sd ? o.sd : o.dir) < 0 ? -1 : 1), 4);
+      c.scale(4 * (!o.alive ? o.face || 1 : o.dir < 0 ? -1 : 1), 4);   // 몸은 늘 걷는 방향을 본다 (쏠 때도 돌아서지 않는다)
       if (!o.alive) return drawDead(c, o);
       const lg = o.st === 'enter' ? 0 : Math.sin(o.ph * 2.2) * 0.35;
       c.strokeStyle = '#4e4630'; c.lineWidth = 0.22; c.beginPath(); c.moveTo(0, 0.8); c.lineTo(-lg, 0); c.moveTo(0, 0.8); c.lineTo(lg, 0); c.stroke();
@@ -3381,7 +3381,7 @@ function drawSoldiers(c) {
       c.fillStyle = '#e0c9a0'; c.beginPath(); c.arc(0, 1.75, 0.2, 0, 7); c.fill();
       c.fillStyle = '#6b6a3a'; c.beginPath(); c.arc(0, 1.82, 0.24, Math.PI, 0); c.fill();
       c.strokeStyle = '#3a2e20'; c.lineWidth = 0.12; c.beginPath();
-      if (G.t - (o.sh || -9) < 0.45) { const ang = clamp(Math.atan2(p.y - o.y - 6, Math.abs(p.x - o.x)), 0.4, 1.4); c.moveTo(0.1, 1.25); c.lineTo(0.1 + Math.cos(ang) * 1.5, 1.25 + Math.sin(ang) * 1.5); }   // 소총을 하늘로 겨눈다
+      if (G.t - (o.sh || -9) < 0.45) { const ang = clamp(Math.atan2(p.y - o.y - 6, Math.abs(p.x - o.x)), 0.4, 1.4); const bk = o.sd && o.sd !== o.dir ? -1 : 1; c.moveTo(0.1 * bk, 1.25); c.lineTo(0.1 * bk + bk * Math.cos(ang) * 1.5, 1.25 + Math.sin(ang) * 1.5); }   // 소총을 하늘로 겨눈다
       else { c.moveTo(-0.1, 1.3); c.lineTo(0.75, 1.75); }
       c.stroke();
     });
@@ -6841,7 +6841,7 @@ function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도�
   try { drawRegBan(m); } catch (e) {}
   try { drawNewbieTip(m); } catch (e) {}
   try { drawLvUp(m); } catch (e) {}
-  ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawGlide(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawGoalTip(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
+  ctx0.save(); try { ctx0.setTransform(m); drawHurt(ctx0); drawSnapFx(ctx0); drawCoach(ctx0); drawCombo(ctx0); drawCapPop(ctx0); drawGoalTip(ctx0); drawMedalPop(ctx0); } catch (e) {} finally { ctx0.restore(); }   // 콤보 글자는 흐리지 않게
   if (hangarOpen() && !(G.camWing && WG)) { ctx0.save(); ctx0.setTransform(m); ctx0.fillStyle = 'rgba(4,10,20,0.45)'; ctx0.fillRect(-OX, -OY, VW, VH); try { drawPick(ctx0); if (G.upg) drawArsenal(ctx0); } finally { ctx0.restore(); } }
   if (G.intro && G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); try { drawIntro(ctx0); } finally { ctx0.restore(); } }   // 보급 화면: 또렷하게
 }

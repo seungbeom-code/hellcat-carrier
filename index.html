@@ -254,6 +254,7 @@ function loopStep(dt) {
   }
   if (L.ph >= 2 * Math.PI - 0.02) { p.loop = null; p.gh = Math.atan2(p.vy, Math.abs(p.vx)); p.a = 0; p.aw = 0; }   // 한 바퀴 다 돌면 원래 방향으로 수평 비행
 }
+const SLIDE_ON = false;   // 사용자 요청으로 끔: ▲▼는 언제나 누르자마자 기수가 움직인다
 const SLIDE_T = 0.3, SLIDE_V = 12, SLIDE_BLEND = 0.3;   // ▲▼ 처음 0.3초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s), 기수 조종으로 넘어가는 시간
 function airStep(dt) {
   p.prevY = p.y;
@@ -264,7 +265,7 @@ function airStep(dt) {
   { let raw = p !== WP && !G.auto && p.inRaw !== undefined ? p.inRaw : p.in; if (p.turnPend) raw = 0; if (G.t < (p.immT || 0)) raw = Math.min(raw, 0);
     const sg = raw > 0.05 ? 1 : raw < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
     const ta = G.t - p.inT0;
-    if (sg && p.gear && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
+    if (SLIDE_ON && sg && p.gear && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
       const u = clamp((ta - SLIDE_T) / SLIDE_BLEND, 0, 1); slide = sg; slideK = Math.min(1, Math.abs(raw)) * (1 - u); p.in = raw * u * u; } }
   if (p.off) {                            // 갑판에서 떨어지는 중: 조종 불가
     p.vy -= 11 * dt; p.vx *= 1 - 0.4 * dt; p.th += -p.s * 0.9 * dt;

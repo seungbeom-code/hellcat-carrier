@@ -43,7 +43,7 @@ const MIN_KT = 150 * SPD;   // 날고 있을 때(바퀴를 올린 상태) 속도
 const TO_V = 1.2;   // 이륙 속도 배수: 힘차게 가속해서 한참 빨라진 뒤에야 뜬다 (갑판의 40% 넘게 달려야 한다)
 const TAKEOFF_KT = 138 * TOL * TO_V, ROTATE_KT = 132 * TOL * TO_V, TURN_KT = 100 * SPD;   // 이륙과 선회에 필요한 최소 속도
 const LAND_KT = 160 * TOL, LAND_SINK = 7.5 * TOL, LAND_PITCH = 0.22, LAND_PITCH_HI = 0.30, LAND_PITCH_LO = -0.12;   // 착함 허용 한계: 속도, 가라앉는 속도, 기울기
-const MAX_ALT = 600;   // 최고 고도: 나도 적기도 이 위로는 못 올라간다
+const MAX_ALT = 1000;   // 최고 고도: 나도 적기도 이 위로는 못 올라간다
 const CEIL = 500;   // 지도에서 고도를 그리는 기준(m). 실제 고도 제한은 없고 높이 올라가면 실속한다
 const SINK_T = 18, SINK_DEPTH = 74;   // 항모가 가라앉는 데 걸리는 시간(초), 마지막에 함교 꼭대기까지 잠기는 깊이
 const sinkProg = () => G.sink ? clamp((G.t - G.sink.t0) / SINK_T, 0, 1) : 0;
@@ -219,7 +219,7 @@ function aero(V, alpha) {   // 앞쪽 기준(오른쪽·왼쪽을 보든 같다)
   const q = KL * V * V, thr = p.fuel > 0 ? p.thr : 0, dn = airDen();   // 높이 올라갈수록 공기가 희박해 엔진 힘과 날개 양력이 줄어든다
   return { aL: q * CL * (0.25 + 0.75 * dn), aD: KD0 * V * V * (p.gear ? DRAG_GEAR : 1) + q * CL * CL * 0.06, aT: thr * dn * Math.min(AMAX, PWR / Math.max(V, 1)) * (1 + 0.06 * upLv('eng') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * (G.t < (G.bufThr || 0) ? 1.25 : 1) * (has('burner') ? 1.15 : 1) * AF().thr };
 }
-function airDenAt(y) { return clamp(1 - Math.max(0, y - 250) / 400, 0.1, 1); }
+function airDenAt(y) { return clamp(1 - Math.max(0, y - 420) / 950, 0.1, 1); }   // 420m부터 공기가 희박해진다 (1000m에서 약 40%: 날 수는 있지만 힘이 빠진다)
 function airDen() { return airDenAt(p.y); }
 function stallKt() { return Math.sqrt(GRAV / (KL * clMax() * (0.25 + 0.75 * airDen()))) * KT; }   // 높이 올라갈수록 실속 속도가 올라간다
 
@@ -323,8 +323,8 @@ function airStep(dt) {
   } else p.gA = 0;
   p.gLoad = aL / GRAV;   // 지금 당기는 g (비행운·화면 표현에 쓴다)
   if (p.gLoad > 2.6 && V > 85 && Math.random() < dt * 40) { const bx = -s * Math.cos(gam) * 1.5, by = -Math.sin(gam) * 1.5; for (const w of [-0.5, 0.35]) FX.push({ k: 'vapor', x: p.x + bx, y: p.y + by + w, vx: 0, vy: 0, life: 0.35 + 0.15 * Math.min(1, p.gLoad - 2.6), t: 0, s: 0.35 }); }   // 급하게 당기면 날개 끝에서 하얀 비행운
-  if (p.y > MAX_ALT - 80 && vy > 0) { vy = Math.min(vy, Math.max(0, MAX_ALT - p.y) * 0.4); }   // 600m 가까이 가면 부드럽게 멈춘다
-  if (p.y > 250 && kts() < stallKt() * 1.08 && (!G.toast || G.toast.until < G.t)) G.toast = { text: p.y > 420 ? 'Air too thin, stalling! Lower the nose and build speed' : 'Stalling! Lower the nose and build speed', grade: 'yellow', until: G.t + 2.5 };   // 고도 제한 대신 실속
+  if (p.y > MAX_ALT - 80 && vy > 0) { vy = Math.min(vy, Math.max(0, MAX_ALT - p.y) * 0.4); }   // 최고 고도 가까이 가면 부드럽게 멈춘다
+  if (p.y > 250 && kts() < stallKt() * 1.08 && (!G.toast || G.toast.until < G.t)) G.toast = { text: p.y > 700 ? 'Air too thin, stalling! Lower the nose and build speed' : 'Stalling! Lower the nose and build speed', grade: 'yellow', until: G.t + 2.5 };   // 고도 제한 대신 실속
   const thF = Math.atan2(vy, vf) + al;
   p.vx = vf * s; p.vy = vy; p.a = s * al; p.th = s > 0 ? thF : Math.PI - thF;
   p.x += p.vx * dt; p.y += p.vy * dt;
@@ -3685,7 +3685,7 @@ function enemyStep(dt) {
     if (!e.stall && e.y > 250 && e.v < S.v * (0.5 + 0.25 * (1 - edn))) e.stall = true; else if (e.stall && (e.v > S.v * 0.85 || e.y < 200)) e.stall = false;   // 실속하면 기수를 떨어뜨려 속도를 되찾는다 (위 역학에서)
     e.v = clamp(e.v, S.v * 0.45, S.v * 1.5); if (low) e.v = Math.max(e.v, S.v * 0.6);
     e.x += (e.rv ? e.rv.f0 * Math.cos(e.rv.a) * Math.cos(Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h)))) : Math.cos(e.h)) * e.v * dt; e.y += Math.sin(e.h) * e.v * dt;
-    if (e.y > MAX_ALT) e.y = MAX_ALT;   // 적기도 600m 위로는 못 올라간다
+    if (e.y > MAX_ALT) e.y = MAX_ALT;   // 적기도 최고 고도 위로는 못 올라간다
     if (!isFinite(e.x + e.y + e.h + e.v + e.wh)) { G.nanGuard = (G.nanGuard || 0) + 1; if (isFinite(e.x + e.y)) { e.h = fwd > 0 ? 0 : Math.PI; e.v = S.v; e.wh = 0; e.rv = null; e.mv = null; } else { ENE.splice(i, 1); continue; } }   // 안전장치: 계산이 어긋나 좌표가 깨지면 바로잡거나 치운다
     { const tg = (e.fl !== undefined ? e.fl : Math.cos(e.h) < 0) ? Math.PI : 0;   // 화면에 보이는 옆굴림: 뒤집힌 방향이 바뀌면 그림이 휙 뒤집히지 않고 실제처럼 굴러서 선다
       if (e.ra === undefined || e.rv) { e.ra = tg; delete e.raB; }

@@ -1228,7 +1228,6 @@ const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 
   r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
   r3: { n: '3-inch rocket', k: '3인치 로켓', s: '3"', sk: '3인치', price: 22, buy: 1500, slot: 0.8, cd: 0.28, r: 11, mul: 0.7, d: 'Bigger warhead', dk: '더 큰 탄두' },
   hvar: { n: 'HVAR 5-inch', k: 'HVAR 5인치', s: 'HVAR', sk: 'HVAR', price: 32, buy: 4000, slot: 1, cd: 0.25, r: 14, mul: 1, d: 'Heavy 5-inch rocket', dk: '강력한 5인치 로켓' },
-  clus: { n: 'Cluster rocket', k: '확산 로켓', s: 'Cluster', sk: '확산 로켓', price: 60, buy: 9000, slot: 1.5, cd: 0.35, r: 10, mul: 0.8, sub: 6, d: 'Bursts into 6 more explosions', dk: '맞으면 주변에 6번 더 터진다' },
   tiny: { n: 'Tiny Tim 11.75-inch', k: '타이니 팀 (초대형)', s: 'Tiny Tim', sk: '타이니 팀', price: 95, buy: 18000, slot: 3, cd: 0.9, r: 30, mul: 2.2, big: 1, d: 'Huge blast, the strongest rocket', dk: '거대한 폭발, 가장 강한 로켓' }
 };
 const BMBS = {
@@ -1250,8 +1249,8 @@ const PASS = {
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
-const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], clus: ['rk', 3], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
-const LV_REWARD = { 1: ['r3'], 2: ['m500', 'ap'], 3: ['hvar'], 5: ['nap'], 6: ['inc'], 7: ['hvy', 'c20'], 8: ['clus'], 10: ['clu'], 11: ['gat', 'tiny'] };
+const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 1: ['r3'], 2: ['m500', 'ap'], 3: ['hvar'], 5: ['nap'], 6: ['inc'], 7: ['hvy', 'c20'], 10: ['clu'], 11: ['gat', 'tiny'] };
 const rwOf = L => [];   // 클리어 보상 없음: 무기는 정비창에서 돈으로 산다   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
 const unlockHint = (id, ko) => (ko ? '정비창에서 구입 ' : 'Buy in Arsenal ') + fmt$((wpnOf(id) || {}).buy || 0), unlockHint_old = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];

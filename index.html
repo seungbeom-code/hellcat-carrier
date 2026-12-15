@@ -254,7 +254,7 @@ function loopStep(dt) {
   }
   if (L.ph >= 2 * Math.PI - 0.02) { p.loop = null; p.gh = Math.atan2(p.vy, Math.abs(p.vx)); p.a = 0; p.aw = 0; }   // 한 바퀴 다 돌면 원래 방향으로 수평 비행
 }
-const SLIDE_T = 1, SLIDE_V = 12;   // ▲▼ 처음 1초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s)
+const SLIDE_T = 1, SLIDE_V = 12, SLIDE_BLEND = 0.5;   // ▲▼ 처음 1초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s)
 function airStep(dt) {
   p.prevY = p.y;
   if (p.turnPend && !p.off && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.5) startTurn();   // 선회 대기: 수평에 가까워지면 그때 돈다 (예전에는 이 줄이 빠져서 ▲▼ 가 계속 잠겼다)
@@ -262,7 +262,9 @@ function airStep(dt) {
   if (G.t < (p.immT || 0)) { p.in = Math.min(p.in, 0); p.gh = -0.06; }   // 이멜만 직후: 잠깐 ▲를 무시하고 수평으로 속도를 붙인다
   let slide = 0, slideK = 0;   // ▲▼를 누른 처음 1초: 기수는 그대로 두고 비행기만 위아래로 옮긴다 (그 뒤에 기수가 돈다)
   { const sg = p.in > 0.05 ? 1 : p.in < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
-    if (sg && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && G.t - p.inT0 < SLIDE_T) { slide = sg; slideK = Math.min(1, (G.t - p.inT0) / 0.2); p.in = 0; } }
+    const ta = G.t - p.inT0;
+    if (sg && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
+      const u = clamp((ta - SLIDE_T) / SLIDE_BLEND, 0, 1); slide = sg; slideK = Math.min(1, Math.abs(p.in)) * (1 - u); p.in *= u * u; } }
   if (p.off) {                            // 갑판에서 떨어지는 중: 조종 불가
     p.vy -= 11 * dt; p.vx *= 1 - 0.4 * dt; p.th += -p.s * 0.9 * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; return;
@@ -1223,12 +1225,13 @@ function shopTap(m) {
 }
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
 // ───────── 무기고: 기관총 5종(정비창에서 사서 장착), 로켓 4종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
-const GUNT = {
-  m2: { n: '.50 cal M2 ×6', k: '12.7mm 기관총 ×6', ic: '🔫', price: 0, buy: 0, rate: 16, dm: 1, spread: 0.02, max: 2400, per: 6, d: 'Standard issue. Balanced', dk: '기본 지급. 균형 잡힌 성능' },
-  ap: { n: 'AP .50 cal', k: '철갑탄 기관총', ic: '🎯', price: 0, buy: 2500, rate: 16, dm: 1.15, hard: 3, spread: 0.02, max: 2000, per: 6, tc: '#bfe6ff', d: 'Damage +15%, x3 to bunkers and towers', dk: '피해 +15%, 벙커·타워에 3배 피해' },
-  inc: { n: 'Incendiary .50', k: '소이탄 기관총', ic: '🔥', price: 0, buy: 6000, rate: 16, dm: 1.3, burn: 1, spread: 0.02, max: 2200, per: 6, tc: '#ff8a3c', d: 'Damage +30%, sets targets and planes on fire', dk: '피해 +30%, 맞은 건물·적기에 불이 붙는다' },
-  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 12000, rate: 10, dm: 2.6, spread: 0.025, max: 1000, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Hard-hitting exploding shells', dk: '강력한 작렬탄' },
-  gat: { n: '"Buzzsaw" Gatling', k: "개틀링 '버즈소'", ic: '🌀', price: 0, buy: 25000, rate: 30, dm: 1, spread: 0.04, max: 4000, per: 4, tc: '#ff5ad8', d: 'Huge rate of fire, the strongest gun', dk: '엄청난 연사력, 가장 강한 기관총' }
+const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거나 20mm 기관포로 바꾼다. 한 번 쏠 때 모든 정이 함께 쏘므로 정 수가 많을수록 세고 탄약도 빨리 준다 (정마다 400발, 20mm는 200발)
+  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '🔫', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Two guns. Weak but accurate', dk: '2정. 약하지만 잘 맞는다' },
+  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '🔫', price: 0, buy: 2000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Four guns. About twice the firepower', dk: '4정. 화력이 약 2배' },
+  m2x6: { n: '.50 cal M2 ×6', k: '12.7mm 기관총 ×6', ic: '🔫', price: 0, buy: 5000, rate: 16, dm: 1, spread: 0.02, max: 2400, per: 6, d: 'Six guns. The Hellcat standard', dk: '6정. 헬캣의 표준 무장' },
+  m2x8: { n: '.50 cal M2 ×8', k: '12.7mm 기관총 ×8', ic: '🔫', price: 0, buy: 10000, rate: 16, dm: 1.3, spread: 0.022, max: 3200, per: 8, d: 'Eight guns. A wall of bullets', dk: '8정. 탄막이 두껍다' },
+  c20x2: { n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 9000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Exploding shells, slow fire, x2 to bunkers', dk: '작렬탄. 느리게 쏘지만 한 발이 세다, 벙커에 2배' },
+  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 18000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Four cannons. The strongest guns', dk: '4문. 가장 강한 기관포, 벙커에 2배' }
 };
 const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 풀며 강해진다
   r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
@@ -1255,8 +1258,8 @@ const PASS = {
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
-const UNLOCK = { ap: ['gun', 2], inc: ['gun', 3], c20: ['gun', 3], gat: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
-const LV_REWARD = { 1: ['r3'], 2: ['ap'], 3: ['hvar'], 6: ['inc'], 7: ['c20'], 11: ['gat', 'tiny'] };   // 폭탄 보상은 없앴다
+const UNLOCK = { m2x4: ['gun', 1], m2x6: ['gun', 2], m2x8: ['gun', 3], c20x2: ['gun', 3], c20: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 1: ['r3'], 2: ['m2x4'], 3: ['hvar'], 6: ['m2x6'], 7: ['c20x2'], 9: ['m2x8'], 11: ['c20', 'tiny'] };   // 폭탄 보상은 없앴다
 const rwOf = L => [];   // 클리어 보상 없음: 무기는 정비창에서 돈으로 산다   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
 const unlockHint = (id, ko) => (ko ? '정비창에서 구입 ' : 'Buy in Arsenal ') + fmt$((wpnOf(id) || {}).buy || 0), unlockHint_old = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
@@ -1272,7 +1275,7 @@ function grantPastRewards() {   // 이미 깬 작전의 보상은 바로 준다 
   if (ch) saveProg();
 }
 const isUnl = id => id === 'm2' || id === 'r2' || id === 'gp' || id === 'af_f6f' || !!(G.save && ((G.save.wown && G.save.wown[id]) || (G.save.guns && G.save.guns[id])));   // 무기는 정비창에서 사야 쓸 수 있다 (기본형은 무료)
-const TIER = ['Basic', 'Improved', 'Advanced', 'Elite', 'Top'], TIER_K = ['기본형', '개량형', '고급형', '특급형', '최고급형'];
+const TIER = ['Basic', 'Improved', 'Advanced', 'Elite', 'Top', 'Ultimate'], TIER_K = ['기본형', '개량형', '고급형', '특급형', '최고급형', '최강형'];
 const wpnTier = id => { for (const T of [GUNT, RKTS, BMBS]) { const i = Object.keys(T).indexOf(id); if (i >= 0) return i; } return 0; };   // 클리어 보상 삭제 — 모든 무기를 처음부터 쓸 수 있다 (사용자 요청)
 const GNid = () => { const id = (G.save && G.save.gun) || 'm2'; return isUnl(id) && GUNT[id] ? id : 'm2'; };
 const enLv = id => (G.save && G.save.ench && G.save.ench[id]) || 0, enK = id => 1;   // 무기 강화 단계와 위력 배율

@@ -4784,7 +4784,7 @@ function drawRuin(c, t) {
       rubble(-5, 5, 4, ['#2a2d22', '#3f4535']);
       break;
     case 'runway': {   // 활주로: 폭탄 구덩이가 파이고 대기하던 비행기가 불에 탔다
-      const H = RUNWAY_L / 2, f = rwPk(t).f; rect(-H - 6, -1.4, RUNWAY_L + 12, 1.6, '#5a544c'); rect(-H, -1.2, RUNWAY_L, 2.2, '#2a2b2e'); rect(-H, 0.85, RUNWAY_L, 0.15, '#8a8a82');
+      const H = RUNWAY_L / 2, f = rwPk(t).f; rect(-H - 6, -1.6, RUNWAY_L + 12, 1.6, '#5a544c'); rect(-H, -2.2, RUNWAY_L, 2.2, '#2a2b2e'); rect(-H, -0.15, RUNWAY_L, 0.15, '#8a8a82');
 
       [[-220, 3.4], [-140, 2.8], [-60, 3.6], [20, 3.0], [100, 3.4], [180, 2.8], [235, 3.2]].forEach(([x, w]) => { c.fillStyle = '#1b1c1f'; c.beginPath(); c.ellipse(x, 0.9, w, 0.55, 0, Math.PI, 0); c.fill(); rubble(x - w - 1, x + w + 1, 3, ['#5c6068', '#44474d'], 0.5); });
       drawParked(c, t, true);
@@ -5169,12 +5169,12 @@ function drawTarget(c, t, dead) {
     }
     case 'runway': {   // 비행장: 평평하게 고른 땅 위의 밝은 콘크리트 활주로, 흰 중앙선·가장자리 등, 양 끝 표지, 대기 중인 제로센
       const H = RUNWAY_L / 2, pf = rwPk(t).f;
-      rect(-H - 24, -0.5, RUNWAY_L + 48, 0.9, '#8c7a58');   // 다진 흙 앞마당
-      rect(-H, -0.4, RUNWAY_L, 2.6, '#3e4248'); rect(-H, 2.2, RUNWAY_L, 0.35, '#8b9096');   // 어두운 아스팔트 포장과 밝은 윗모서리 (모래·풀과 또렷이 구분된다)
-      for (let x = -H + 14; x < H - 20; x += 30) rect(x, 0.7, 16, 0.5, '#f4f4ec');   // 흰 중앙선
-      [-H, H - 22].forEach(x0 => { for (let k = 0; k < 5; k++) rect(x0 + 2 + k * 4, 0.35, 2.2, 1.3, '#f4f4ec'); });   // 양 끝의 흰 띠
+      rect(-H - 24, -1.2, RUNWAY_L + 48, 1.2, '#8c7a58');   // 다진 흙 앞마당 (땅 표면과 같은 높이)
+      rect(-H, -2.2, RUNWAY_L, 2.2, '#3e4248'); rect(-H, -0.35, RUNWAY_L, 0.35, '#8b9096');   // 땅에 묻힌 아스팔트 포장: 윗면이 땅 표면과 같은 높이
+      for (let x = -H + 14; x < H - 20; x += 30) rect(x, -1.3, 16, 0.45, '#f4f4ec');   // 흰 중앙선
+      [-H, H - 22].forEach(x0 => { for (let k = 0; k < 5; k++) rect(x0 + 2 + k * 4, -1.9, 2.2, 1.3, '#f4f4ec'); });   // 양 끝의 흰 띠
       [-H - 3, H + 3].forEach(x0 => { rect(x0 - 0.3, 0, 0.6, 5, '#d8d8d0'); rect(x0 - 0.3, 3.2, 0.6, 0.9, '#c8402a'); rect(x0 - 0.3, 4.9, 0.6, 0.9, '#c8402a'); });   // 끝 표지 기둥
-      for (let x = -H + 8; x <= H - 4; x += 32) { const on = (Math.floor(G.t * 1.4 + x * 0.01) % 2) === 0; c.fillStyle = on ? '#ffe070' : '#a88a30'; c.fillRect(x, 2.55, 1, 1.3); }   // 가장자리 등
+      for (let x = -H + 8; x <= H - 4; x += 32) { const on = (Math.floor(G.t * 1.4 + x * 0.01) % 2) === 0; c.fillStyle = on ? '#ffe070' : '#a88a30'; c.fillRect(x, 0, 1, 0.9); }   // 가장자리 등 (땅 위에 낮게)
       drawParked(c, t, false);
       break;
     }

@@ -2510,7 +2510,7 @@ for (const k of ['ace', 'squad', 'strider', 'flyboat', 'twin', 'light', 'balloon
 const intelAt = L => INTEL.filter(it => it.lv === L);
 const intelSeen = k => !!(G.save && G.save.seen && G.save.seen[k]);
 const unitLv = k => { const it = INTEL.find(q => q.k === k); return it ? (it.op || Math.round((it.lv - 1) * (MAX_LVL - 1) / 11) + 1) : 1; };
-{ const i = INTEL.findIndex(q => q.k === 'j1n'); if (i >= 0) INTEL.splice(i, 1); for (const [k, o] of [['zero', 1], ['runway', 1], ['n1k', 6], ['j2m', 11]]) { const it = INTEL.find(q => q.k === k); if (it) it.op = o; } INTEL.sort((a, b) => unitLv(a.k) - unitLv(b.k)); }   // 적기는 미션마다 정해진 기체로 비행장에서 뜬다   // 예전 12미션 기준의 등장 레벨을 20미션에 고르게 편다
+{ const i = INTEL.findIndex(q => q.k === 'j1n'); if (i >= 0) INTEL.splice(i, 1); for (const [k, o] of [['zero', 1], ['runway', 1], ['bunker', 1], ['n1k', 6], ['j2m', 11]]) { const it = INTEL.find(q => q.k === k); if (it) it.op = o; } INTEL.sort((a, b) => unitLv(a.k) - unitLv(b.k)); }   // 적기는 미션마다 정해진 기체로 비행장에서 뜬다   // 예전 12미션 기준의 등장 레벨을 20미션에 고르게 편다
 const unitOn = (k, L) => L >= unitLv(k);   // 이 레벨에서 이 적이 나와도 되는가
 const INTEL_CV = {};
 function intelArt(it, sil) {   // 도감 그림 (밝은 그림, 또는 sil 이면 검은 그림자) 을 한 번만 그려 둔다

@@ -1276,7 +1276,7 @@ const RKid = () => { const id = (G.save && G.save.rkT) || 'r2'; return isUnl(id)
 const RK = () => RKTS[RKid()];
 const BMid = () => { const id = (G.save && G.save.bmT) || 'gp'; return isUnl(id) && BMBS[id] ? id : 'gp'; };
 const BM = () => { const id = (G.save && G.save.bmT) || 'gp'; return isUnl(id) && BMBS[id] ? BMBS[id] : BMBS.gp; };
-const has = id => !!(G.save && G.save.eq && G.save.eq.includes(id) && G.scene === 'play' && BAYS.some(b => b.k === PART_BAY[id]));   // 없앤 베이(동체·도장)의 부품은 효과가 없다
+const has = id => !!(G.save && G.save.eq && G.save.eq.includes(id) && G.scene === 'play' && BAYS.some(b => b.k === PART_BAY[id]));   // 없앤 베이(조종석·동체·도장)의 부품은 효과가 없다
 const slots = () => (G.save && G.save.slots) || 2;
 const owned = (kind, id) => kind === 'gun' ? isUnl(id) : !!(G.save.pass && G.save.pass[id]);
 const magK = () => (has('magnet') ? 1.5 : 1);
@@ -1337,13 +1337,12 @@ function drawShield(c) {   // 보호막: 내 비행기 둘레의 푸른 막 (맞
   const tn = p.turn > 0 || p.flip > 0, lx = tn ? 0 : -0.35, ly = tn ? 0 : 0.7 * (p.s || 1), th = p.th || 0, ox = lx * Math.cos(th) - ly * Math.sin(th), oy = lx * Math.sin(th) + ly * Math.cos(th), X = sx(p.x) + ox * cam.z, Y = sy(p.y) - oy * cam.z, R = 13 * cam.z; c.save(); const g = c.createRadialGradient(X, Y, R * 0.55, X, Y, R); g.addColorStop(0, 'rgba(90,180,255,0)'); g.addColorStop(0.85, 'rgba(110,200,255,' + a + ')'); g.addColorStop(1, 'rgba(180,230,255,' + (a * 1.6) + ')'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.restore();   // 비행기 그림 한가운데에
 }
 // ───────── 정비창 (메뉴의 'U'): 비행기 그림 위의 베이를 누르고, 오른쪽 목록에서 달 것을 고른다 ─────────
-// 무기 베이: 기관총 · 로켓 · 폭탄. 부품 베이: 엔진 · 조종석 (베이마다 부품 하나). 동체·도장 베이는 없앴다
+// 무기 베이: 기관총 · 로켓 · 폭탄. 부품 베이: 엔진 (베이마다 부품 하나). 조종석·동체·도장 베이는 없앴다
 const BAYS = [
   { k: 'gun', n: 'Gun bay', kk: '기관총 베이', mx: 4.2, my: -0.7, ly: -1 },
   { k: 'rk', n: 'Rocket bay', kk: '로켓 베이', mx: -1.6, my: -1.9 },
   { k: 'bm', n: 'Bomb bay', kk: '폭탄 베이', mx: 2.6, my: -3.0 },
   { k: 'eng', n: 'Engine', kk: '엔진', mx: 7.6, my: 0 },
-  { k: 'pit', n: 'Cockpit', kk: '조종석', mx: 1.2, my: 2.6, ly: -1 },
   { k: 'af', n: 'Airframe', kk: '기체', sx: 450, sy: 172 }
 ];
 const AIRF = {

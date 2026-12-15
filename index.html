@@ -260,11 +260,11 @@ function airStep(dt) {
   if (p.turnPend && !p.off && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.5) startTurn();   // 선회 대기: 수평에 가까워지면 그때 돈다 (예전에는 이 줄이 빠져서 ▲▼ 가 계속 잠겼다)
   if (p.turnPend) p.in = 0;   // 선회 대기 중에는 ▲▼ 를 받지 않는다
   if (G.t < (p.immT || 0)) { p.in = Math.min(p.in, 0); p.gh = -0.06; }   // 이멜만 직후: 잠깐 ▲를 무시하고 수평으로 속도를 붙인다
-  let slide = 0, slideK = 0;   // ▲▼를 누른 처음 1초: 기수는 그대로 두고 비행기만 위아래로 옮긴다 (그 뒤에 기수가 돈다)
+  let slide = 0, slideK = 0;   // 착륙 접근(바퀴를 내렸을 때)만: ▲▼를 누른 처음 1초: 기수는 그대로 두고 비행기만 위아래로 옮긴다 (그 뒤에 기수가 돈다)
   { let raw = p !== WP && !G.auto && p.inRaw !== undefined ? p.inRaw : p.in; if (p.turnPend) raw = 0; if (G.t < (p.immT || 0)) raw = Math.min(raw, 0);
     const sg = raw > 0.05 ? 1 : raw < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
     const ta = G.t - p.inT0;
-    if (sg && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
+    if (sg && p.gear && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
       const u = clamp((ta - SLIDE_T) / SLIDE_BLEND, 0, 1); slide = sg; slideK = Math.min(1, Math.abs(raw)) * (1 - u); p.in = raw * u * u; } }
   if (p.off) {                            // 갑판에서 떨어지는 중: 조종 불가
     p.vy -= 11 * dt; p.vx *= 1 - 0.4 * dt; p.th += -p.s * 0.9 * dt;

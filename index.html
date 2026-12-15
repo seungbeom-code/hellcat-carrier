@@ -1236,11 +1236,11 @@ const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 
   tiny: { n: 'Tiny Tim 11.75-inch', k: '타이니 팀 (초대형)', s: 'Tiny Tim', sk: '타이니 팀', price: 95, buy: 18000, slot: 3, cd: 0.9, r: 30, mul: 2.2, big: 1, d: 'Huge blast, the strongest rocket', dk: '거대한 폭발, 가장 강한 로켓' }
 };
 const BMBS = {
-  gp: { n: '250 kg bomb', k: '250kg 폭탄', s: '250 kg', sk: '250kg', price: 12, buy: 0, slot: 0.5, lb: 550, mul: 1, dm: 1, R: 23, sp: 0, sz: 1, d: 'Light and cheap. Needs a direct hit', dk: '가볍고 싸다. 직격해야 부서진다' },
-  m500: { n: '500 kg bomb', k: '500kg 폭탄', s: '500 kg', sk: '500kg', price: 26, buy: 1500, slot: 0.9, lb: 1100, mul: 1, dm: 2, R: 34, sp: 14, sz: 1.25, d: 'x2 damage; near misses still hurt', dk: '2배 피해, 조금 빗나가도 옆 건물이 다친다' },
+  gp: { n: '250 kg bomb', k: '250kg 폭탄', s: '250 kg', sk: '250kg', price: 12, buy: 0, slot: 0.5, lb: 550, mul: 1, dm: 1, R: 23, sp: 10, sz: 1, d: 'Standard bomb; the blast also damages targets nearby', dk: '기본 폭탄. 폭발이 둘레의 건물도 다치게 한다' },
+  m500: { n: '500 kg bomb', k: '500kg 폭탄', s: '500 kg', sk: '500kg', price: 26, buy: 1500, slot: 0.9, lb: 1100, mul: 1, dm: 2, R: 34, sp: 16, sz: 1.25, d: 'x2 damage, wider blast', dk: '2배 피해, 폭발 범위가 더 넓다' },
   nap: { n: 'Napalm', k: '네이팜탄', s: 'Napalm', sk: '네이팜', price: 30, buy: 4000, slot: 0.8, lb: 550, mul: 0.6, dm: 0.6, R: 18, sp: 0, sz: 1, nap: 1, d: 'A spreading sea of fire; concrete bunkers resist it', dk: '넓게 번지는 불바다, 콘크리트 벙커는 잘 버틴다' },
   clu: { n: 'Cluster bomb', k: '클러스터 폭탄', s: 'Cluster', sk: '클러스터', price: 34, buy: 9000, slot: 1, lb: 550, mul: 0.5, dm: 0.5, R: 23, sp: 0, sz: 1.1, clu: 1, d: 'Opens into 10 bomblets over the target', dk: '목표 위에서 작은 폭탄 10발로 갈라진다' },
-  hvy: { n: '1,000 kg bomb', k: '1,000kg 대형 폭탄', s: '1,000 kg', sk: '1,000kg', price: 42, buy: 18000, slot: 1.5, lb: 2200, mul: 1, dm: 3, R: 52, sp: 24, sz: 1.5, d: 'x3 damage; the wide blast wrecks nearby targets', dk: '3배 피해, 넓은 폭발이 주변 건물까지 부순다' }
+  hvy: { n: '1,000 kg bomb', k: '1,000kg 대형 폭탄', s: '1,000 kg', sk: '1,000kg', price: 42, buy: 18000, slot: 1.5, lb: 2200, mul: 1, dm: 3, R: 52, sp: 26, sz: 1.5, d: 'x3 damage, very wide blast', dk: '3배 피해, 아주 넓은 폭발' }
 };
 const PASS = {
   shield: { n: 'Self-sealing Tanks', k: '자동 방루 연료탱크', ic: '🛢️', price: 3000, d: 'Absorbs 30 damage, re-seals after 5 s', dk: '피해 30 흡수, 5초 뒤 다시 막힘' },
@@ -4213,7 +4213,7 @@ function bombImpact(q, hit, g, sea) {   // 폭탄은 표적에 직격했을 때�
     for (let i = 0; i < 4; i++) FX.push({ k: 'smoke', x: q.x + (Math.random() - 0.5) * 4, y: y + 1, vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 4, life: 0.8 + Math.random() * 0.5, t: 0, s: 1.2 + Math.random() * 1.2 });
     alarmFauna(q.x, y, 170); sfx('thump', { x: q.x });
     for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x);   // 빗나가도 폭발 근처의 병사는 죽는다
-    if (BT.sp) { explode(q.x, y, R * 0.7, 'none', false); bombSplash(q, null, y); }   // 큰 폭탄은 가까이 빗나가도 주변 건물이 다친다
+    if (BT.sp) { explode(q.x, y, R * 0.7, 'none', false); bombSplash(q, null, y); }   // 가까이 빗나가도 폭발 범위 안의 건물이 다친다
     return;
   }
   explode(q.x, q.y, R, 'none', false);   // 직격: 큰 폭발 연출
@@ -4225,7 +4225,7 @@ function bombImpact(q, hit, g, sea) {   // 폭탄은 표적에 직격했을 때�
   applyDmg(hit, (DMG.bomb[hit.type] || 0) * bombMul(q, hit));   // 직격 피해: 250kg ×1 · 500kg ×2 · 1,000kg ×3
   if (BT.sp) bombSplash(q, hit, q.y);
 }
-function bombSplash(q, hit, y) {   // 500kg·1,000kg: 폭발 범위 안의 다른 건물에 절반 피해 (보스·배·활주로 제외)
+function bombSplash(q, hit, y) {   // 모든 일반 폭탄: 폭발 범위 안의 다른 건물에 절반 피해 (보스·배·활주로 제외)
   const BT = bombT(q);
   for (const t of TARGETS) {
     if (t === hit || !t.alive || t.boss || SHIPS[t.type] || t.type === 'runway' || !BOX[t.type]) continue;

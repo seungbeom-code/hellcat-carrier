@@ -254,7 +254,7 @@ function loopStep(dt) {
   }
   if (L.ph >= 2 * Math.PI - 0.02) { p.loop = null; p.gh = Math.atan2(p.vy, Math.abs(p.vx)); p.a = 0; p.aw = 0; }   // 한 바퀴 다 돌면 원래 방향으로 수평 비행
 }
-const SLIDE_T = 1, SLIDE_V = 12, SLIDE_BLEND = 0.5;   // ▲▼ 처음 1초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s)
+const SLIDE_T = 0.3, SLIDE_V = 12, SLIDE_BLEND = 0.3;   // ▲▼ 처음 0.3초 동안 기수 없이 오르내리는 시간(초)과 속도(m/s), 기수 조종으로 넘어가는 시간
 function airStep(dt) {
   p.prevY = p.y;
   if (p.turnPend && !p.off && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.5) startTurn();   // 선회 대기: 수평에 가까워지면 그때 돈다 (예전에는 이 줄이 빠져서 ▲▼ 가 계속 잠겼다)

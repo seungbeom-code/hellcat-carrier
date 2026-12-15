@@ -261,10 +261,11 @@ function airStep(dt) {
   if (p.turnPend) p.in = 0;   // 선회 대기 중에는 ▲▼ 를 받지 않는다
   if (G.t < (p.immT || 0)) { p.in = Math.min(p.in, 0); p.gh = -0.06; }   // 이멜만 직후: 잠깐 ▲를 무시하고 수평으로 속도를 붙인다
   let slide = 0, slideK = 0;   // ▲▼를 누른 처음 1초: 기수는 그대로 두고 비행기만 위아래로 옮긴다 (그 뒤에 기수가 돈다)
-  { const sg = p.in > 0.05 ? 1 : p.in < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
+  { let raw = p !== WP && !G.auto && p.inRaw !== undefined ? p.inRaw : p.in; if (p.turnPend) raw = 0; if (G.t < (p.immT || 0)) raw = Math.min(raw, 0);
+    const sg = raw > 0.05 ? 1 : raw < -0.05 ? -1 : 0; if (sg !== (p.inS || 0)) { p.inS = sg; p.inT0 = G.t; }
     const ta = G.t - p.inT0;
     if (sg && p !== WP && !G.auto && !p.off && !p.loop && !(p.turn > 0) && !p.stalled && ta < SLIDE_T + SLIDE_BLEND) {   // 처음 1초는 위아래로만, 그다음 0.5초 동안 기수 조종으로 부드럽게 넘어간다 (뚝 끊기지 않게)
-      const u = clamp((ta - SLIDE_T) / SLIDE_BLEND, 0, 1); slide = sg; slideK = Math.min(1, Math.abs(p.in)) * (1 - u); p.in *= u * u; } }
+      const u = clamp((ta - SLIDE_T) / SLIDE_BLEND, 0, 1); slide = sg; slideK = Math.min(1, Math.abs(raw)) * (1 - u); p.in = raw * u * u; } }
   if (p.off) {                            // 갑판에서 떨어지는 중: 조종 불가
     p.vy -= 11 * dt; p.vx *= 1 - 0.4 * dt; p.th += -p.s * 0.9 * dt;
     p.x += p.vx * dt; p.y += p.vy * dt; return;
@@ -6201,7 +6202,7 @@ function readKeys(dt) {
   ctl.left = !!keys.ArrowLeft || touch.on.left > 0; ctl.right = !!keys.ArrowRight || touch.on.right > 0;
   const bot = (G.scene === 'title' || (G.scene === 'play' && G.auto)) && G.botIn !== undefined, tgt = bot ? G.botIn : ctl.up ? 1 : ctl.down ? -1 : 0;   // 자동 조종·데모는 아날로그 값
   keyIn += (tgt - keyIn) * Math.min(1, dt * 9);   // 키 입력을 부드럽게 (기수가 덜컥거리지 않게)
-  p.in = keyIn;
+  p.in = keyIn; p.inRaw = keyIn;   // inRaw: 이번 프레임의 실제 키 값 (물리가 한 프레임에 여러 번 돌아도 그대로)
   const rev = p.s > 0 ? ctl.left : ctl.right;
   if (rev && !prevRev) { if (p.loop) p.loop.revReq = G.t; else startTurn(); }
   prevRev = rev;

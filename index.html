@@ -3276,6 +3276,7 @@ function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고�
 }
 function soldierStep(dt) {
   goldStep(dt); convoyStep(dt); reconStep(dt); goalTipStep();
+  for (const t of TARGETS) if (t.exitQ > 0 && G.t >= t.exitT) { spawnSoldiers(t, 1); t.exitQ--; t.exitT += 1; }   // 무너진 막사에서 한 명씩 나온다
   bunkerRepair(dt);   // 일본군: 섬 끝에서 끝까지 왔다 갔다, 부서진 대공포를 만나면 들어가서 살린다
   for (let i = SOLD.length - 1; i >= 0; i--) {
     const o = SOLD[i], s = ISLANDS[o.isl];
@@ -3319,7 +3320,7 @@ function soldierStep(dt) {
 function islandStep() {   // 섬의 모든 건물과 일본군이 없어져야 탈환: 항복 깃발과 전광판 속보
   ISLANDS.forEach((s, k) => {
     if (s.cleared) return;
-    if (TARGETS.some(t => t.isl === k && (t.alive || t.inside > 0) && !SHIPS[t.type] && t.type !== 'runway') || SOLD.some(o => o.alive && o.isl === k)) return;
+    if (TARGETS.some(t => t.isl === k && (t.alive || t.inside > 0 || t.exitQ > 0) && !SHIPS[t.type] && t.type !== 'runway') || SOLD.some(o => o.alive && o.isl === k)) return;
     s.cleared = true; s.clearT = G.t; sfx('capture', { x: (s.a + s.b) / 2 }); if (G.scene === 'play') { statAdd('isl'); radio('isl'); addXP(s.big ? 70 : 45); const bonus = Math.round((300 + 60 * opL((G.cur && G.cur.lvl) || 1)) * (s.big ? 1.5 : 1)); addMoney(bonus); G.capPop = { t0: G.t, bonus }; buzz([60, 40, 60, 40, 140], 0); }
     const nm = G.cur.place + (ISLANDS.length > 1 ? ' island ' + (k + 1) : '');
     (G.tick = G.tick || []).push({ text: nm + ' retaken — the Japanese surrender and raise a white flag' });
@@ -4011,7 +4012,7 @@ function applyDmg(t, d) {
   if (t.boss && d >= 3 && FLOATS.length < 40) { const B = BOSSES[t.bk]; FLOATS.push({ x: t.x + (Math.random() - 0.5) * B.w * 1.4, y: t.y + B.h * (0.5 + Math.random() * 0.6), text: String(Math.round(d)), col: d >= 15 ? '#ffb84a' : '#ffe8d0', t: 0, life: 0.9 }); }   // 보스 피해 숫자
   if (t.type === 'cave' && !isOpen(t)) d *= 0.15;
   t.hp -= d * dmgBuf(); if (t.hp > 0) return;
-  if (t.type === 'barracks' && t.crew > 0) { spawnSoldiers(t, Math.min(10, t.crew)); t.crew = 0; }   // 막사가 부서지면 안에 있던 병사(5~10명)가 모두 뛰쳐나와 섬을 떠돈다
+  if (t.type === 'barracks' && t.crew > 0) { t.exitQ = Math.min(10, t.crew); t.exitT = G.t + 4; t.crew = 0; }   // 막사가 부서지고 4초 뒤부터 안에 있던 병사가 1초에 한 명씩 뛰쳐나온다   // 막사가 부서지면 안에 있던 병사(5~10명)가 모두 뛰쳐나와 섬을 떠돈다
   t.crew = 0;
   if (t.type === 'bunker' && t.inside > 0) { t.inside = 0; t.repT = 0; }   // 수리하러 들어간 병사는 벙커와 함께 죽는다 (병사가 나오는 건 막사뿐)
   t.alive = false; t.burn = G.t + 9; t.deadT = G.t; if (G.m) G.m.kills++; onKill(t.type, t.x, t.y + ((BOX[t.type] && BOX[t.type].h) || 6));
@@ -6884,7 +6885,7 @@ function drawHUD() {
   const stall = p.mode === 'air' && (p.stalled || kt < stallKt() * 1.04);
   if (!wv && stall && Math.sin(G.t * 12) > 0) { c.fillStyle = '#ff5a3c'; c.font = '800 22px system-ui,sans-serif'; c.fillText('STALL!', 480, 84); }
   // 연료
-  if (!wv && p.mode === 'air') { const fX = focusX(); if (fX !== null) { const dI = fX - p.x, nL = G.cur && G.cur.goal === 'capture' ? TARGETS.filter(t => (t.alive || t.inside > 0) && !t.boss && t.isl >= 0 && t.type !== 'runway' && ISLANDS[t.isl] && !ISLANDS[t.isl].cleared && !(t.type === 'camo' && !t.open)).length + SOLD.filter(o => o.alive).length : 0, tt = (dI < 0 ? '◀ Target ' : 'Target ▶ ') + (Math.abs(dI) / 1000).toFixed(1) + 'km' + (nL ? (LANG === 'ko' ? ' · 남은 ' + nL : ' · ' + nL + ' left') : ''); c.textAlign = 'center'; const tw = fitFont(c, tt, 14, '700', 200); panel(480 - tw / 2 - 12, 10, tw + 24, 30, 0.6); c.fillStyle = '#fff'; c.fillText(tt, 480, 30); } }
+  if (!wv && p.mode === 'air') { const fX = focusX(); if (fX !== null) { const dI = fX - p.x, nL = G.cur && G.cur.goal === 'capture' ? TARGETS.filter(t => (t.alive || t.inside > 0 || t.exitQ > 0) && !t.boss && t.isl >= 0 && t.type !== 'runway' && ISLANDS[t.isl] && !ISLANDS[t.isl].cleared && !(t.type === 'camo' && !t.open)).length + SOLD.filter(o => o.alive).length : 0, tt = (dI < 0 ? '◀ Target ' : 'Target ▶ ') + (Math.abs(dI) / 1000).toFixed(1) + 'km' + (nL ? (LANG === 'ko' ? ' · 남은 ' + nL : ' · ' + nL + ' left') : ''); c.textAlign = 'center'; const tw = fitFont(c, tt, 14, '700', 200); panel(480 - tw / 2 - 12, 10, tw + 24, 30, 0.6); c.fillStyle = '#fff'; c.fillText(tt, 480, 30); } }
   if (!wv && G.scene === 'play' && G.cur && G.m && !G.m.obj) { const M = G.cur, m = G.m, ko = LANG === 'ko', pg = M.goal === 'convoy' ? (ko ? '트럭 ' : 'Trucks ') + Math.min((m.cv && m.cv.kill) || 0, M.cvN) + '/' + M.cvN + (ko ? ' · 놓침 ' : ' · Got through ') + ((m.cv && m.cv.esc) || 0) + '/' + M.cvMax : M.goal === 'air' ? (ko ? '격추 ' : 'Kills ') + Math.min(m.zeros, M.zeroN || 12) + '/' + (M.zeroN || 12) + (ko ? ' · 지상기 ' : ' · Parked ') + parkedLeft() : M.goal === 'recon' && m.ph ? (ko ? '사진 ' : 'Photos ') + m.ph.filter(q => q.done).length + '/' + m.ph.length + (ko ? ' · 150m 아래로 지나가기' : ' · pass below 150 m') : '';
     if (pg) { c.textAlign = 'center'; const pw = fitFont(c, pg, 13, '700', 200); panel(480 - pw / 2 - 10, 44, pw + 20, 24, 0.55); c.fillStyle = M.goal === 'convoy' && m.cv && m.cv.esc >= M.cvMax - 1 ? '#ffb4a2' : '#ffe27a'; c.fillText(pg, 480, 61); } }
   if (!wv && G.scene === 'play') {   // 가진 돈과 아이템 효과 남은 시간

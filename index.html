@@ -2358,7 +2358,7 @@ Object.assign(HP, { barracks: 12 }); Object.assign(BOX, { barracks: { w: 40, h: 
 Object.assign(DMG.gun, { truck: 0.5, gold: 0.5, light: 0.4, rkt: 0.3, how: 0.25, camo: 0.35 }); Object.assign(DMG.rocket, { truck: 10, gold: 10, light: 12, rkt: 12, how: 12, camo: 13 }); Object.assign(DMG.bomb, { truck: 10, gold: 10, light: 12, rkt: 12, how: 14, camo: 14 });   // 새 지상 적 (탐조등·로켓 발사대·곡사포·위장 포대)
 Object.assign(DMG.gun, { bunker: 0.4, barracks: 0.45, tower: 0.35, radar: 0.5, fuel: 0.6, pill: 0.2 });   // 기관총으로도 지상 건물을 부술 수 있다: 일반 벙커·병영·타워는 약 2초, 콘크리트 벙커는 약 4~5초 동안 맞히면 부서진다 (로켓 한 발이 여전히 가장 빠르다)
 const JP = { pill: 1, aa: 1, bunker: 1, cave: 1, radar: 1, barracks: 1, tank: 1 };   // 일본군이 있는 시설
-const SHIPS = { boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 }, DEF_W = { pill: 2, aa: 1, bunker: 1.5, cave: 2, radar: 1 }, AA_N = { pill: 1, aa: 1, dd: 2, bm: 3, bb: 5, cv: 3, tr: 1, cave: 1 }, AA_R = { pill: 500, aa: 500, cave: 500, dd: 500, bm: 500, bb: 500, cv: 500, tr: 500 };
+const SHIPS = { boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1 }, DEF_W = { pill: 2, aa: 1, bunker: 1.5, cave: 2, radar: 1 }, AA_N = { pill: 1, aa: 1, dd: 2, bm: 3, bb: 5, cv: 3, tr: 1, cave: 1 }, AA_R = { pill: 800, aa: 800, cave: 800, dd: 800, bm: 800, bb: 800, cv: 800, tr: 800 };
 const HULL_H = { boat: 4.5, dd: 6.5, tr: 16, bm: 7.8, bb: 7.8, cv: 14.5 };   // 적 함정 선체(갑판) 높이(m)
 const SHIP_GUNS = { dd: { gy: 3.2, xs: [-12, 8] }, bm: { gy: 4.3, xs: [-30, 36], mg: [1] }, bb: { gy: 4.3, xs: [-52, -44, 52, 62], mg: [1, 3] }, cv: { gy: 8.2, xs: [-36, 24, 38] }, tr: { gy: 5.2, xs: [8] } };
 for (const k of ['dd', 'bb', 'cv', 'bm', 'tr']) { const G0 = SHIP_GUNS[k], e = BOX[k].w / 2 / SK[k] - 1.8, n = G0.xs.length; G0.xs.push(-e, e); G0.mg = (G0.mg || []).concat([n, n + 1]); G0.end = [n, n + 1]; }   // 모든 배의 선수·선미에 기관포: 살아 있는 동안 다가오는 어뢰를 쏘아 떨어뜨린다   // 함정의 대공포 자리 (예전의 절반)   // 함정의 대공포 자리
@@ -3715,10 +3715,12 @@ function ebStep(dt) {
     if (!b.sn && p.mode === 'air' && Math.abs(b.x - p.x) < 16 && Math.abs(b.y - p.y) < 12) { b.sn = 1; if (G.t - (G.snapT || 0) > 0.06) { G.snapT = G.t; sfx('snap', { x: p.x }); } }   // 스쳐 가는 총알 소리
     if (p.mode === 'air' && Math.abs(b.x - p.x) < 6 && Math.abs(b.y - p.y) < 2.6) { hurt(b.dmg || 3, b.why || 'Shot down by enemy fighters.'); EB.splice(i, 1); continue; }
     if (b.life > 0 && ebVsUnits(b)) { EB.splice(i, 1); continue; }
+    if (b.aa && Math.hypot(b.x - b.x0, b.y - b.y0) > ENEMY_R) { EB.splice(i, 1); continue; }   // 지상·함선 화기의 탄은 유효사거리를 넘으면 사라진다
     if (b.life <= 0 || b.y <= gh(b.x)) { if (b.sp && b.kind !== 'orb' && b.y <= Math.max(0, gh(b.x)) + 1) explode(b.x, Math.max(0, b.y), 8, 'none', gh(b.x) <= 0); EB.splice(i, 1); }
   }
 }
-const SHELL = [], HOW = { how: { r: 1500, cd: 6 } }, SH_SPD = 3, SH_R = 30, SH_DMG = 8;   // 곡사포 탄: 속도 3배(날아가는 시간 1/3), 폭발 반경 30m(2배), 피해 8(2배)   // 곡사포는 이제 쓰지 않는다 (일반 벙커는 4연장 기관포)
+const ENEMY_R = 800;   // 적 지상·함선 화기의 유효사거리(m): 위로는 고도 800m까지 닿는다 (곡사포 진지만 1200m, 보병 소총은 그대로 짧다)
+const SHELL = [], HOW = { how: { r: 1200, cd: 6 } }, SH_SPD = 3, SH_R = 30, SH_DMG = 8;   // 곡사포 탄: 속도 3배(날아가는 시간 1/3), 폭발 반경 30m(2배), 피해 8(2배)   // 곡사포는 이제 쓰지 않는다 (일반 벙커는 4연장 기관포)
 function shipMgStep(dt) {   // 전함의 대공기관총: 가까이 오면 짧게 연사한다
   if (p.mode !== 'air') return;
   for (const t of TARGETS) {
@@ -3727,8 +3729,8 @@ function shipMgStep(dt) {   // 전함의 대공기관총: 가까이 오면 짧�
     for (const g of t.guns) {
       if (!g.alive || !g.mg) continue;
       const gx = t.x + g.lx * sk * dr, gy = t.y + SHIP_GUNS[t.type].gy * sk, d = Math.hypot(p.x - gx, p.y - gy);
-      if (d > 650 || d < 30) continue;
-      if (g.bn > 0) { g.bt -= dt; if (g.bt <= 0) { g.bt = 0.1; g.bn--; const tf = d / 520, a = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * 0.2; EB.push({ x: gx, y: gy + 3, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.6, why: 'Shot down by ship machine-gun fire.', dmg: 0.5, aa: true }); g.fl = G.t; } }
+      if (d > ENEMY_R || d < 30) continue;
+      if (g.bn > 0) { g.bt -= dt; if (g.bt <= 0) { g.bt = 0.1; g.bn--; const tf = d / 520, a = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * 0.2; EB.push({ x: gx, y: gy + 3, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 1.8, why: 'Shot down by ship machine-gun fire.', dmg: 0.5, aa: true }); g.fl = G.t; } }
       else { g.cd -= dt * EFIRE; if (g.cd <= 0) { g.cd = 2.5 + Math.random() * 2; g.bn = 6; } }
     }
   }
@@ -3844,14 +3846,14 @@ function rktStep(dt) {
     const want = p.mode === 'air' && d < 1300 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.25, Math.PI - 0.25) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -0.9 * dt, 0.9 * dt);
     t.rcd = (t.rcd === undefined ? 3 + Math.random() * 4 : t.rcd) - dt * EFIRE;
-    if (t.rn > 0) { t.rt -= dt; if (t.rt <= 0) { t.rt = 0.17; t.rn--; const a = t.aim + (Math.random() - 0.5) * 0.09 * litK(); ERK.push({ x: gx + Math.cos(t.aim) * 7, y: gy + Math.sin(t.aim) * 7, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 6.5 }); t.fireT = G.t; sfx('rocket', { x: gx }); for (let j = 0; j < 4; j++) FX.push({ k: 'smoke', x: gx, y: gy, vx: (Math.random() - 0.5) * 8, vy: 1 + Math.random() * 3, life: 1.2, t: 0, s: 1.5 + Math.random() }); } }
-    else if (t.rcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 1100 && d > 150 && Math.abs(angd(want, t.aim)) < 0.1) { t.rn = 6; t.rt = 0; t.rcd = 9 + Math.random() * 3; alarmFauna(gx, gy, 220); }
+    if (t.rn > 0) { t.rt -= dt; if (t.rt <= 0) { t.rt = 0.17; t.rn--; const a = t.aim + (Math.random() - 0.5) * 0.09 * litK(); ERK.push({ x0: gx, y0: gy, x: gx + Math.cos(t.aim) * 7, y: gy + Math.sin(t.aim) * 7, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 6.5 }); t.fireT = G.t; sfx('rocket', { x: gx }); for (let j = 0; j < 4; j++) FX.push({ k: 'smoke', x: gx, y: gy, vx: (Math.random() - 0.5) * 8, vy: 1 + Math.random() * 3, life: 1.2, t: 0, s: 1.5 + Math.random() }); } }
+    else if (t.rcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < ENEMY_R && d > 150 && Math.abs(angd(want, t.aim)) < 0.1) { t.rn = 6; t.rt = 0; t.rcd = 9 + Math.random() * 3; alarmFauna(gx, gy, 220); }
   }
   for (let i = ERK.length - 1; i >= 0; i--) {
     const q = ERK[i]; q.life -= dt; q.vy -= 4 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
     if (Math.random() < dt * 28) FX.push({ k: 'smoke', x: q.x, y: q.y, vx: 0, vy: 0.5, life: 0.9, t: 0, s: 0.9 + Math.random() * 0.7 });
     if (p.mode === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < 9) { FX.push({ k: 'flak', x: q.x, y: q.y, vx: 0, vy: 1, life: 0.8, t: 0 }); hurt(6, 'Shot down by a rocket battery.'); ERK.splice(i, 1); continue; }
-    if (q.life <= 0 || q.y <= Math.max(0, gh(q.x))) { FX.push({ k: 'flak', x: q.x, y: Math.max(q.y, gh(q.x)), vx: 0, vy: 1, life: 0.9, t: 0 }); ERK.splice(i, 1); }
+    if (q.life <= 0 || q.y <= Math.max(0, gh(q.x)) || (q.x0 !== undefined && Math.hypot(q.x - q.x0, q.y - q.y0) > ENEMY_R)) { FX.push({ k: 'flak', x: q.x, y: Math.max(q.y, gh(q.x)), vx: 0, vy: 1, life: 0.9, t: 0 }); ERK.splice(i, 1); }
   }
 }
 function drawEnemyRockets(c) {   // 날아오는 적 로켓과 곡사포탄: 화면 크기에 상관없이 보이도록 빛점을 덧그린다
@@ -3940,10 +3942,10 @@ function towerStep(dt) {   // 보초 타워의 병사가 기관총으로 쏜다 
   for (const t of TARGETS) {
     if (t.type !== 'tower' || !t.alive) continue;
     const gx = t.x + 0.6, gy = t.y + 19.9, d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520;
-    const want = p.mode === 'air' && d < 750 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), -0.4, Math.PI + 0.4) : 0.9;
+    const want = p.mode === 'air' && d < ENEMY_R + 100 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), -0.4, Math.PI + 0.4) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.6 * dt, 1.6 * dt);
     t.tcd = (t.tcd === undefined ? Math.random() * 3 : t.tcd) - dt * EFIRE; t.tb = (t.tb || 0) - dt;
-    if (t.tb <= 0 && t.tcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 650 && d > 30 && Math.abs(angd(want, t.aim)) < 0.14) { t.tb = 0.8; t.tcd = 3 + Math.random() * 2.5; t.te = (Math.random() - 0.5) * (0.22 + d / 3500) * (has('stealth') ? 2.4 : 1) * litK(); alarmFauna(gx, gy, 220); }
+    if (t.tb <= 0 && t.tcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < ENEMY_R && d > 30 && Math.abs(angd(want, t.aim)) < 0.14) { t.tb = 0.8; t.tcd = 3 + Math.random() * 2.5; t.te = (Math.random() - 0.5) * (0.22 + d / 3500) * (has('stealth') ? 2.4 : 1) * litK(); alarmFauna(gx, gy, 220); }
     if (t.tb > 0) { t.tt = (t.tt || 0) - dt; while (t.tt <= 0) { t.tt += 1 / 11; sfx('eshot', { g: 'mg7', x: gx, y: gy }); const a = t.aim + (t.te || 0) + (Math.random() - 0.5) * 0.1; EB.push({ x: gx + Math.cos(t.aim) * 3, y: gy + Math.sin(t.aim) * 3, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 2, why: 'Shot down by a guard-tower machine gun.', dmg: 0.7, aa: true }); t.qf = G.t; } }
   }
 }
@@ -3952,10 +3954,10 @@ function quadStep(dt) {   // 일반 벙커의 4연장 기관포: 포신이 내 �
     if ((t.type !== 'bunker' && t.type !== 'pill' && t.type !== 'camo') || !t.alive) continue;
     if (t.type === 'camo' && !t.open) { if (p.mode === 'air' && Math.abs(p.x - t.x) < 480 && p.y - t.y < 320) { t.open = true; t.openT = G.t; t.qcd = 0.8; sfx('clunk'); if (!G.toast || G.toast.until < G.t) G.toast = { text: 'A hidden gun throws off its net!', grade: 'brown', until: G.t + 2.5 }; } else continue; }
     const pl = t.type === 'pill', off = pl ? 9 : 8.5, gx = t.x, gy = t.y + (pl ? 6.6 : 4.7), d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520;
-    const want = p.mode === 'air' && d < 700 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.05, Math.PI - 0.05) : 0.9;
+    const want = p.mode === 'air' && d < ENEMY_R + 100 ? clamp(Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), 0.05, Math.PI - 0.05) : 0.9;
     t.aim = t.aim === undefined ? want : t.aim + clamp(angd(want, t.aim), -1.4 * dt, 1.4 * dt);
     t.qcd = (t.qcd === undefined ? Math.random() * 3 : t.qcd) - dt * EFIRE; t.burst = (t.burst || 0) - dt;
-    if (t.burst <= 0 && t.qcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < 500 && d > 40 && Math.abs(angd(want, t.aim)) < 0.12) { t.burst = 0.5; alarmFauna(gx, gy, 220); t.qcd = 6.5 + Math.random() * 2; t.qn = 0; t.qe = (Math.random() - 0.5) * (0.2 + d / 4500) * (has('stealth') ? 2.4 : 1) * litK(); }
+    if (t.burst <= 0 && t.qcd <= 0 && p.mode === 'air' && !(G.pCloud > 0.5) && d < ENEMY_R && d > 40 && Math.abs(angd(want, t.aim)) < 0.12) { t.burst = 0.5; alarmFauna(gx, gy, 220); t.qcd = 6.5 + Math.random() * 2; t.qn = 0; t.qe = (Math.random() - 0.5) * (0.2 + d / 4500) * (has('stealth') ? 2.4 : 1) * litK(); }
     if (t.burst > 0) { t.qt = (t.qt || 0) - dt; while (t.qt <= 0) { t.qt += 1 / 12; t.qn = (t.qn || 0) + 1; if (t.qn % 2) sfx('eshot', { g: 'c25', x: gx, y: gy }); const a = t.aim + t.qe + (Math.random() - 0.5) * 0.12, k = t.qn % 4; const sd = pl ? (k % 2 ? 1 : -1) * 0.9 : 0; EB.push({ x: gx + Math.cos(t.aim) * off - Math.sin(t.aim) * sd, y: gy + Math.sin(t.aim) * off + Math.cos(t.aim) * sd + (pl ? 0 : (k - 1.5) * 0.4), vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, life: 2.2, why: 'Shot down by bunker cannon fire.', dmg: pl ? 2 : 1, aa: true }); t.qf = G.t; } }
   }
 }
@@ -4020,7 +4022,7 @@ function flakStep(dt) {
     const nG = t.guns ? t.guns.filter(g => g.alive).length : 1; if (!nG) continue;   // 함포를 다 부수면 그 배는 쏘지 못한다
     t.fire -= dt; if (t.fire > 0) continue; t.fire = 4.2;   // 4초에 한 번
     if (p.mode !== 'air' || G.pCloud > 0.5) continue;
-    const d = Math.hypot(p.x - t.x, p.y - t.y); if (d > (AA_R[t.type] || 1100) || d < 25) continue;
+    const d = Math.hypot(p.x - t.x, p.y - t.y); if (d > (AA_R[t.type] || ENEMY_R) || d < 25) continue;
     t.flashT = G.t; sfx('eshot', { g: SHIPS[t.type] || t.type === 'aa' || t.type === 'cave' ? 'hvy' : 'c25', x: t.x, y: t.y });
     const hy = t.y + (SHIPS[t.type] ? BOX[t.type].h * 0.7 : t.type === 'aa' ? 7 : t.type === 'pill' ? 7.1 : t.type === 'tank' ? 10 : 4);
     for (let k = 0, nk = Math.ceil(AA_N[t.type] * (t.guns ? nG / t.guns.length : 1)); k < nk; k++) { const f = 0.4 + Math.random() * 0.4, err = (70 + d * 0.07) * (has('stealth') ? 1.7 : 1); FLAK.push({ x0: t.x, y0: hy, x: p.x + p.vx * f + (Math.random() - 0.5) * err * 2, y: p.y + p.vy * f + (Math.random() - 0.5) * err, t: f, life: f }); }
@@ -5582,7 +5584,7 @@ function demoBot(dt, auto) {
   if (diveMode && G.bossT && G.bossT.alive && !BOSSES[G.bossT.bk].fly && (G.bossT.x - p.x) * dir > 40 && (G.bossT.x - p.x) * dir < 3000) gt = G.bossT;   // 지상 보스가 앞에 있으면 먼저 노린다
   if (diveMode && gt && (gt === G.bossT || D.atk === 'dive')) tgt = gt;   // 보스에게 내리꽂는 중이면 로켓도 보스에게
   if (!diveMode && D.atk) D.atk = null;
-  if (diveMode && D.atk !== 'dive' && D.atk !== 'pull') alt = Math.max(gunOnly ? 190 : bz && gt === bz && !bombDive ? 200 : 470, ground + 90);   // 공격 전에는 470m 이상으로 올라가 있는다 (보초 타워 650m·벙커 700m 사거리 밖에서 기다린다)
+  if (diveMode && D.atk !== 'dive' && D.atk !== 'pull') alt = Math.max(gunOnly ? 190 : bz && gt === bz && !bombDive ? 200 : 470, ground + 90);   // 공격 전에는 470m 이상으로 올라가 있는다 (적 화기는 800m까지 닿지만, 너무 높으면 급강하가 길어진다)
   // 정찰 비행: 앞쪽 가까이에 아직 안 찍은 표시가 있으면 공격하지 않고 그 위를 낮게 지나간다
   if (auto && !en && G.cur && G.cur.goal === 'recon' && G.m && G.m.ph) { const q = G.m.ph.find(o => !o.done && (o.x - p.x) * dir > -20 && (o.x - p.x) * dir < 900); if (q) { alt = Math.max(gh(q.x) + 95, ground + 45); if (D.atk) D.atk = null; } }
   { const fd = p.vx >= 0 ? 1 : -1; for (const b of BALLOONS) { if (!b.alive) continue; const ahead = (b.x - p.x) * fd; if (ahead > -30 && ahead < 120 + Math.abs(p.vx) * 3) alt = Math.max(alt, b.gy + b.h + 28); } }   // 방공 기구와 케이블은 위로 넘어간다

@@ -483,7 +483,7 @@ function dslideStep(dt) {   // 동체로 갑판 위를 미끄러진다: 불꽃, 
   p.th = (p.s > 0 ? 0 : Math.PI) + p.wreckTilt;
   if (Math.random() < dt * 30) FX.push({ k: 'spark', x: p.x, y: DECK_Y + 0.3, vx: ship.v - p.vr * 0.3 + (Math.random() - 0.5) * 10, vy: 2 + Math.random() * 6, life: 0.35, t: 0 });
   if (Math.random() < dt * 14) FX.push({ k: 'smoke', x: p.x, y: DECK_Y + 2, vx: ship.v - 3, vy: 3, life: 1.2, t: 0, s: 2 });
-  if (p.xr < -4 || p.xr > DECK_L + 4) { p.mode = 'fall'; p.vy = -2; p.slHit = new Set(); return; }   // 갑판 밖으로 미끄러져 바다로
+  if (p.xr < -4 || p.xr > DECK_L + 4) { p.mode = 'fall'; p.fallV = 0; p.vy = -2; p.slHit = new Set(); return; }   // 갑판 밖으로 미끄러져 바다로
   if (p.vr === 0) {   // 멈춤: 부서진 기체가 갑판 위에 남아 연기를 낸다 (폭발하지 않는다)
     p.mode = 'down'; G.result = { kind: 'wreck', why: p.crashWhy, at: G.t, sea: false, deck: true };
     G.burn = { xr: p.xr, y: DECK_Y + 1.5, until: G.t + 14, next: 0, smokeOnly: true };
@@ -509,7 +509,7 @@ function crash(why, ditch) {
     } else if (snag) { p.vx *= 0.5; p.vy = Math.min(p.vy, -3); }
     p.impV = Math.max(0, -p.vy);
     const g = gh(p.x); if (!snag && g > 0 && p.y - g < 5) return groundHit(g);
-    p.mode = 'fall'; sfx('hit');
+    p.mode = 'fall'; sfx('hit'); p.fallV = Math.max(20, Math.hypot(p.vx, p.vy));   // 격추되어 떨어질 때는 맞은 순간의 속도보다 빨라지지 않는다 (사용자 요청)
     return;
   }
   G.lives--; if (G.m) G.m.crashes++;
@@ -593,7 +593,7 @@ function crashStep(dt) {
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (Math.random() < dt * 14) FX.push({ k: 'smoke', x: p.x, y: p.y, vx: 0, vy: 1, life: 1.3, t: 0, s: 2.2 });
     } else if (C) {   // 선회 중 격추: 관성으로 계속 돌며 떨어진다
-      C.ph += C.w * dt; C.w = Math.min(C.w * (1 + 0.25 * dt), Math.PI / TURN_T * 2.2);   // 도는 힘은 그대로, 떨어질수록 조금씩 빨라진다
+      C.ph += C.w * dt;   // 도는 빠르기는 맞은 순간 그대로 (빨라지지 않는다)
       C.sp = Math.max(8, C.sp * (1 - 0.35 * dt));   // 앞으로 나가던 속도는 공기에 눌려 줄어든다
       C.dr *= 1 - 0.3 * dt;   // 관성으로 밀려가는 힘은 천천히 줄어든다
       p.vx += (C.dr + C.sp * Math.cos(C.ph) - p.vx) * Math.min(1, 3 * dt);   // 밀려가면서 기수가 도는 쪽으로 수평 속도가 흔들린다 (나선)
@@ -607,6 +607,7 @@ function crashStep(dt) {
     p.vy -= GRAV * dt; p.vx *= 1 - 0.15 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     if (p.spin) p.th += p.spin * dt; else { const tg = Math.atan2(p.vy, p.vx); p.th += clamp(angd(tg, p.th), -3 * dt, 3 * dt); }   // 기수는 떨어지는 방향으로 천천히 숙여진다
     }
+    if (p.fallV > 0) { const v = Math.hypot(p.vx, p.vy); if (v > p.fallV) { p.vx *= p.fallV / v; p.vy *= p.fallV / v; } else p.fallV = Math.max(20, v); }   // 가속이 붙지 않는다: 방향만 아래로 꺾이고, 한 번 느려지면 다시 빨라지지 않는다
     if (!p.slHit) p.slHit = new Set(); crashBuildings(p, p.slHit);
     const xr = p.x - ship.x;
     if (xr > -4 && xr < DECK_L + 4 && p.y <= DECK_Y + WH) { p.y = DECK_Y + WH; return endCrash(false); }   // 항모 갑판에 떨어짐

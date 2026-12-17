@@ -4134,10 +4134,10 @@ function deckArmOk() {   // 갑판 위에서는 기수가 수평이거나 위를
   const pit = Math.cos(p.th) >= 0 ? angd(p.th, 0) : angd(Math.PI, p.th); return pit >= -0.01;
 }
 const fireVel = () => p.mode === 'air' ? [p.vx, p.vy] : [ship.v + (p.vr || 0), 0];   // 갑판 위에서는 배와 같이 움직이는 속도
-function rkAimOk(t) {   // 자동 조종: 로켓이 날아갈 선이 표적에 걸리는가 (표적의 보이는 크기 = 폭×sin + 높이×cos)
+function rkAimOk(t, k = 1) {   // 자동 조종: 로켓이 날아갈 선이 표적에 걸리는가 (표적의 보이는 크기 = 폭×sin + 높이×cos)
   const bx = BOX[t.type] || { w: 16, h: 8 }, cy = t.y + Math.min(bx.h * 0.4, 8), a = Math.atan2(cy - p.y, t.x - p.x), d = Math.max(1, Math.hypot(t.x - p.x, cy - p.y));
   const ext = bx.w * Math.abs(Math.sin(a)) + bx.h * Math.abs(Math.cos(a));
-  return Math.abs(angd(a, rkAng())) < clamp((ext * 0.45 + (RK().r || 6) * 0.6) / d, 0.012, 0.06);   // 폭발 반경만큼은 빗나가도 맞는다
+  return Math.abs(angd(a, rkAng())) < clamp((ext * 0.45 + (RK().r || 6) * 0.6) / d, 0.012, 0.06) * k;   // 폭발 반경만큼은 빗나가도 맞는다
 }
 const rkAng = () => { const [vx, vy] = fireVel(); return Math.atan2(vy + Math.sin(p.th) * 130, vx + Math.cos(p.th) * 130); };   // 로켓이 실제로 날아가는 방향: 비행기 속도에 발사 속도가 더해져 기수보다 진행 방향 쪽으로 쏠린다
 const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 사거리 약 900m (예전 600m의 1.5배)
@@ -5526,6 +5526,7 @@ const AI_THREAT = { rkt: 3, how: 3, camo: 2.5, pill: 2, bunker: 2, tower: 1.5, b
 const aiWarK = () => (1 + 0.08 * upLv('war')) * (skOn('a2') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1);
 function aiRkPer(t) { return (DMG.rocket[t.type] ?? 8) * 3 * RK().mul * aiWarK() * enK(RKid()) * 0.75; }
 function aiBmPer(t) { const B = BM(), b = DMG.bomb[t.type] || 0; return Math.max(0.5, (B.clu ? 15 : B.nap ? (t.type === 'pill' ? 3 : 12) : b * B.dm) * aiWarK() * enK(BMid())); }
+function aiSalvo(t) { return Math.min(4, Math.max(2, Math.ceil(t.hp / Math.max(0.1, aiRkPer(t))) + 1)); }   // 자동 조종은 로켓을 한 목표에 2~4발 연달아 쏜다 (부수는 데 필요한 수 + 1발)
 function aiInbound(t) { let n = 0; for (const q of PROJ) if (q.k === 'r' && q.aiT === t) n++; return n; }
 function aiGunOK(t) {
   const g = GN(), hard = g.hard && HARD[t.type] ? g.hard : 1, dps = (DMG.gun[t.type] || 0) * hard * (g.dm || 1) * g.rate * gunK() * 0.6;
@@ -5613,7 +5614,7 @@ function demoBot(dt, auto) {
   if (D.atk === 'dive' || D.strafe) { const fd = p.vx >= 0 ? 1 : -1; for (const b of BALLOONS) { if (!b.alive) continue; const ah = (b.x - p.x) * fd; if (ah > -15 && ah < 70 + Math.abs(p.vx) * 1.6 && p.y < b.gy + b.h + 25) { D.atk = 'pull'; D.strafe = false; break; } } }   // 케이블 피하기
   if (D.atk === 'dive' && (!gt || !gt.alive)) D.atk = 'pull';
   if (D.atk === 'dive' && D.bTgt === gt && !(D.salvo > 0)) D.atk = 'pull';
-  if (D.atk === 'dive' && !bombDive && gt && !SHIPS[gt.type] && aiInbound(gt) > 0 && aiInbound(gt) * aiRkPer(gt) >= gt.hp) D.atk = 'pull';   // 다 떨어뜨렸으면 빠져나온다
+  if (D.atk === 'dive' && !bombDive && gt && !SHIPS[gt.type] && aiInbound(gt) >= aiSalvo(gt)) D.atk = 'pull';   // 연사를 다 쏘았으면 빠져나온다
   if (D.atk === 'pull') { u = 1; if (Math.atan2(p.vy, Math.abs(p.vx)) > 0.22 || p.y > 260) D.atk = null; }   // 빠져나오기: 기수를 들어 다시 올라간다
   { const gm = Math.atan2(p.vy, Math.abs(p.vx)), room = clamp((kts() - stallKt() * 1.25) / 90 * 0.6, 0, 0.5); if (u > 0 && gm > room) u = gm > room + 0.12 ? -1 : 0; }   // 에너지 관리: 속도 여유가 적으면 가파르게 오르지 않고 속도를 붙인다 (진짜 비행기처럼)
   if (D.atk === 'dive') { const hh = p.y - ground; if (hh < 45 || hh < 45 + Math.max(0, -p.vy) * 1.5) { D.atk = 'pull'; u = 1; } }   // 급강하 중: 땅까지 남은 높이가 빠져나올 거리보다 작아지면 당긴다
@@ -5630,9 +5631,10 @@ function demoBot(dt, auto) {
   if (!fire && tgt && (!diveMode || D.atk === 'dive') && !SHIPS[tgt.type] && p.ammo.rk <= 0 && p.ammo.bm <= 0 && Math.hypot(tgt.x - p.x, tgt.y - p.y) < 700 && aim(tgt.x, tgt.y + 3, 0.035)) fire = true;   // 로켓이 없으면 기관총으로 건물을 쏜다
   if (wantTurn && !l && !r && p.turn <= 0) u = kts() > TURN_KT + 15 ? 1 : 0;   // 돌아서려면 높이가 필요하다: 먼저 올라간다
   K(u, l, r, fire);
+  // 로켓 연사: 한 목표에 처음 쏜 뒤 1.3초 동안은 조준 허용을 2배로 넓혀 연달아 쏜다 (급강하하며 기수가 움직여도 이어서 쏜다)
   if (!fire && tgt) {
     if (p.ammo.tp > 0 && SHIPS[tgt.type] && p.y < TORP_H - 3 && Math.abs(Math.atan2(p.vy, Math.abs(p.vx))) < 0.15 && Math.abs(tgt.x - p.x) < 600 && G.t > (D.tpT || 0)) { fireTorpedo(); D.tpT = G.t + 3; }   // 배는 어뢰로
-    else if (p.ammo.rk > 0 && tgt !== gk && (!auto || SHIPS[tgt.type] || aiInbound(tgt) * aiRkPer(tgt) < tgt.hp) && (!diveMode || D.atk === 'dive') && rkAimOk(tgt) && Math.abs(tgt.x - p.x) < (D.atk === 'dive' ? 1150 : 900) && Math.abs(tgt.x - p.x) > 100 && G.t > (D.rkT || 0) && (!SHIPS[tgt.type] || (tgt.guns && tgt.guns.some(g => g.alive)))) { const n0 = PROJ.length; fireRocket(); for (let i = n0; i < PROJ.length; i++) PROJ[i].aiT = tgt; D.rkT = G.t + 0.3; }
+    else if (p.ammo.rk > 0 && tgt !== gk && (!auto || SHIPS[tgt.type] || aiInbound(tgt) < aiSalvo(tgt)) && (!diveMode || D.atk === 'dive') && rkAimOk(tgt, auto && D.svT === tgt && G.t < (D.svEnd || 0) ? 2 : 1) && Math.abs(tgt.x - p.x) < (D.atk === 'dive' ? 1150 : 900) && Math.abs(tgt.x - p.x) > 100 && G.t > (D.rkT || 0) && (!SHIPS[tgt.type] || (tgt.guns && tgt.guns.some(g => g.alive)))) { const n0 = PROJ.length; fireRocket(); for (let i = n0; i < PROJ.length; i++) PROJ[i].aiT = tgt; D.rkT = G.t + 0.3; if (D.svT !== tgt || G.t >= (D.svEnd || 0)) { D.svT = tgt; D.svEnd = G.t + 1.3; } }
     else if (!bombDive && tgt !== gk && p.ammo.bm > 0 && !SHIPS[tgt.type] && p.y > tgt.y + 15) { const h = p.y - 2.5 - (tgt.y + BOX[tgt.type].h * 0.6), gg = GRAV * 2.4, v0 = p.vy - 15, tf = (v0 + Math.sqrt(Math.max(0, v0 * v0 + 2 * gg * h))) / gg, lead = (tgt.x - p.x) - p.vx * tf; if (lead < 26 && lead > -4 && G.t > (D.bmT || 0) && !(D.salvo > 0)) { D.salvo = 3; D.salvoT = 0; D.bmT = G.t + 2.4; } }   // 3발 연속 투하
   }
 }

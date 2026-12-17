@@ -7060,12 +7060,16 @@ function updateCam(dt) {
   const xr = p.x - ship.x, near = Math.abs(xr - DECK_L / 2) < APP_R + 400 && p.y < 260;
   let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6;
   zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40))) * VIEWK;   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
-  cam.z = lerp(cam.z, zt, Math.min(1, dt * (zt < cam.z ? 6 : 1.5)));
-  const dir = p.vx >= 0 ? 1 : -1, wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';
-  const lead = wreck ? 0.12 * clamp(Math.abs(p.vx) / 90, 0, 1) : 0.12 + clamp((kts() - 120) / 900, 0, 0.08);   // 추락 중에는 앞을 덜 내다본다 (속도만큼만)
+  const wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';
+  G.camWk = wreck ? Math.min(1, (G.camWk || 0) + dt * 0.7) : 0;   // 격추되면 0에서 1까지 1.4초쯤 걸려 천천히 비행기에 초점을 맞춘다 (사용자 요청)
+  const wk = G.camWk, ease = wk * wk * (3 - 2 * wk);
+  cam.z = lerp(cam.z, zt, Math.min(1, dt * (wreck ? 0.7 : zt < cam.z ? 6 : 1.5)));   // 추락 중에는 확대·축소도 천천히
+  if (!wreck) G.camDir = p.vx >= 0 ? 1 : -1;
+  const dir = wreck ? (G.camDir || 1) : p.vx >= 0 ? 1 : -1, lead0 = 0.12 + clamp((kts() - 120) / 900, 0, 0.08);   // 추락 중에는 빙글빙글 돌아도 카메라가 좌우로 흔들리지 않게 맞기 전 방향을 쓴다
+  const lead = wreck ? (G.camLead0 === undefined ? 0.12 : G.camLead0) * (1 - ease) : (G.camLead0 = lead0);   // 앞을 내다보던 만큼을 서서히 줄여 비행기를 화면 가운데로
   const tx = p.x + dir * lead * VW / cam.z, ty = Math.max(p.y * 0.92, H * 0.27 / cam.z);
-  cam.x = lerp(cam.x, tx, Math.min(1, dt * (wreck ? 1.6 : 5)));   // 추락하면 카메라가 천천히 따라가 비행기가 튀어 보이지 않게
-  cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.3 * H / cam.z, p.y - 0.3 * H / cam.z));   // 바다가 화면 밖으로 나가지 않게 (아주 높으면 비행기를 따라간다)
+  cam.x = lerp(cam.x, tx, Math.min(1, dt * (wreck ? 0.8 + 2.2 * ease : 5)));   // 처음엔 느리게, 점점 비행기에 붙는다
+  cam.y = lerp(cam.y, ty, Math.min(1, dt * (wreck ? 1 + 4 * ease : 6))); cam.y = Math.min(cam.y, Math.max(0.3 * H / cam.z, p.y - (wreck ? 0.4 : 0.3) * H / cam.z));   // 바다가 화면 밖으로 나가지 않게 (아주 높으면 비행기를 따라간다)
 }
 
 let RS = 1, OX = 0, OY = 0, VW = W, VH = H, DPR_CAP = 2, slowT = 0, frEma = 0.016;   // DPR_CAP: 느린 기기에서는 해상도를 스스로 낮춘다   // RS: 그리기 배율 · OX/OY: 설계 화면 바깥으로 남는 폭 · VW/VH: 실제로 보이는 넓이 (설계 단위)

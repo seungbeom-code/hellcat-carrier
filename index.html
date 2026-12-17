@@ -2829,12 +2829,12 @@ function drawSettings(c) {   // 설정 창: 배경음악 · 효과음 · 진동
   const r = SET_CLOSE; c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', 480, r.y + 27); c.textAlign = 'left';
 }
 function settingsTap(m) { const i = SET_ROWS.findIndex(r => inR(m, r)); if (i >= 0) { setOpts()[i][3](); sfx('click'); return; } if (inR(m, SET_CLOSE) || m.x < 290 || m.x > 670 || m.y < 100 || m.y > 430) G.settings = false; }
-const hasProg = () => !!(G.save && ((G.save.best || 0) > 0 || (G.save.lvl || 1) > 1 || (G.save.money || 0) > 0));   // 이어할 기록이 있나
+const hasProg = () => snapHas() || !!(G.save && ((G.save.best || 0) > 0 || (G.save.lvl || 1) > 1 || (G.save.money || 0) > 0));   // 이어할 기록이 있나
 const contLvl = () => clamp(Math.min((G.save.best || 0) + 1, G.save.lvl || 1), 1, MAX_LVL);   // 아직 못 깬 첫 미션
-function contGame() { G.resetAsk = 0; launchLevel(contLvl()); }
+function contGame() { G.resetAsk = 0; if (snapHas() && snapLoad()) return; launchLevel(contLvl()); }
 function newGame() {   // 새 게임: 기록이 있으면 두 번 눌러야 지운다
   if (!hasProg()) { launchLevel(1); return; }
-  if (performance.now() - (G.resetAsk || -1e9) < 4000) { try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff']) localStorage.removeItem(k); localStorage.setItem('hellcat-newgame', '1'); } catch (_) {} location.reload(); }
+  if (performance.now() - (G.resetAsk || -1e9) < 4000) { try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff', 'hellcat-resume']) localStorage.removeItem(k); localStorage.setItem('hellcat-newgame', '1'); } catch (_) {} location.reload(); }
   else { G.resetAsk = performance.now(); sfx('click'); }
 }
 function menuGo() { const M = menuMission(); if (M.empty) { G.menuMsg = 'No custom missions yet — build some in editor.html'; return; } startMission(M); }
@@ -2904,6 +2904,7 @@ function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 1 ? 'Ensign' : n < 3 ? 'Lt (jg)' : n < 5 ? 'Lieutenant' : n < 7 ? 'Lt Cmdr' : n < 9 ? 'Commander' : n < 12 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
 function startMission(i) {
+  if (!G.demoBoot) snapClear();
   G.upg = false; G.logBig = false;
   syncSave();
   const M = typeof i === 'number' ? MISSIONS[i] : i; G.cur = M; G.mi = typeof i === 'number' ? i : -1; G.scene = 'play'; G.res = null; G.sink = null; G.lives = campLives() && G.save ? clamp(G.save.planes ?? 3, 1, 3) : 3; G.carrierHp = 100; G.land = null; G.dark = 0;
@@ -2960,12 +2961,12 @@ function lifeLost() {
 }
 function campaignOver() {   // 3대를 모두 잃었다: 저장을 바로 지운다 (앱을 꺼도 되돌릴 수 없게). 결과 화면을 나가면 처음 화면으로 다시 불러온다
   G.campOver = true;
-  try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff']) localStorage.removeItem(k); } catch (_) {}
+  try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff', 'hellcat-resume']) localStorage.removeItem(k); } catch (_) {}
 }
 function afterCrash() { if (G.lives <= 0) endMission(false, 'All aircraft lost'); else startInHangar(); }   // 새 항공기도 격납고에서 무장을 고르고 올라온다
 function endMission(win, why) {
   if (G.scene === 'title') return;
-  const m = G.m; if (!m || m.done) return; m.done = true; const rank0 = rankOf((G.save && G.save.best) || 0);
+  const m = G.m; if (!m || m.done) return; m.done = true; snapClear(); const rank0 = rankOf((G.save && G.save.best) || 0);
   let stars = 0;
   if (win) { stars = 1 + (m.crashes <= 1 ? 1 : 0) + (m.crashes === 0 && G.cur.bonus(m) ? 1 : 0); if (G.cur.skirmish) { /* 자유 대전은 진행 기록을 바꾸지 않는다 */ } else if (G.cur.gen) { G.save.lvl = Math.min(MAX_LVL, Math.max(G.save.lvl, G.cur.lvl + 1)); G.save.best = Math.max(G.save.best, G.cur.lvl); if (vetOn()) { G.save.vst = G.save.vst || {}; G.save.vst[G.cur.lvl] = Math.max(G.save.vst[G.cur.lvl] || 0, stars); } else G.save.st[G.cur.lvl] = Math.max(G.save.st[G.cur.lvl] || 0, stars); G.save.sum = starSum(); G.next = null; G.pick = Math.min(MAX_LVL, G.cur.lvl + 1); } else G.save.stars[G.mi] = Math.max(G.save.stars[G.mi] || 0, stars); saveProg(); }
   if (win) addMoney(800 + 150 * opL((G.cur && G.cur.lvl) || (G.mi + 1) || 1));
@@ -5460,7 +5461,71 @@ const FIRE = [{ k: 'gun', x: 250, y: 456, w: 105, h: 60, label: 'Gun', key: 'Spa
 const LANDBTN = { x: 330, y: 392, w: 300, h: 50 };
 
 // 첫 화면: 2번 작전 섬 위에서 자동으로 날아다니며 싸우는 데모
-function startDemo() { startMission(genMission(1 + Math.floor(Math.random() * MAX_LVL), newSeed())); reset(); G.scene = 'title'; G.toast = null; G.lives = 99; G.demo = { t: 0, ct: 0, z: 0 }; }
+// ───────── 게임 중 저장: 일시정지하거나 다른 앱으로 가거나 꺼지면 지금 상태를 통째로 저장하고, 다음에 켜면 바로 그 자리에서 이어 한다 ─────────
+const RESUME_KEY = 'hellcat-resume', RESUME_V = 1;
+const SNAP_SKIP_G = new Set(['save', 'saveKey', 'paused', 'askQuit', 'help', 'settings', 'upg', 'files', 'medals', 'resetAsk', 'menuMsg', 'menuGood', 'errLogged', 'isx', 'demoBoot']);
+const snapArrs = () => ({ TARGETS, PROJ, TREES, ENE, EB, FLAK, SOLD, AAT, SHELL, ERK, BALLOONS, BIGS, LOOT, FLOATS, FIREZ, WRECKS, SCARS, BUSH, FAUNA, CLOUDS });
+function snapPack(root) {   // 서로 가리키는 객체(표적·적기 등)를 그대로 되살릴 수 있게 번호를 매겨 저장한다
+  const ids = new Map(), out = [];
+  const enc = v => {
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') return { u: 1 };
+    if (typeof v === 'number') return Number.isFinite(v) ? v : { n: String(v) };
+    if (v === null || typeof v !== 'object') return v;
+    if (ids.has(v)) return { r: ids.get(v) };
+    const pr = Object.getPrototypeOf(v);
+    if (!(Array.isArray(v) || v instanceof Set || v instanceof Map || pr === Object.prototype || pr === null)) return { u: 1 };   // 그림·소리 같은 것은 저장하지 않는다
+    const id = out.length; ids.set(v, id); out.push(null); let node;
+    if (Array.isArray(v)) { node = { a: Array.from(v, enc) }; const ex = Object.keys(v).filter(k => !/^\d+$/.test(k)); if (ex.length) { node.x = {}; for (const k of ex) node.x[k] = enc(v[k]); } }
+    else if (v instanceof Set) node = { s: [...v].map(enc) };
+    else if (v instanceof Map) node = { m: [...v].map(([k, x]) => [enc(k), enc(x)]) };
+    else { node = { o: {} }; for (const k of Object.keys(v)) { if (v === G && SNAP_SKIP_G.has(k)) continue; const x = v[k]; if (typeof x === 'function') continue; node.o[k] = enc(x); } }
+    out[id] = node; return { r: id };
+  };
+  return { top: enc(root), out };
+}
+function snapUnpack(S, pre) {   // pre: 이름이 정해진 전역 객체(G·배열 등)는 새로 만들지 않고 그 자리에 채운다
+  const objs = S.out.map((n, i) => { const e = pre.get(i); if (e) { if (Array.isArray(e)) e.length = 0; return e; } return n.a ? [] : n.s ? new Set() : n.m ? new Map() : {}; });
+  const dec = v => (v && typeof v === 'object' ? ('r' in v ? objs[v.r] : 'n' in v ? Number(v.n) : undefined) : v);
+  S.out.forEach((n, i) => { const o = objs[i];
+    if (n.a) { n.a.forEach((x, j) => { o[j] = dec(x); }); if (n.x) for (const k in n.x) o[k] = dec(n.x[k]); }
+    else if (n.s) n.s.forEach(x => o.add(dec(x)));
+    else if (n.m) n.m.forEach(([k, x]) => o.set(dec(k), dec(x)));
+    else for (const k in n.o) { const x = n.o[k]; if (x && typeof x === 'object' && x.u) { delete o[k]; continue; } o[k] = dec(x); } });
+  return dec(S.top);
+}
+const snapHas = () => { try { return !!localStorage.getItem(RESUME_KEY); } catch (_) { return false; } };
+function snapClear() { try { localStorage.removeItem(RESUME_KEY); } catch (_) {} }
+function snapSave() {   // 작전 중일 때만 저장한다 (첫 화면 데모·결과 화면·캠페인 종료 때는 저장하지 않는다)
+  if (G.scene !== 'play' || !G.m || G.m.done || G.res || G.campOver || !G.cur) return;
+  try {
+    const root = { G, cur: G.cur, p, ship, cam, WP, WG, ISLANDS, ...snapArrs(), sc: { DECK_Y, shipBob, RUNWAY_L, HP_K } };
+    localStorage.setItem(RESUME_KEY, JSON.stringify({ v: RESUME_V, mode: G.mode, diff: G.diff, mi: G.mi, cusIdx: G.cur.cusIdx, d: snapPack(root) }));
+  } catch (err) { console.error(err); }
+}
+function snapLoad() {   // 저장해 둔 작전으로 돌아간다: 일시정지된 채로 시작한다 (화면을 누르면 이어 한다)
+  let S = null; try { S = JSON.parse(localStorage.getItem(RESUME_KEY)); } catch (_) {}
+  if (!S || S.v !== RESUME_V || !S.d) { snapClear(); return false; }
+  try {
+    if (S.mode) G.mode = S.mode; if (S.diff && DIFF[S.diff]) G.diff = S.diff; syncSave();
+    const top = S.d.out[S.d.top.r].o, pre = new Map(), A = snapArrs();
+    const tie = (k, obj) => { const r = top[k]; if (r && typeof r === 'object' && 'r' in r) pre.set(r.r, obj); };
+    tie('G', G); tie('ship', ship); tie('cam', cam); tie('WP', WP); for (const k in A) tie(k, A[k]);
+    const cur0 = S.d.out[top.cur.r].o, gen = cur0.gen === true, cus = cur0.custom === true;
+    let fresh = null;   // 작전의 함수(배치·보너스 조건)는 저장되지 않으므로 같은 작전을 다시 만들어 붙인다
+    if (cus) { const l = customList(), i = S.cusIdx | 0; if (l[i]) fresh = customMission(l[i], i); }
+    else if (gen) fresh = genMission(cur0.lvl, cur0.seed, cur0.skirmish === true ? true : undefined);
+    else if (S.mi >= 0) fresh = MISSIONS[S.mi];
+    if (!fresh) throw new Error('mission not found');
+    const R = snapUnpack(S.d, pre);
+    for (const k of Object.keys(fresh)) if (typeof fresh[k] === 'function') R.cur[k] = fresh[k];
+    G.cur = R.cur; G.isx = x => x; p = R.p; WG = R.WG || null; ISLANDS = R.ISLANDS || [];
+    DECK_Y = R.sc.DECK_Y; shipBob = R.sc.shipBob; RUNWAY_L = R.sc.RUNWAY_L; HP_K = R.sc.HP_K; prevRev = false;
+    FX.length = 0; CHAT.length = 0; for (const k in keys) keys[k] = false; try { touchClear(); } catch (_) {}
+    G.scene = 'play'; G.paused = true; G.askQuit = false; G.help = false; G.settings = false; G.upg = false; G.files = false; G.medals = false; G.demoBoot = false;
+    return true;
+  } catch (err) { console.error(err); snapClear(); try { goMenu(); } catch (_) {} return false; }
+}
+function startDemo() { G.demoBoot = true; try { startMission(genMission(1 + Math.floor(Math.random() * MAX_LVL), newSeed())); } finally { G.demoBoot = false; } reset(); G.scene = 'title'; G.toast = null; G.lives = 99; G.demo = { t: 0, ct: 0, z: 0 }; }
 function leadAim(e) {   // 움직이는 적기를 맞히려면 기관총탄(내 속도 + 640m/s)이 적기와 만나는 지점을 겨눠야 한다: 탄이 날아가는 동안의 적기 이동을 미리 계산한다 (없으면 null)
   const rx = e.x - p.x, ry = e.y - p.y, wx = Math.cos(e.h || 0) * e.v - p.vx, wy = Math.sin(e.h || 0) * e.v - p.vy, V = 640;
   const a = wx * wx + wy * wy - V * V, b = 2 * (rx * wx + ry * wy), c = rx * rx + ry * ry; let t = null;
@@ -7105,13 +7170,17 @@ function rotPause() {   // 휴대폰을 세로로 돌리면 ("가로로 돌려 �
   if (port) { touchClear(); if (G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; } }
 }
 addEventListener('resize', () => { fit(); rotPause(); }); fit();
-document.addEventListener('visibilitychange', () => { if (document.hidden) touchClear(); if (document.hidden && G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; } });   // 다른 앱으로 가면 저절로 멈춘다
+document.addEventListener('visibilitychange', () => { if (document.hidden) touchClear(); if (document.hidden && G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; } if (document.hidden) snapSave(); });
+addEventListener('pagehide', () => snapSave());   // 앱이 닫히거나 새로 고칠 때   // 다른 앱으로 가면 저절로 멈춘다
 
-let last = 0, acc = 0;
+let last = 0, acc = 0, snapPaused = false, snapT = 0;
 const STEP = 1 / 120;
 function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
   if (dt > 0 && !document.hidden) { frEma += (dt - frEma) * 0.05; if (G.scene === 'play' && !G.paused && frEma > 0.026 && DPR_CAP > 1) { slowT += dt; if (slowT > 4) { DPR_CAP = DPR_CAP > 1.5 ? 1.5 : 1; slowT = 0; frEma = 0.016; fit(); } } else slowT = 0; }   // 4초 넘게 느리면 해상도를 한 단계 낮춘다
+  if (G.paused && !snapPaused && G.scene === 'play') snapSave();   // 일시정지하면 바로 저장
+  snapPaused = G.paused;
+  if (G.scene === 'play' && !G.paused && ts - snapT > 20000) { snapT = ts; snapSave(); }   // 작전 중에는 20초마다 (갑자기 꺼져도 이어 할 수 있게)
   if (!G.paused) {
     readKeys(dt); acc += dt * (G.scene === 'play' && performance.now() < (G.slowMoT || 0) ? 0.35 : 1);   // 보스 격파 순간 느리게
     try { while (acc >= STEP) { update(STEP); acc -= STEP; } updateCam(dt); } catch (err) { acc = 0; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }   // 오류가 나도 게임이 멈추지 않게 한다
@@ -7126,7 +7195,7 @@ function frame(ts) {
 }
 try { document.getElementById('rot').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}
 importCustomFromUrl(); G.mode = 'campaign'; if (!diffOpen(G.diff)) G.diff = 'normal'; registerShips(); try { grantPastRewards(); } catch (_) {} try { medalSweep(); } catch (_) {} reset(); startDemo(); cam.x = p.x; cam.y = 60;
-try { if (localStorage.getItem('hellcat-newgame')) { localStorage.removeItem('hellcat-newgame'); goMenu(); launchLevel(1); } } catch (_) {}   // 새 게임을 누르고 다시 불러왔으면 바로 미션 1
+try { if (localStorage.getItem('hellcat-newgame')) { localStorage.removeItem('hellcat-newgame'); goMenu(); launchLevel(1); } else if (snapHas()) snapLoad(); } catch (_) {}   // 하던 작전이 저장되어 있으면 바로 그 자리로 (일시정지된 채로)   // 새 게임을 누르고 다시 불러왔으면 바로 미션 1
 requestAnimationFrame(frame);
 // 오프라인에서도 열리게 (실제 사이트에서만 등록한다)
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol === 'https:' && window.top === window) navigator.serviceWorker.register('sw.js').catch(() => {});

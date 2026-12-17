@@ -3967,9 +3967,10 @@ function shellStep(dt) {   // 벙커의 곡사포: 내 비행기가 갈 곳을 �
     if (p.mode !== 'air') { t.hb = 0; continue; }
     const d = Math.hypot(p.x - t.x, p.y - t.y); if (d > H.r || d < 120) { t.hb = 0; continue; }
     const T = clamp(d / 260, 1.6, 5) / SH_SPD, g = 22, err = 40 + d * 0.05;
-    const tx = p.x + p.vx * T + (Math.random() - 0.5) * err * 2, ty = Math.max(gh(p.x) + 5, p.y + p.vy * T + (Math.random() - 0.5) * err);
+    let tx = p.x + p.vx * T + (Math.random() - 0.5) * err * 2, ty = Math.max(gh(p.x) + 5, p.y + p.vy * T + (Math.random() - 0.5) * err);
+    const near = d < 200; if (near) { const pa = Math.random() * Math.PI, pr = 110 + Math.random() * 70; tx = p.x + p.vx * T + Math.cos(pa) * pr; ty = p.y + p.vy * T + Math.sin(pa) * pr; }   // 200m 안의 비행기는 제대로 겨누지 못한다: 옆이나 위로 110~180m 빗나가게 터진다 (사용자 요청)
     const pb = t.type === 'pill' ? (t.aim === undefined ? Math.PI / 2 : t.aim) : 0, x0 = t.x + (t.type === 'pill' ? Math.cos(pb) * 9 : 2.5), y0 = t.y + (t.type === 'pill' ? 6.6 + Math.sin(pb) * 9 : 6.5), vx = (tx - x0) / T, vy = (ty - y0 + 0.5 * g * T * T) / T;
-    if (Math.abs(angd(Math.atan2(vy, vx), t.aim)) > 0.35) { t.hcd = 0.4; continue; }   // 포신이 아직 덜 돌았으면 조금 뒤에
+    if (!near && Math.abs(angd(Math.atan2(vy, vx), t.aim)) > 0.35) { t.hcd = 0.4; continue; }   // 포신이 아직 덜 돌았으면 조금 뒤에
     t.shotT = G.t; SHELL.push({ x: x0, y: y0, vx, vy, g, t: T });
     t.hb = 0;   // 한 번에 한 발만 쏘고 쉰다 (사용자 요청: 3연발에서 1발로)
     sfx('boom', { k: 'shell', x: x0 });

@@ -163,7 +163,7 @@ Object.assign(KO, {
   'Earn money from bounties and operations': '돈은 현상금·작전 보수로 법니다', 'Other types are locked — buy them in the Arsenal': '다른 종류는 아직 없습니다 — 정비창에서 사세요', 'Locked — clear missions to unlock this gun': '잠김 — 미션을 깨면 풀립니다', 'Q / E: switch tab · 1-9 pick · earn money from bounties and operations': 'Q / E: 탭 바꾸기 · 1~9 선택 · 돈은 현상금·작전 보수로 법니다',
   'Lt (jg)': '중위',
   'Four regions': '지역 네 곳', 'Spring blossoms, summer atolls, autumn maples and winter snow, 3 ops each with a boss at the end': '봄 벚꽃, 여름 산호섬, 가을 단풍, 겨울 눈. 지역마다 작전 3개, 마지막에 보스',
-  'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -6% per level': '단계마다 받는 피해 -6%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓 위력 +8%',
+  'Aircraft': '기체 강화', 'Fuel tank': '연료 탱크', 'Warheads': '탄두', 'Damage taken -6% per level': '단계마다 받는 피해 -6%', 'Gun damage +12% and range +8% per level': '단계마다 기관총 피해 +12%, 사거리 +8%', 'Gun damage +12% per level': '단계마다 기관총 피해 +12%', 'Payload capacity +15% per level': '단계마다 적재량 +15%', 'Fuel capacity +15% per level: stay out longer': '단계마다 연료 +15%: 더 오래 날 수 있습니다', 'Rocket and bomb damage +8% per level': '단계마다 로켓 위력 +8%',
   'Shot down by the Kurogane main gun.': '쿠로가네의 주포에 격추되었습니다.', 'Shot down by Raijin lightning.': '라이진의 번개에 격추되었습니다.',
   'Boss fights': '보스전', 'Each boss attacks differently and enrages at half health': '보스마다 공격이 다르고, 체력 절반에서 분노합니다',
   'Your plane carries over': '비행기는 이어집니다', 'Nightmare and Hell keep your upgrades and weapons': '나이트메어·헬에서도 강화와 무기를 그대로 씁니다',
@@ -2972,7 +2972,7 @@ function endMission(win, why) {
 }
 const REMOVED = { aa: 1, cave: 1, tank: 1, radar: 1, boat: 1, dd: 1, tr: 1, bm: 1, bb: 1, cv: 1, light: 1, balloon: 1 };   // 대공포 진지·동굴 포대·전차, 모든 적 함정은 게임에서 뺐다
 // ───────── 기체 강화: 작전에서 모은 별로 엔진·장갑·기관총·탄약고를 3단계까지 강화한다 ─────────
-const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -6% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% and range +8% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
+const UPG = [{ k: 'eng', n: 'Engine', d: 'Thrust +6% per level: faster climbs and top speed' }, { k: 'arm', n: 'Armor', d: 'Damage taken -6% per level' }, { k: 'gun', n: 'Guns', d: 'Gun damage +12% per level' }, { k: 'ammo', n: 'Ammo racks', d: 'Payload capacity +15% per level' }, { k: 'fuel', n: 'Fuel tank', d: 'Fuel capacity +15% per level: stay out longer' }, { k: 'war', n: 'Warheads', d: 'Rocket and bomb damage +8% per level' }];
 const UPG_MAX = 5, upgCost = lv => [1200, 3000, 6000, 10000, 16000][lv] || 1e9;   // 달러로 산다: 5단계 (돈이 캠페인 끝까지 쓸모 있게)
 const upLv = k => 0;   // 기체 강화 시스템 삭제 (사용자 요청)
 const gunK = () => (1 + 0.12 * upLv('gun')) * enK(GNid()) * (skOn('a1') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1);
@@ -3153,7 +3153,7 @@ function destroyParked(t, pl) {   // 지상의 적기가 폭발한다: 잔해가
 function killParkedNear(t, x, y, r) { for (const pl of rwPk(t)) if (pl.st === 'park' || pl.st === 'roll') { if (Math.hypot(t.x + pl.x - x, (t.y + 3 - y) * 0.7) <= r) destroyParked(t, pl); } }
 function bulletVsParked(q) {   // 기관총탄이 지상의 적기에 맞는다 (몇 발이면 부서진다)
   for (const t of TARGETS) if (t.type === 'runway' && Math.abs(q.x - t.x) < RUNWAY_L / 2 + 12) for (const pl of rwPk(t)) {
-    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - 1; for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
+    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - (q.far ? 0.7 : 1); for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
   }
   return false;
 }
@@ -3713,7 +3713,7 @@ function ebStep(dt) {
     const b = EB[i]; if (b.own === undefined) { b.own = ebOwner(b); b.x0 = b.x; b.y0 = b.y; } b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.sp) { stepSpecialEB(b, dt); if (b.life <= 0 && b.fuse) { EB.splice(i, 1); continue; } }
     if (!b.sn && p.mode === 'air' && Math.abs(b.x - p.x) < 16 && Math.abs(b.y - p.y) < 12) { b.sn = 1; if (G.t - (G.snapT || 0) > 0.06) { G.snapT = G.t; sfx('snap', { x: p.x }); } }   // 스쳐 가는 총알 소리
-    if (p.mode === 'air' && Math.abs(b.x - p.x) < 6 && Math.abs(b.y - p.y) < 2.6) { hurt((b.dmg || 3) * (b.aa ? altDmgK() : 1), b.why || 'Shot down by enemy fighters.'); EB.splice(i, 1); continue; }
+    if (p.mode === 'air' && Math.abs(b.x - p.x) < 6 && Math.abs(b.y - p.y) < 2.6) { hurt(b.dmg || 3, b.why || 'Shot down by enemy fighters.'); EB.splice(i, 1); continue; }
     if (b.life > 0 && ebVsUnits(b)) { EB.splice(i, 1); continue; }
     if (b.life <= 0 || b.y <= gh(b.x)) { if (b.sp && b.kind !== 'orb' && b.y <= Math.max(0, gh(b.x)) + 1) explode(b.x, Math.max(0, b.y), 8, 'none', gh(b.x) <= 0); EB.splice(i, 1); }
   }
@@ -3767,7 +3767,7 @@ function balloonStep(dt) {
       const q = PROJ[i]; if (q.k !== 'b' && q.k !== 'r') continue;
       if (((q.x - P.x) / 8.5) ** 2 + ((q.y - P.y) / 3.8) ** 2 > 1) continue;
       if (q.k === 'r') { PROJ.splice(i, 1); popBalloon(b); break; }
-      b.hp -= 0.5 * gunK() * dmgBuf(); b.hitT = G.t; PROJ.splice(i, 1); FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 12, vy: Math.random() * 6, life: 0.25, t: 0 });
+      b.hp -= 0.5 * gunK() * dmgBuf() * (q.dm || 1); b.hitT = G.t; PROJ.splice(i, 1); FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 12, vy: Math.random() * 6, life: 0.25, t: 0 });
       if (b.hp <= 0) { popBalloon(b); break; }
     }
     if (!b.alive || p.mode !== 'air' || G.result) continue;
@@ -3987,10 +3987,6 @@ function shellStep(dt) {   // 벙커의 곡사포: 내 비행기가 갈 곳을 �
     }
   }
 }
-function altDmgK() {   // 지상·해상 대공화기의 피해 배율: 저공일수록 크고 고공일수록 작다
-  const h = Math.max(0, p.y - Math.max(0, gh(p.x)));
-  return h <= 40 ? 1.8 : h <= 150 ? lerp(1.8, 1.0, (h - 40) / 110) : h <= 350 ? lerp(1.0, 0.35, (h - 150) / 200) : lerp(0.35, 0.12, clamp((h - 350) / 200, 0, 1));
-}
 const FLAK_R = 38, FLAK_MAX = 5;   // 대공포탄 파편이 닿는 거리(m)와 바로 옆에서 터졌을 때 피해
 const MYAA_R = 1100, MYAA_HIT = 0.35;   // 우리 항모 대공포: 사거리(m), 포탄이 가까이에서 터졌을 때 실제로 파편에 맞을 확률
 function myAAStep(dt) {   // 우리 항모의 대공포: 다가오는 폭격기에 예광탄을 쏘고, 하늘에서 터진 포탄 근처에 있으면 확률적으로 조금 피해를 준다
@@ -4032,7 +4028,7 @@ function flakStep(dt) {
   for (let i = FLAK.length - 1; i >= 0; i--) {
     const q = FLAK[i]; q.t -= dt; if (q.t > 0) continue;
     FX.push({ k: 'flak', x: q.x, y: q.y, vx: 0, vy: 1, life: 1.1, t: 0 }); if (Math.random() < 0.6) sfx('boom', { k: 'flak', x: q.x });
-    { const fd = Math.hypot(p.x - q.x, p.y - q.y); if (p.mode === 'air' && fd < FLAK_R) hurt(Math.max(0.4, FLAK_MAX * Math.pow(1 - fd / FLAK_R, 1.4)) * altDmgK(), 'Shot down by flak.'); }
+    { const fd = Math.hypot(p.x - q.x, p.y - q.y); if (p.mode === 'air' && fd < FLAK_R) hurt(Math.max(0.4, FLAK_MAX * Math.pow(1 - fd / FLAK_R, 1.4)), 'Shot down by flak.'); }
     flakSplash(q.x, q.y, FLAK_R, FLAK_MAX, null);   // 파편은 편을 가리지 않는다   // 터진 곳에서 가까울수록 크게, 멀어도 조금은 피해
     FLAK.splice(i, 1);
   }
@@ -4140,7 +4136,8 @@ function rkAimOk(t, k = 1) {   // 자동 조종: 로켓이 날아갈 선이 표�
   return Math.abs(angd(a, rkAng())) < clamp((ext * 0.45 + (RK().r || 6) * 0.6) / d, 0.012, 0.06) * k;   // 폭발 반경만큼은 빗나가도 맞는다
 }
 const rkAng = () => { const [vx, vy] = fireVel(); return Math.atan2(vy + Math.sin(p.th) * 130, vx + Math.cos(p.th) * 130); };   // 로켓이 실제로 날아가는 방향: 비행기 속도에 발사 속도가 더해져 기수보다 진행 방향 쪽으로 쏠린다
-const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 사거리 약 900m (예전 600m의 1.5배)
+const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 이 시간 안에 GUN_RANGE를 넘으면 그 자리에서 사라진다
+const GUN_RANGE = 800;   // 기관총 사거리(m): 쏜 자리에서 800m를 넘으면 사라지고, 절반(400m)을 넘으면 위력이 30% 줄어든다
 const GUN_HEAT_T = 4.5, GUN_COOL = 0.32, GUN_RESUME = 0.3;   // 예전 과열 수치 (지금은 총열이 뜨거워지지 않는다: 열이 쌓이지 않아 과열도 없다)
 const gunTrig = () => (keys.Space && !(p.mode !== 'air' && overElev())) || keys.KeyZ || touch.on.gun > 0 || G.demoFire;
 function gunCool(dt, firing) {   // 쏘지 않는 동안 총열이 식는다 (과열이 풀리면 알린다)
@@ -4161,7 +4158,7 @@ function fireStep(dt) {
       const GW = GN(); p.gunT += 1 / GW.rate; if (!CHEAT.ammo) { p.ammo.gun -= gunPer(); if (p.ammo.gun < gunPer()) { p.ammo.gun = Math.max(0, p.ammo.gun); sfx('clunk'); G.msg = { text: 'Out of gun ammo! Land on the carrier to rearm', until: G.t + 3 }; } } p.gsn = (p.gsn || 0) + 1; G.gunFireT = G.t;
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
-      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
+      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, x0: p.x, y0: p.y, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
       if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.4 + Math.random() * 0.9, life: 0.05, t: 0 }); }
     }
   } else p.gunT = 0;
@@ -4254,7 +4251,7 @@ function gunHitTarget(t, q) {
     if (!t.guns) return;
     const dr = t.dir < 0 ? -1 : 1, sk = SK[t.type], G2 = SHIP_GUNS[t.type]; let best = null, bd = 1e9;
     for (const g of t.guns) { if (!g.alive) continue; const d = Math.hypot(q.x - (t.x + g.lx * sk * dr), (q.y - (t.y + G2.gy * sk)) * 0.6); if (d < bd) { bd = d; best = g; } }
-    if (best && bd < 10) { best.hp -= 0.25; if (best.hp <= 0) { best.alive = false; FX.push({ k: 'flash', x: t.x + best.lx * sk * dr, y: t.y + G2.gy * sk, vx: 0, vy: 0, life: 0.25, t: 0 }); } }
+    if (best && bd < 10) { best.hp -= 0.25 * (q.far ? 0.7 : 1); if (best.hp <= 0) { best.alive = false; FX.push({ k: 'flash', x: t.x + best.lx * sk * dr, y: t.y + G2.gy * sk, vx: 0, vy: 0, life: 0.25, t: 0 }); } }
     return;
   }
   applyDmg(t, (DMG.gun[t.type] || 0.1) * gunK() * (q.dm || 1) * (q.w && GUNT[q.w] && GUNT[q.w].hard && HARD[t.type] ? GUNT[q.w].hard : 1));
@@ -4271,6 +4268,7 @@ function stepProj(dt) {
   }
   for (let i = PROJ.length - 1; i >= 0; i--) {
     const q = PROJ[i]; q.life -= dt;
+    if (q.k === 'b' && q.x0 !== undefined) { const gd = Math.hypot(q.x - q.x0, q.y - q.y0); if (gd > GUN_RANGE) { PROJ.splice(i, 1); continue; } if (!q.far && gd > GUN_RANGE / 2) { q.far = true; q.dm = (q.dm || 1) * 0.7; } }   // 기관총 사거리와 먼 거리 위력 감소
     if (q.k === 'x') { q.t -= dt; if (q.t <= 0) { const g0 = gh(q.x); G.expMul = q.mul; try { explode(q.x, Math.max(q.y, g0), q.r, 'rocket', g0 <= 0 && q.y <= 1); } finally { G.expMul = 1; } PROJ.splice(i, 1); } continue; }   // 확산 로켓의 뒤따르는 폭발
     if (q.k === 't') {
       if (!q.run) {   // 떨어지는 중

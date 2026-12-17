@@ -3079,6 +3079,11 @@ function makeTargets(M) {
     const cut = t => !SHIPS[t.type] && t.isl >= 0 && t.type !== 'runway' && t.type !== 'fuel' && t.type !== 'barracks' && unitLv(t.type) !== M.lvl, budget = Math.round((8 + opL(M.lvl) * 1.8) * (M.gen && BOSS_ON && BOSS_OP[M.lvl] ? 0.8 : 1));   // 작전 3 ≈ 17개, 6 ≈ 26개, 9 ≈ 35개, 12 ≈ 44개
     for (let guard = 0; guard < 200; guard++) { const all = TARGETS.filter(t => !SHIPS[t.type] && t.isl >= 0 && t.type !== 'runway'); if (all.length <= budget) break; const per = ISLANDS.map((q, k) => all.filter(t => t.isl === k).length), k = per.indexOf(Math.max(...per)), c = TARGETS.filter(t => t.isl === k && cut(t)); if (per[k] <= 3 || !c.length) break; const t = c[Math.floor(rc() * c.length)]; TARGETS.splice(TARGETS.indexOf(t), 1); }
   }
+  if (!M.custom) {   // 사용자 요청: 섬의 적 유닛을 2배로. 이미 놓인 것마다 같은 종류를 하나씩 더, 섬 안의 빈자리에 세운다
+    const rd = rngOf(((M.seed || 1) ^ 0x2f6b1c3d) >>> 0);
+    ISLANDS.forEach((q, k) => { const src = TARGETS.filter(t => t.isl === k && !SHIPS[t.type] && t.type !== 'runway' && !t.boss);
+      for (const t of src) for (let tr = 0; tr < 40; tr++) { const x = q.a + 50 + rd() * (q.b - q.a - 100); if (q.flat && x > q.flat.a - 50 && x < q.flat.b + 50) continue; if (TARGETS.some(u => !SHIPS[u.type] && Math.abs(u.x - x) < ((BOX[u.type] ? BOX[u.type].w : 40) + (BOX[t.type] ? BOX[t.type].w : 40)) / 2 + 16)) continue;
+        const h = add(t.type, x + OFF); if (h) { h.x0 = h.x; h.y = gh(h.x); if (h.type === 'barracks') h.crew = 5 + Math.floor(Math.random() * 6); } break; } }); }
   ISLANDS.forEach(q => { q.pads = []; });   // 건물 둘레를 평지로: 건물이 서는 자리의 높이로 땅을 고르고 가장자리는 완만하게 잇는다
   { const hts = TARGETS.filter(t => !SHIPS[t.type] && t.type !== 'runway' && t.isl >= 0).map(t => [t, gh(t.x)]);
     for (const [t, h0] of hts) { const pad = BOX[t.type].w / 2 + (t.type === 'barracks' ? 36 : 8); ISLANDS[t.isl].pads.push({ a: t.x - pad, b: t.x + pad, h: h0 }); }   // 막사 둘레의 생활시설까지 평평하게
@@ -3493,7 +3498,7 @@ const LV_G = [0, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2];   // 선
 const LV_ERR = [0, 1.7, 1.5, 1.35, 1.2, 1.05, 0.95, 0.85, 0.75, 0.65, 0.55];   // 조준 오차 (숙련도: 작을수록 정확)
 const afBase = OP => clamp(1 + Math.floor((OP - 1) * 9 / (MAX_LVL - 1)), 1, 10);   // 미션의 기본 적기 레벨: 미션 1 = 레벨 1, 미션 16 = 레벨 10
 const afType = OP => OP >= 11 ? 'j2m' : OP >= 6 ? 'n1k' : 'zero';   // 기체: 제로센 → 시덴 → 라이덴
-const afPlanes = OP => clamp(2 + Math.floor((OP - 1) / 5), 2, 5);   // 비행장에 대기하는 적기: 미션 1~5 2대, 6~10 3대, 11~15 4대, 16 5대
+const afPlanes = OP => 2 * clamp(2 + Math.floor((OP - 1) / 5), 2, 5);   // 비행장에 대기하는 적기 (사용자 요청으로 2배): 미션 1~5 4대, 6~10 6대, 11~15 8대, 16 10대
 const afRunway = OP => 360 + Math.round((OP - 1) * 300 / (MAX_LVL - 1));   // 활주로 길이: 360 m → 660 m
 function enemyLv(type, OP) { return clamp(afBase(OP) + (OP >= 3 && Math.random() < 0.3 ? 1 : 0) + (DF().rank || 0), 1, 10); }   // 개체마다 가끔 한 레벨 위
 function enemyRank(type, L) {   // 임무 레벨 4단계마다 한 계급씩 오르고, 개체마다 ±1 차이가 난다 (에이스·시덴은 한 계급 위)

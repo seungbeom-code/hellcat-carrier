@@ -1214,7 +1214,7 @@ function shopPick(k, id) {   // 종류 칩을 눌렀다
 }
 const SHOP_ARS = { x: 548, y: 12, w: 140, h: 56 };   // 격납고 보급 화면의 '정비창' 버튼
 function shopTap(m) {
-  if (inR(m, SHOP_ARS)) { G.upg = true; G.upMsg = ''; sfx('click'); return; }
+  if (inR(m, SHOP_ARS)) { G.upg = true; G.upMsg = ''; G.inv = false; sfx('click'); return; }
   const L = shopLayout();
   if (inR(m, L.go)) return shopGo();
   for (const k of SHOP_KINDS) {
@@ -1419,6 +1419,7 @@ function drawArsenal(c) {
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = '900 22px system-ui,sans-serif'; c.fillText(ko ? '🔧 정비창' : '🔧 Arsenal', 164, 92);
   c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '비행기의 베이를 누르고 오른쪽에서 달 것을 고르세요' : 'Tap a bay on the plane, then pick what to mount', 164, 112);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
+  c.fillStyle = 'rgba(40,100,150,0.95)'; c.beginPath(); c.roundRect(INV_BTN.x, INV_BTN.y, INV_BTN.w, INV_BTN.h, 8); c.fill(); c.strokeStyle = '#8fd3ff'; c.lineWidth = 1.5; c.stroke(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 13px system-ui,sans-serif'; c.fillText(LANG === 'ko' ? '🎒 내 물건 (I)' : '🎒 Inventory (I)', INV_BTN.x + INV_BTN.w / 2, INV_BTN.y + 20);
   { const gl = c.createRadialGradient(ARS_X, ARS_Y, 10, ARS_X, ARS_Y, 190); gl.addColorStop(0, 'rgba(90,140,200,0.22)'); gl.addColorStop(1, 'rgba(90,140,200,0)'); c.fillStyle = gl; c.fillRect(150, 120, 350, 300); }
   c.save(); c.translate(ARS_X, ARS_Y); c.scale(ARS_S, -ARS_S); { const oc = ctx; ctx = c; try { drawPlane({ gear: false, flaps: false, hook: false, thr: 0.4, pal: myPal() }); drawBayGear(c); } finally { ctx = oc; } } c.restore();
   for (const b of BAYS) {   // 베이 단추: 단 것의 아이콘, 고른 베이는 노란 테
@@ -1447,6 +1448,7 @@ function drawArsenal(c) {
   drawSellBox(c, sel);
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
   c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
+  if (G.inv) { drawInv(c); return; }
   if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기 · S: 팔기' : 'Q / E: change bay · 1-9: pick · S: sell', 312, 462); }
   c.textAlign = 'left';
 }
@@ -1554,6 +1556,64 @@ function drawSellBox(c, sel) {
   const B = SELL_BTN; c.fillStyle = arm ? (Math.sin(now / 140) > 0 ? '#ff9a3c' : '#e0782a') : 'rgba(176,120,40,0.95)'; c.beginPath(); c.roundRect(B.x, B.y, B.w, B.h, 7); c.fill();
   const bt = arm ? (ko ? '정말 팔까요?' : 'Sure?') : (ko ? '💰 팔기' : '💰 Sell'); c.textAlign = 'center'; c.fillStyle = '#fff'; fitFont(c, bt, 13, '800', B.w - 8); c.fillText(bt, B.x + B.w / 2, B.y + 21);
 }
+// ───────── 인벤토리: 내가 가진 물건(기관총·로켓·기체·엔진 부품)을 한곳에 모아 보관하고, 달거나 떼거나 판다 ─────────
+const INV_BTN = { x: 560, y: 72, w: 118, h: 30 }, INV_ACT = { x: 500, y: 440, w: 140, h: 36 }, INV_SELL = { x: 652, y: 440, w: 150, h: 36 };
+const invCard = i => ({ x: 160 + (i % 4) * 160, y: 124 + Math.floor(i / 4) * 74, w: 150, h: 66 });
+function invItems() {
+  const L = [], eq = id => (G.save.eq || []).includes(id);
+  for (const id of Object.keys(GUNT)) if (isUnl(id)) L.push({ bk: 'gun', id, on: GNid() === id });
+  for (const id of Object.keys(RKTS)) if (isUnl(id)) L.push({ bk: 'rk', id, on: RKid() === id });
+  for (const id of Object.keys(AIRF)) if (isUnl('af_' + id)) L.push({ bk: 'af', id, on: AFid() === id });
+  for (const id of Object.keys(PASS)) if (BAYS.some(b => b.k === PART_BAY[id]) && owned('pass', id)) L.push({ bk: PART_BAY[id], id, on: eq(id) });
+  return L;
+}
+const INV_CAT = { gun: ['기관총', 'Gun'], rk: ['로켓', 'Rocket'], af: ['기체', 'Airframe'], eng: ['엔진 부품', 'Engine part'] };
+function drawInv(c) {
+  const ko = LANG === 'ko', L = invItems(), sel = G.invSel && L.find(o => o.bk === G.invSel.bk && o.id === G.invSel.id), now = performance.now();
+  c.fillStyle = 'rgba(22,34,50,0.99)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#8fd3ff'; c.lineWidth = 2; c.stroke();
+  c.textAlign = 'left'; c.fillStyle = '#8fd3ff'; c.font = '900 22px system-ui,sans-serif'; c.fillText(ko ? '🎒 내 물건' : '🎒 Inventory', 164, 92);
+  c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '가진 물건 ' + L.length + '개 · 눌러서 고른 뒤 달거나 팔 수 있어요' : L.length + ' items · tap one to mount or sell it', 164, 112);
+  c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
+  L.forEach((o, i) => { const r = invCard(i), I = partInfo(o.bk, o.id), isSel = sel === o; if (!I || r.y > 400) return;
+    c.fillStyle = o.on ? 'rgba(52,84,60,0.95)' : 'rgba(40,56,76,0.92)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 9); c.fill();
+    if (isSel || o.on) { c.strokeStyle = isSel ? '#ffd23f' : '#5ee37a'; c.lineWidth = isSel ? 2.5 : 1.5; c.stroke(); }
+    c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(I.ic, r.x + 8, r.y + 42);
+    c.fillStyle = '#fff'; fitFont(c, I.nm, 13, '800', 100); c.fillText(I.nm, r.x + 44, r.y + 24);
+    const cat = (INV_CAT[o.bk] || ['', ''])[ko ? 0 : 1]; c.fillStyle = '#9fb3c8'; fitFont(c, cat, 11, '600', 100); c.fillText(cat, r.x + 44, r.y + 40);
+    const st = o.on ? (ko ? '● 장착 중' : '● Mounted') : (ko ? '보관 중' : 'In storage'); c.fillStyle = o.on ? '#8df0a8' : '#c9d4de'; c.font = '700 11px system-ui,sans-serif'; c.fillText(st, r.x + 44, r.y + 56); });
+  c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(ARS_CLOSE.x, ARS_CLOSE.y, ARS_CLOSE.w, ARS_CLOSE.h, 10); c.fill(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '← 정비창 (Esc)' : '← Arsenal (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
+  if (G.invMsg && now - G.invMsg.t < 2500) { c.fillStyle = G.invMsg.col; fitFont(c, G.invMsg.text, 13, '800', 300); c.textAlign = 'center'; c.fillText(G.invMsg.text, 650, 430 - 8); }
+  if (!sel) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '물건을 누르면 여기에 단추가 나옵니다' : 'Tap an item to see what you can do', 500, 462); return; }
+  const canOff = PASS[sel.id] && sel.on, act = sel.on && !canOff ? null : canOff ? (ko ? '떼어서 보관' : 'Take off') : (ko ? '달기' : 'Mount');
+  if (act) { c.fillStyle = 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(INV_ACT.x, INV_ACT.y, INV_ACT.w, INV_ACT.h, 9); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.fillText(act, INV_ACT.x + INV_ACT.w / 2, INV_ACT.y + 24); }
+  else { c.fillStyle = '#8df0a8'; c.textAlign = 'center'; c.font = '700 12px system-ui,sans-serif'; c.fillText(ko ? '지금 달려 있어요' : 'Mounted now', INV_ACT.x + INV_ACT.w / 2, INV_ACT.y + 24); }
+  if (sellable(sel.bk, sel.id)) { const arm = G.invSel.arm && now - G.invSel.arm < 4000, t = arm ? (ko ? '정말 팔까요?' : 'Sure?') : (ko ? '💰 팔기 ' : '💰 Sell ') + fmt$(sellVal(sel.bk, sel.id));
+    c.fillStyle = arm ? (Math.sin(now / 140) > 0 ? '#ff9a3c' : '#e0782a') : 'rgba(176,120,40,0.95)'; c.beginPath(); c.roundRect(INV_SELL.x, INV_SELL.y, INV_SELL.w, INV_SELL.h, 9); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; fitFont(c, t, 14, '800', INV_SELL.w - 10); c.fillText(t, INV_SELL.x + INV_SELL.w / 2, INV_SELL.y + 24); }
+  else { c.fillStyle = '#7f8ea0'; c.textAlign = 'center'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '기본 장비는 팔 수 없어요' : 'Basic gear cannot be sold', INV_SELL.x + INV_SELL.w / 2, INV_SELL.y + 23); }
+  c.textAlign = 'left';
+}
+function invDo(kind) {   // kind: 'act' 달기·떼기, 'sell' 팔기
+  const ko = LANG === 'ko', L = invItems(), sel = G.invSel && L.find(o => o.bk === G.invSel.bk && o.id === G.invSel.id); if (!sel) return;
+  const I = partInfo(sel.bk, sel.id);
+  if (kind === 'act') { if (sel.on && !PASS[sel.id]) return; bayPick(sel.bk, sel.id); G.invMsg = { text: (PASS[sel.id] && sel.on ? (ko ? '떼어서 보관했습니다: ' : 'Stored: ') : (ko ? '달았습니다: ' : 'Mounted: ')) + I.nm, col: '#8df0a8', t: performance.now() }; return; }
+  if (!sellable(sel.bk, sel.id)) return;
+  if (G.invSel.arm && performance.now() - G.invSel.arm < 4000) { const v = sellVal(sel.bk, sel.id); if (sellPart(sel.bk, sel.id)) { G.arsSell = null; G.invSel = null; G.invMsg = { text: (ko ? '팔았습니다: ' : 'Sold: ') + I.nm + ' +' + fmt$(v), col: '#ffe27a', t: performance.now() }; } }
+  else { G.invSel.arm = performance.now(); sfx('click'); }
+}
+function invTap(m) {
+  if (inR(m, ARS_CLOSE)) { G.inv = false; G.invSel = null; sfx('click'); return; }
+  if (G.invSel && inR(m, INV_ACT)) return invDo('act');
+  if (G.invSel && inR(m, INV_SELL)) return invDo('sell');
+  const L = invItems(); for (let i = 0; i < L.length; i++) if (inR(m, invCard(i))) { const o = L[i]; G.invSel = G.invSel && G.invSel.bk === o.bk && G.invSel.id === o.id ? G.invSel : { bk: o.bk, id: o.id }; sfx('click'); return; }
+}
+function invKey(e) {
+  const L = invItems(), i = L.findIndex(o => G.invSel && o.bk === G.invSel.bk && o.id === G.invSel.id);
+  if (e.code === 'Escape' || e.code === 'KeyI') { G.inv = false; G.invSel = null; }
+  else if (e.code === 'ArrowRight' || e.code === 'ArrowDown' || e.code === 'KeyE') { const o = L[(i + 1) % L.length]; G.invSel = { bk: o.bk, id: o.id }; }
+  else if (e.code === 'ArrowLeft' || e.code === 'ArrowUp' || e.code === 'KeyQ') { const o = L[(i + L.length - 1) % L.length]; G.invSel = { bk: o.bk, id: o.id }; }
+  else if (e.code === 'Enter' || e.code === 'Space') invDo('act');
+  else if (e.code === 'KeyS') invDo('sell');
+}
 const arsPend = (bk, o) => !!(o && o.price && G.arsSel && G.arsSel.k === bk + ':' + o.id && performance.now() - G.arsSel.t < 5000);   // 사려고 한 번 누른 것
 function arsChoose(bk, o) {   // 값이 있는 것은 한 번 누르면 설명과 값을 보이고, 한 번 더 누르면 산다
   if (o.price && !arsPend(bk, o)) { G.arsSel = { k: bk + ':' + o.id, t: performance.now(), o }; G.upMsg = ''; sfx('click'); return; }
@@ -1561,6 +1621,8 @@ function arsChoose(bk, o) {   // 값이 있는 것은 한 번 누르면 설명�
   G.arsSell = sellable(bk, o.id) ? { bk, id: o.id } : null;
 }
 function arsTap(m) {
+  if (G.inv) return invTap(m);
+  if (inR(m, INV_BTN)) { G.inv = true; G.invSel = null; G.arsSel = null; G.arsSell = null; sfx('click'); return; }
   for (const b of BAYS) { const q = bayAt(b); if (Math.hypot(m.x - q.x, m.y - q.y) < 22) { G.arsBay = b.k; G.upMsg = ''; G.arsSel = null; G.arsSell = null; sfx('click'); return; } }
   if (G.arsSell && !G.arsSell.sold && inR(m, SELL_BTN)) { arsSellTap(); return; }
   const bk = G.arsBay || 'gun', opts = bayOpts(bk); for (let i = 0; i < opts.length; i++) if (inR(m, arsRow(i, opts.length))) { arsChoose(bk, opts[i]); return; }
@@ -1568,6 +1630,8 @@ function arsTap(m) {
 }
 function arsKey(e) {
   const bi = Math.max(0, BAYS.findIndex(b => b.k === (G.arsBay || 'gun'))), n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8 }[e.code];
+  if (G.inv) return invKey(e);
+  if (e.code === 'KeyI') { G.inv = true; G.invSel = null; return; }
   if (e.code === 'KeyS' && G.arsSell && !G.arsSell.sold) { arsSellTap(); return; }
   if (e.code === 'KeyQ' || e.code === 'ArrowLeft' || e.code === 'ArrowUp') { G.arsBay = BAYS[(bi + BAYS.length - 1) % BAYS.length].k; G.upMsg = ''; G.arsSell = null; }
   else if (e.code === 'KeyE' || e.code === 'Tab' || e.code === 'ArrowRight' || e.code === 'ArrowDown') { G.arsBay = BAYS[(bi + 1) % BAYS.length].k; G.upMsg = ''; G.arsSell = null; }
@@ -5904,7 +5968,7 @@ function sceneKey(e) {
     if (e.code === 'Enter' || e.code === 'Space') { if (hasProg()) contGame(); else newGame(); }
     else if (e.code === 'KeyN') newGame();
     else if (e.code === 'KeyH') G.help = true;
-    else if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; }
+    else if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; G.inv = false; }
     else if (e.code === 'KeyS') G.settings = true;
     else if (e.code === 'KeyV' && G.mode === 'campaign' && vetOk()) { G.save.vet = !G.save.vet; saveProg(); }
   } else if (G.scene === 'result') {
@@ -5931,7 +5995,7 @@ function sceneTap(m) {
     if (G.medals) { G.medals = false; return; }
     if (G.logOpen) { const n = (G.save.log || []).length; if (m.x > 480 && n > 14 * (LOG_PAGE + 1)) LOG_PAGE++; else { G.logOpen = false; LOG_PAGE = 0; } return; }
     if (logBoxTap(m)) return;   // 기록창
-    if (inR(m, MENU_UP)) { G.upg = true; G.upMsg = ''; sfx('click'); return; }
+    if (inR(m, MENU_UP)) { G.upg = true; G.upMsg = ''; G.inv = false; sfx('click'); return; }
     if (inR(m, MENU_HELP)) { G.help = true; return; }
     if (inR(m, MENU_SET)) { G.settings = true; sfx('click'); return; }
     if (hasProg() && inR(m, MENU_CONT)) { contGame(); return; }
@@ -6419,7 +6483,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'KeyR' || e.code === 'Enter') && G.result) { afterCrash(); return; }   // 결과창을 닫는 키는 다른 동작(무장 고르기 등)을 하지 않는다
   if (hangarOpen()) {
     if (G.upg) { arsKey(e); e.preventDefault(); return; }
-    if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; e.preventDefault(); return; }
+    if (e.code === 'KeyU') { G.upg = true; G.upMsg = ''; G.inv = false; e.preventDefault(); return; }
     if (e.code === 'Digit1') shopBuy('rk', shopStep('rk')); else if (e.code === 'Digit2') shopBuy('bm', shopStep('bm')); else if (e.code === 'Digit3') shopBuy('rk', 999); else if (e.code === 'Digit4') shopBuy('bm', 999);
     else if (e.code === 'Backspace') { shopBuy('rk', -999); shopBuy('bm', -999); }
     else if (e.code === 'Digit5') shopBuy('rk', -shopStep('rk')); else if (e.code === 'Digit6') shopBuy('bm', -shopStep('bm'));

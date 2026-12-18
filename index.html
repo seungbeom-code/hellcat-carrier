@@ -7390,8 +7390,15 @@ function rotPause() {   // 휴대폰을 세로로 돌리면 ("가로로 돌려 �
   if (port) { touchClear(); if (G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; } }
 }
 addEventListener('resize', () => { fit(); rotPause(); }); fit();
-document.addEventListener('visibilitychange', () => { if (document.hidden) touchClear(); if (document.hidden && G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; } if (document.hidden) snapSave(); });
-addEventListener('pagehide', () => snapSave());   // 앱이 닫히거나 새로 고칠 때   // 다른 앱으로 가면 저절로 멈춘다
+function appAway() {   // 휴대폰에서 최소화·다른 앱으로: 멈추고, 저장하고, 소리를 끈다
+  touchClear(); if (G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; }
+  try { snapSave(); } catch (_) {} try { if (G.save && !G.campOver && G.mode === 'campaign') saveProg(); } catch (_) {}
+  try { if (sound.ctx && sound.ctx.state === 'running') sound.ctx.suspend(); } catch (_) {}
+}
+function appBack() { try { if (sound.ctx && sound.ctx.state === 'suspended') sound.ctx.resume(); } catch (_) {} }   // 돌아오면 소리를 다시 켠다 (게임은 멈춘 채로)
+document.addEventListener('visibilitychange', () => { if (document.hidden) appAway(); else appBack(); });
+document.addEventListener('freeze', appAway);
+addEventListener('pagehide', () => appAway());   // 앱이 닫히거나 새로 고칠 때   // 다른 앱으로 가면 저절로 멈춘다
 
 let last = 0, acc = 0, snapPaused = false, snapT = 0;
 const STEP = 1 / 120;

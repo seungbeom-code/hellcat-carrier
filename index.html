@@ -1755,7 +1755,9 @@ function drawBosses(c) {
   }
   drawBossShots(c);
 }
-function drawNewbieTip(m) {   // 처음 두 미션: 이륙하는 법, 처음 날아오른 뒤 몇 초 동안 쏘는 법 (채팅창이 없어서 화면 가운데 위에 띄운다)
+const TUTOR_ON = false;   // 첫 작전의 버튼 안내(눌러야 할 버튼 위 고리, 이륙·사격 방법 글)를 꺼 둔다 (사용자 요청: 일단 없앰). true로 바꾸면 다시 나온다
+function drawNewbieTip(m) {
+  if (!TUTOR_ON) return;   // 처음 두 미션: 이륙하는 법, 처음 날아오른 뒤 몇 초 동안 쏘는 법 (채팅창이 없어서 화면 가운데 위에 띄운다)
   if (G.scene !== 'play' || !G.cur || !G.m || (G.cur.lvl || 1) > 2 || G.intro || G.paused || G.auto || hangarOpen() || G.regBan) return;
   const ko = LANG === 'ko', M = G.m; let t = '';
   if (p.mode === 'air' && M.upT === undefined) M.upT = G.t;
@@ -1970,6 +1972,7 @@ function drawRain(c) {   // 비: 화면 위에 비스듬한 빗줄기, 밤에는
   c.restore();
 }
 function drawCoach(c) {   // 처음 하는 사람의 첫 작전: 눌러야 할 버튼 위에 고동치는 고리와 글
+  if (!TUTOR_ON) return;
   const M = G.cur; if (!IS_TOUCH || G.scene !== 'play' || !M || !M.gen || M.skirmish || M.lvl !== 1 || (G.save.best || 0) > 0 || G.paused || G.intro || hangarOpen() || G.result || G.auto) return;
   let r = null, label = '';
   if (p.mode === 'taxi' || (p.mode === 'deck' && !p.tookOff)) { r = DPAD.find(d => d.k === (p.s > 0 ? 'right' : 'left')); label = 'HOLD'; }

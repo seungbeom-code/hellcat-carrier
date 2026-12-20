@@ -3008,7 +3008,7 @@ const contLvl = () => clamp(Math.min((G.save.best || 0) + 1, G.save.lvl || 1), 1
 function contGame() { G.resetAsk = 0; if (snapHas() && snapLoad()) return; launchLevel(contLvl()); }
 function newGame() {   // 새 게임: 기록이 있으면 두 번 눌러야 지운다
   if (!hasProg()) { launchLevel(1); return; }
-  if (performance.now() - (G.resetAsk || -1e9) < 4000) { try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff', 'hellcat-resume']) localStorage.removeItem(k); localStorage.setItem('hellcat-newgame', '1'); } catch (_) {} location.reload(); }
+  if (performance.now() - (G.resetAsk || -1e9) < 4000) { G.campOver = true; G.wipe = true; try { for (const k of ['hellcat-save', 'hellcat-save-nm', 'hellcat-save-hell', 'hellcat-diff', 'hellcat-resume']) localStorage.removeItem(k); localStorage.setItem('hellcat-newgame', '1'); } catch (_) {} location.reload(); }
   else { G.resetAsk = performance.now(); sfx('click'); }
 }
 function menuGo() { const M = menuMission(); if (M.empty) { G.menuMsg = 'No custom missions yet — build some in editor.html'; return; } startMission(M); }
@@ -7418,6 +7418,7 @@ function rotPause() {   // 휴대폰을 세로로 돌리면 ("가로로 돌려 �
 }
 addEventListener('resize', () => { fit(); rotPause(); }); fit();
 function appAway() {   // 휴대폰에서 최소화·다른 앱으로: 멈추고, 저장하고, 소리를 끈다
+  if (G.wipe) return;   // 새 게임으로 저장을 지우고 다시 불러오는 중: 페이지가 닫힐 때 옛 기록(돈 포함)을 다시 쓰지 않는다
   touchClear(); if (G.scene === 'play' && !G.paused) { G.paused = true; G.askQuit = false; }
   try { snapSave(); } catch (_) {} try { if (G.save && !G.campOver && G.mode === 'campaign') saveProg(); } catch (_) {}
   try { if (sound.ctx && sound.ctx.state === 'running') sound.ctx.suspend(); } catch (_) {}

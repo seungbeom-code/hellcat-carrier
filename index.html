@@ -710,6 +710,22 @@ function boom(x, y, vx, vy, sea) {
   FX.push({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.28, t: 0 });
   G.burn = sea ? null : { xr: x - ship.x, x, ship: x - ship.x > -6 && x - ship.x < DECK_L + 6 && y < DECK_Y + 12, y, until: G.t + 7, next: 0 };
 }
+// 파편(부서진 비행기 조각·건물 조각·드럼통)은 빠르게 날아가는 동안 부딪힌 것에 피해를 준다: 내 비행기·적기·보병·건물. 건물에 맞으면 튕겨 나온다
+function debHit(q, heavy) {
+  if (G.scene !== 'play' || q.t < 0.12) return false; const sp = Math.hypot(q.vx - (q.xr !== undefined ? ship.v : 0), q.vy); if (sp < 9) return false;
+  const k = clamp(sp / 30, 0.4, 1.6) * (heavy ? 1.6 : 1);
+  if (!q.hitP && p.mode === 'air' && Math.abs(q.x - p.x) < 4.5 && Math.abs(q.y - p.y) < 3) { q.hitP = true; hurt(3 * k, 'debris'); FX.push({ k: 'spark', x: q.x, y: q.y, vx: 0, vy: 4, life: 0.3, t: 0 }); }
+  if (q.y < 90) { for (const e of ENE) if (!e.dead && !(q.hitE && q.hitE.has(e)) && Math.abs(q.x - e.x) < 5 && Math.abs(q.y - e.y) < 3) { (q.hitE = q.hitE || new Set()).add(e); e.hp -= 2 * k; if (e.hp <= 0) killEnemy(e); }
+    for (const o of SOLD) if (o.alive && o.st !== 'enter' && Math.abs(q.x - o.x) < 2.2 && q.y >= o.y - 0.5 && q.y <= o.y + 6) killSoldier(o, q.x - Math.sign(q.vx || 1) * 2);   // 파편에는 보병이 다친다
+    const t = hitTest(q.x, q.y, 0.3);
+    if (t && t !== q.src && t.type !== 'runway' && !SHIPS[t.type]) { if (!(q.hitB && q.hitB.has(t))) { (q.hitB = q.hitB || new Set()).add(t); applyDmg(t, 0.8 * k); }
+      const b = BOX[t.type] || { w: 10, h: 6 }; if (q.y > t.y + b.h - 1.5 && q.vy < 0) { q.y = t.y + b.h + 0.3; q.vy = -q.vy * 0.3; q.vx *= 0.6; } else { q.vx = -q.vx * 0.35; q.x += Math.sign(q.vx || 1) * 0.6; } return true; } }   // 건물에 부딪혀 튕긴다
+  return false;
+}
+function bldDebris(t) {   // 건물이 부서질 때 조각이 튄다
+  if (!t || SHIPS[t.type] || t.type === 'runway' || t.boss) return; const b = BOX[t.type] || { w: 10, h: 6 }, n = Math.min(7, 3 + Math.round(b.w / 10));
+  for (let i = 0; i < n; i++) FX.push({ k: 'bit', deb: true, src: t, x: t.x + (Math.random() - 0.5) * b.w * 0.6, y: t.y + b.h * (0.4 + Math.random() * 0.5), vx: (Math.random() - 0.5) * 40, vy: 10 + Math.random() * 20, r: Math.random() * 6, vr: (Math.random() - 0.5) * 16, life: 9, t: 0 });
+}
 function stepFx(dt) {
   faunaStep(dt);
   stepWrecks(dt);
@@ -723,6 +739,7 @@ function stepFx(dt) {
     if (q.deb) {
       if (!q.rest) {
         q.vy -= GRAV * 1.3 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt;
+        debHit(q, false);
         const xr = q.x - ship.x;
         if (xr > -2 && xr < DECK_L + 2 && q.y <= DECK_Y + 0.6 && q.y > DECK_Y - 4 && q.vy < 0) {   // 갑판에 튕긴다
           q.y = DECK_Y + 0.6; q.vy = -q.vy * 0.35; q.vx = ship.v + (q.vx - ship.v) * 0.55; q.vr *= 0.5;
@@ -733,6 +750,7 @@ function stepFx(dt) {
       } else if (!q.gnd) q.x = ship.x + q.xr;
     } else if (q.k === 'drum') {   // 날아가는 드럼통: 회전하며 포물선을 그리고 땅에서 튀다가 터진다
       q.vy -= 26 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt;
+      if (debHit(q, true) && q.bn < 2) q.bn++;
       if (Math.random() < dt * 24) FX.push({ k: Math.random() < 0.5 ? 'fire' : 'smoke', x: q.x, y: q.y, vx: 0, vy: 1, life: 0.5, t: 0, s: 1.2 });
       const gq = Math.max(0, gh(q.x));
       if (q.y <= gq + 0.6 && q.vy < 0) {
@@ -1752,8 +1770,7 @@ function ebVsUnits(b) {   // 적의 탄이 다른 유닛에 맞았는가 (맞았
   if (wingAir() && Math.abs(b.x - WG.x) < 6 && Math.abs(b.y - WG.y) < 2.6) { wingHurt((b.dmg || 3) * 0.65); return done(); }
   const t = unitHit(b.x, b.y, 0.5);
   if (t && t !== b.own) { gunHitTarget(t, { x: b.x, y: b.y, dm: k * (boom ? 4 : 1) / gunK() }); return done(); }
-  const o = SOLD.find(o => o.alive && o !== b.own && o.st !== 'enter' && Math.abs(b.x - o.x) < 4.5 && b.y >= o.y - 0.5 && b.y <= o.y + 8);
-  if (o) { killSoldier(o); return done(); }
+  // 적 화기의 탄은 자기편 보병을 다치게 하지 않는다 (사용자 요청)
   if (inCarrier(b.x, b.y)) { carrierChip(0.02 * (b.dmg || 3) * (boom ? 5 : 1), b.x, b.y); return done(); }
   return false;
 }
@@ -4310,7 +4327,7 @@ function applyDmg(t, d) {
   if (t.type === 'barracks' && t.crew > 0) { t.exitQ = Math.min(10, t.crew); t.exitT = G.t + 4; t.crew = 0; }   // 막사가 부서지고 4초 뒤부터 안에 있던 병사가 1초에 한 명씩 뛰쳐나온다   // 막사가 부서지면 안에 있던 병사(5~10명)가 모두 뛰쳐나와 섬을 떠돈다
   t.crew = 0;
   if (t.type === 'bunker' && t.inside > 0) { t.inside = 0; t.repT = 0; }   // 수리하러 들어간 병사는 벙커와 함께 죽는다 (병사가 나오는 건 막사뿐)
-  t.alive = false; t.burn = G.t + 9; t.deadT = G.t; if (G.m) G.m.kills++; onKill(t.type, t.x, t.y + ((BOX[t.type] && BOX[t.type].h) || 6));
+  t.alive = false; t.burn = G.t + 9; t.deadT = G.t; bldDebris(t); if (G.m) G.m.kills++; onKill(t.type, t.x, t.y + ((BOX[t.type] && BOX[t.type].h) || 6));
   if (t.hq && G.m && !G.m.hqDown) { G.m.hqDown = G.t; addMoney(400 + 100 * ((G.cur && G.cur.lvl) || 1)); sfx('green'); logEv(LANG === 'ko' ? '🚩 적 지휘소 파괴! 병사들이 혼란에 빠졌습니다' : '🚩 Command post destroyed! The troops panic', '#ffd84a'); }
   explode(t.x, t.y + 2, t.type === 'fuel' ? 30 : SHIPS[t.type] ? 18 : 10, t.type === 'fuel' ? 'bomb' : 'none', false);
   if (t.type === 'fuel' && twOn('ammo') && G.m) (G.m.chainQ = G.m.chainQ || []).push({ x: t.x, y: t.y + 2, at: G.t + 0.35 });
@@ -4320,7 +4337,7 @@ function applyDmg(t, d) {
     for (let i = 0; i < 40; i++) FX.push({ k: 'fire', x: t.x + (Math.random() - 0.5) * 9, y: t.y + 1 + Math.random() * 4, vx: (Math.random() - 0.5) * 34, vy: 10 + Math.random() * 34, life: 1.2 + Math.random() * 1.6, t: 0, s: 4 + Math.random() * 6 });
     for (let i = 0; i < 12; i++) FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * 8, y: t.y + 6, vx: (Math.random() - 0.5) * 14, vy: 8 + Math.random() * 14, life: 2.4 + Math.random() * 1.6, t: 0, s: 4 + Math.random() * 5 });
     const dcols = ['#8a5a32', '#7d5230', '#946238', '#855630', '#8f5c34'];
-    for (let i = 0; i < 12; i++) FX.push({ k: 'drum', x: t.x + (Math.random() - 0.5) * 7, y: t.y + 2 + Math.random() * 5, vx: (Math.random() - 0.5) * 46, vy: 16 + Math.random() * 30, vr: (Math.random() - 0.5) * 16, r: Math.random() * 6, c: dcols[i % 5], life: 5, t: 0, bn: 0 });
+    for (let i = 0; i < 12; i++) FX.push({ k: 'drum', src: t, x: t.x + (Math.random() - 0.5) * 7, y: t.y + 2 + Math.random() * 5, vx: (Math.random() - 0.5) * 46, vy: 16 + Math.random() * 30, vr: (Math.random() - 0.5) * 16, r: Math.random() * 6, c: dcols[i % 5], life: 5, t: 0, bn: 0 });
   }
   if (SHIPS[t.type] && CLS(t.type) !== 'dd') G.toast = { text: (USHIP[t.type] ? SHIP_NAME[t.type] : CLS(t.type) === 'cv' ? 'Enemy carrier' : 'Enemy battleship') + ' sunk!', grade: 'green', until: G.t + 3.5 };
 }

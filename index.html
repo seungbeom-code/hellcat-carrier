@@ -7347,7 +7347,10 @@ function drawMiniMap(c) {
   if (G.m && G.m.bp && G.m.bp.lair && !G.m.bossDone) { const q = bossIsle(); if (q) { const xc = (q.a + q.b) / 2, pu = 0.55 + 0.45 * Math.sin(G.t * 4); c.fillStyle = 'rgba(255,70,50,' + pu + ')'; c.beginPath(); c.arc(mx(xc), base - gh(xc) * vf - 9, 3.2, 0, 7); c.fill(); c.fillStyle = '#ffd0c8'; c.font = '900 8px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('BOSS', mx(xc), base - gh(xc) * vf - 14); c.textAlign = 'left'; } }   // 보스 소굴
   if (G.cur && G.cur.goal === 'convoy') { c.fillStyle = '#c8a060'; cvDepots().forEach(d => c.fillRect(mx(d.x) - 2, base - gh(d.x) * vf - 4, 4, 3)); }   // 수송대: 섬 끝의 보급 창고
   if (G.m && G.m.ph) { const pu = 0.6 + 0.4 * Math.sin(G.t * 5); c.fillStyle = 'rgba(255,214,80,' + pu + ')'; G.m.ph.forEach(q => { if (!q.done) { c.beginPath(); c.arc(mx(q.x), base - gh(q.x) * vf - 7, 2.2, 0, 7); c.fill(); } }); }   // 정찰: 아직 안 찍은 곳
-  c.fillStyle = '#ff8a5c'; ENE.forEach(e => { if (!e.dead) c.fillRect(mx(e.x) - 1, base - clamp(e.y / CEIL, 0, 1) * (h - 7) - 3, 2, 2); });
+  ENE.forEach(e => { const ex = mx(e.x), ey = base - clamp(e.y / CEIL, 0, 1) * (h - 7) - 3;
+    if (!e.dead) { c.fillStyle = '#ff8a5c'; c.fillRect(ex - 1, ey, 2, 2); return; }
+    const d = Math.sign(e.vx) || 1; c.strokeStyle = 'rgba(205,212,220,0.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ex, ey + 1); c.lineTo(ex - d * 4, Math.max(y0 + 1, ey - (e.slide ? 0.5 : 3.5))); c.stroke();
+    c.fillStyle = Math.sin(G.t * 16) > 0 ? '#ffe14a' : '#ff4a2a'; c.fillRect(ex - 1.25, ey - 0.25, 2.5, 2.5); });   // 적기: 추락하는 것은 연기 꼬리를 달고 깜빡이며, 땅에서 멈추거나 바다에 떨어질 때까지 보인다
   PROJ.forEach(q => { if (q.k !== 'r' && q.k !== 'm' && q.k !== 't') return; c.fillStyle = q.k === 'r' ? '#ffb347' : q.k === 't' ? '#7fd8ff' : '#f2f2f2'; c.beginPath(); c.arc(mx(q.x), base - clamp(Math.max(0, q.y) / CEIL, 0, 1) * (h - 7) - 2, 1.6, 0, 7); c.fill(); });   // 내가 쏜 로켓(주황), 폭탄(흰색), 어뢰(하늘색)
   drawMiniBoss(c);
   c.fillStyle = '#c3ccd6'; c.fillRect(mx(ship.x), base - 3, Math.max(8, mx(ship.x + DECK_L) - mx(ship.x)), 3); c.fillRect(mx(ship.x + DECK_L / 2), base - 6, 3, 3);

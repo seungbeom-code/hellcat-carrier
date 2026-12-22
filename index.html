@@ -5785,7 +5785,7 @@ function autoNeedHome() {   // 돌아갈 때: 임무 완료, 연료·체력 부�
   const m = G.m; if (!m) return false;
   const far = Math.abs(p.x - (ship.x + DECK_L / 2));
   if (m.obj || p.fuel < p.fuelMax * (0.2 + far / 55000) || p.hp < 35) return true;   // 연료: 항모에서 멀수록 일찍 돌아간다
-  const L = p.loaded || {}, noWpn = (L.rk || L.bm) && p.ammo.rk <= 0 && p.ammo.bm <= 0 && money() >= 300, noGun = p.ammo.gun < gunPer() && p.ammo.rk <= 0 && p.ammo.bm <= 0 && !(p.ammo.tp > 0);
+  const L = p.loaded || {}, noWpn = (L.rk || L.bm || (G.cur.goal === 'capture' && p.ammo.gun < gunMax() * 0.8)) && p.ammo.rk <= 0 && p.ammo.bm <= 0 && money() >= 300 && (G.cur.goal !== 'capture' || parkedLeft() > 0 || TARGETS.some(t => t.alive && t.type !== 'runway' && !SHIPS[t.type])), noGun = p.ammo.gun < gunPer() && p.ammo.rk <= 0 && p.ammo.bm <= 0 && !(p.ammo.tp > 0);
   return !!noWpn || noGun;   // 기관총탄까지 다 쓰면 보급받으러 간다   // 산 로켓을 다 쓰고 살 돈이 있으면 다시 사러 간다
 }
 function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가까운 적기, 없으면 가장 가까운 목표, 없으면 바다 쪽
@@ -5817,16 +5817,16 @@ function autoLand(D, dt, K) {   // 항모로 돌아가 착함: 멀리서 3도쯤
   const dir = p.s > 0 ? 1 : -1, touchXr = dir > 0 ? 100 : 310, dx = (ship.x + touchXr - p.x) * dir, deckH = DECK_Y + WH;
   let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * 45));
   let l = 0, r = 0, gd;
-  let landNear = false; for (let k = -7; k <= 7; k++) if (gh(p.x + k * 100) > 0) { landNear = true; break; }   // 섬 위나 섬 가까이에서는 470 m로 높이 날아 섬의 대공 사격(650~700 m)을 피한다
-  const cruise = landNear ? 470 : 150;
+  let landNear = TARGETS.some(t => t.alive && ACE_ARMED[t.type] && Math.abs(t.x - p.x) < 900);   // 섬 위나 섬 가까이에서는 470 m로 높이 날아 섬의 대공 사격(650~700 m)을 피한다
+  const cruise = landNear ? 470 : Math.max(150, ground + 90), GL = 0.17, GL0 = 750;   // GL: 멀리서 내려오는 기울기, GL0: 여기부터는 완만한 착함 경사
   const xr0 = p.x - ship.x, inZone = dir > 0 ? xr0 > -20 && xr0 < 220 : xr0 < DECK_L + 20 && xr0 > 125;   // 와이어 구역 안: 아직 내려앉을 수 있다
   if (dx < 0 && inZone && p.y - deckH < 15) gd = -0.06;
   else if (dx < 0) {   // 항모가 뒤에 있다: 충분히 멀어진 뒤 돌아선다
-    if (-dx > 1300 * TOL && p.turn <= 0 && kts() > TURN_KT + 5 && p.y - ground > 60) { if (dir > 0) l = 1; else r = 1; }   // 착함 속도가 2배라 거리도 2배로 잡는다
+    if (-dx > Math.max(1500, GL0 + 150 + (p.y - 60) / GL) && p.turn <= 0 && kts() > TURN_KT + 5 && p.y - ground > 60) { if (dir > 0) l = 1; else r = 1; }   // 착함 속도가 2배라 거리도 2배로 잡는다
     gd = clamp((cruise - p.y) * 0.01, -0.1, 0.15);
   } else {
-    const yd0 = Math.min(150, deckH + 0.5 + dx * 0.06 / TOL), onPath = !landNear && yd0 < 150, yd = landNear ? cruise : yd0;   // 착함 경사선이 순항 높이와 만나는 곳부터 이어서 내려온다 (갑자기 27 m 뚝 떨어지던 것 고침)   // 2배 속도: 2배 멀리서부터 절반 기울기로 내려온다 (내려오는 속도는 예전과 같다)   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
-    gd = !onPath ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : -0.06 / TOL + clamp((yd - p.y) * 0.015, -0.08, 0.08);
+    const yF = deckH + 0.5 + dx * 0.06 / TOL, steep = dx > GL0, yd0 = steep ? deckH + 0.5 + GL0 * 0.06 / TOL + (dx - GL0) * GL : yF, onPath = yd0 < (landNear ? 470 : Math.max(400, ground + 90)), yd = onPath ? yd0 : landNear ? cruise : Math.min(400, Math.max(p.y, cruise));   // 착함 경사선이 순항 높이와 만나는 곳부터 이어서 내려온다 (갑자기 27 m 뚝 떨어지던 것 고침)   // 2배 속도: 2배 멀리서부터 절반 기울기로 내려온다 (내려오는 속도는 예전과 같다)   // 닿는 지점에서 바퀴가 갑판에 닿도록 조금 아래를 겨눈다
+    gd = !onPath ? clamp((yd - p.y) * 0.01, -0.12, 0.12) : steep ? clamp(-GL + (yd - p.y) * 0.004, -0.27, 0.05) : -0.06 / TOL + clamp((yd - p.y) * 0.015, -0.08, 0.08);
     if (dx < 70 * TOL && p.y - deckH < 6) gd = -0.025 / TOL;   // 닿기 직전에는 살짝 들어 부드럽게
   }
   const gm = Math.atan2(p.vy, Math.abs(p.vx)), er = gd - gm, near = dx >= 0 && dx < 700 * TOL && p.gear; let u = Math.abs(er) < (near ? 0.006 : 0.003) ? 0 : clamp(er * (near ? 11 : 12) - D.rate * 2.5, -1, 1);   // 바퀴를 내린 마지막 접근에서는 손을 떼고 게임의 착함 경사 유지에 맡긴다 (크게 벗어날 때만 고친다)
@@ -5839,6 +5839,7 @@ function autoLand(D, dt, K) {   // 항모로 돌아가 착함: 멀리서 3도쯤
   if (kts() < stallKt() * 1.15) u = Math.min(u, 0);   // 느리면 당기지 않는다 (실속 방지)
   { const xr = p.x - ship.x, ahead = dir > 0 ? -xr : xr - DECK_L, vx = Math.max(1, Math.abs(p.vx)); if (!(xr > 2 && xr < DECK_L - 2) && (ahead > 0 ? ahead < vx * 0.7 && p.y + Math.min(0, p.vy) * (ahead / vx) < deckH + 0.6 : p.y + Math.min(0, p.vy) * 0.6 < deckH + 3.5)) u = 1; }   // 갑판 밖에서는 선체에 부딪히지 않게 (다가갈 때는 고물에 닿기 직전만 본다: 예전엔 500 m 앞에서부터 들어 올려 갑판 위로 너무 높게 들어왔다)   // 갑판 밖에서는 선체에 부딪히지 않게
   if (p.y - ground < 50 && ground > 0) u = 1;
+  else if (Math.abs(dx) > 1000 && p.turn <= 0 && p.y > 60) { const v = aceDodge(); if (Math.abs(v) > 1.2) u = clamp(u * 0.35 + Math.sign(v) * Math.min(1, Math.abs(v) / 4), -1, 1); }   // 돌아가는 길에도 탄을 피한다
   K(u, l, r, false);
 }
 // 자동 조종 무기 운용: 실은 무기와 표적에 맞춰 공격 방법을 고른다
@@ -5860,6 +5861,121 @@ function aiScore(t, dist) {
   return sc;
 }
 const BOTF = () => !!G.auto || G.scene === 'title';   // 자동 조종 또는 첫 화면 데모가 비행기를 몰고 있다
+// ───────── 에이스 조종사: 섬을 공격하는 작전의 자동 조종 (자동 버튼과 첫 화면 데모가 함께 쓴다) ─────────
+// 1) 지금 쏘면 로켓이 어디에 떨어질지 미리 날려 보고, 맞을 때만 쏜다  2) 적 화기 사거리(800m) 밖에서 여러 목표를 연달아 부수고 돌아선다  3) 대기 중인 적기는 뜨기 전에 먼저  4) 적기에게도 로켓을 쏜다  5) 날아오는 탄을 보고 비켜난다
+const ACE = { far: 1950, brk: 930, out: 1350, alt: 330, gunOut: 700, jink: 1, tol: 1 };
+const ACE_ARMED = { pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
+function aceTree(im) {   // 떨어지기 직전 길에 나무가 있는가 (나무에 걸리면 절반은 거기서 터진다)
+  const n = ACE_PATH.length; for (let i = Math.max(2, n - 12); i < n; i += 2) { const x0 = ACE_PATH[i - 2], y0 = ACE_PATH[i - 1], x1 = ACE_PATH[i], y1 = ACE_PATH[i + 1]; for (let k = 1; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8, y = y0 + (y1 - y0) * k / 8; if (Math.abs(x - im.x) < 6) return false; const t = hitTree(x, y); if (t && y <= t.y + t.H * 0.5) return true; } }
+  return false;
+}
+function aceTasks() {   // 부술 것들: 건물·포, 활주로에 대기 중인 적기, 병사
+  const L = [];
+  for (const t of TARGETS) {
+    if (!t.alive) continue;
+    if (t.type === 'runway') { for (const pl of rwPk(t)) if (pl.st === 'park' || pl.st === 'roll') { const q = pl._ai || (pl._ai = { parked: true, pl }); q.x = t.x + pl.x; q.y = t.y; q.w = 14; q.h = 6; q.hp = 1; q.pr = 3.2; q.vx = pl.st === 'roll' ? t.pf * pl.v : 0; L.push(q); } continue; }
+    if (SHIPS[t.type]) continue;
+    const b = BOX[t.type], q = t._ai || (t._ai = { t }); q.x = t.x; q.y = t.y; q.w = b.w; q.h = b.h * hFac(t); q.hp = t.hp; q.pr = AI_THREAT[t.type] || 1; q.vx = 0; L.push(q);
+  }
+  return L;
+}
+function aceRkDmg(q, x, y) {   // (x, y)에서 터진 로켓이 이 목표에 주는 피해
+  const R = RK(), r = R.r;
+  if (q.parked) return Math.hypot(q.x - x, (q.y + 3 - y) * 0.7) <= r + 3 ? 1 : 0;
+  if (q.o) return Math.abs(q.x - x) < r + 1 && Math.abs(q.y - y) < r + 6 ? 1 : 0;
+  const dx = Math.max(0, Math.abs(x - q.x) - q.w / 2), dy = y < q.y ? q.y - y : y > q.y + q.h ? y - q.y - q.h : 0, d = Math.hypot(dx, dy); if (d > r - 0.5) return 0;
+  return (DMG.rocket[q.t.type] ?? 8) * 3 * R.mul * aiWarK() * enK(RKid()) * (d <= 2.5 ? 1 : 1 - 0.6 * d / r);
+}
+const ACE_PATH = [];   // 지금 쏘면 로켓이 지나갈 길 (0.05초 간격)
+function acePath(L) {   // 로켓을 미리 날려 본다: 처음 닿는 곳을 돌려준다
+  const [fvx, fvy] = fireVel(), cs = Math.cos(p.th), sn = Math.sin(p.th), dt = 1 / 60; let x = p.x + cs * 8, y = p.y + sn * 8 - 1, vx = fvx + cs * 130, vy = fvy + sn * 130, dist = 0, n = 0; ACE_PATH.length = 0;
+  for (let i = 0; i < 420; i++) {
+    const sp = Math.hypot(vx, vy); dist += sp * dt; if (dist > ROCKET_RANGE - 20) break;
+    if (sp < ROCKET_V) { vx += vx / sp * 260 * dt; vy += vy / sp * 260 * dt; } vy -= 1.2 * dt; x += vx * dt; y += vy * dt;
+    if (i % 3 === 2) { ACE_PATH.push(x, y); n++; }
+    if (y < 110) {
+      for (const q of L) if (!q.parked && !q.o && Math.abs(x - q.x) <= q.w / 2 + 1.5 + Math.abs(vx) * dt * 0.5 && y >= q.y - 1.5 && y <= q.y + q.h + 1.5) return { x, y, t: i * dt, hit: q };
+      const g = gh(x); if (y <= Math.max(0, g)) return { x, y: Math.max(y, g), t: i * dt, ground: g > 0 };
+    }
+  }
+  return { x, y, t: 9, none: true };
+}
+function aceDodge() {   // 곧 내 자리를 지날 탄을 보고 비켜날 쪽과 급한 정도를 돌려준다 (+ 위, - 아래)
+  let v = 0; for (const b of EB) { const rx = b.x - p.x, rv = b.vx - p.vx; if (Math.abs(rx) > 700 || rx * rv >= 0) continue; const t = -rx / rv; if (t > 1.1 || t < 0.05) continue; const dy = b.y + b.vy * t - p.y - p.vy * t; if (Math.abs(dy) < 9) v -= (dy >= 0 ? 1 : -1) * (1 - Math.abs(dy) / 10) * (b.dmg || 3) / (0.3 + t); }
+  return v;
+}
+function acePilot(D, dt, K, auto) {
+  if (D.acT > G.t - 1 / 75 && D.acT <= G.t) return; D.acT = G.t;   // 한 프레임에 한 번만 생각한다 (휴대폰 부담을 줄인다)
+  const dir = p.s > 0 ? 1 : -1, V = Math.max(1, Math.hypot(p.vx, p.vy)), gam = Math.atan2(p.vy, Math.abs(p.vx)), lp = levelPitch(), hr = D.rate || 0;
+  let l = 0, r = 0, u = 0, fire = false; const back = () => { if (dir > 0) l = 1; else r = 1; }, ahead = x => (x - p.x) * dir;
+  const L = aceTasks(), rk = p.ammo.rk;
+  // 이미 날아가고 있는 로켓이 줄 피해를 빼서, 같은 곳에 헛쏘지 않는다
+  for (const q of L) q.need = q.hp;
+  for (const s of PROJ) if (s.k === 'r' && s.aiI) for (const q of L) { const d = aceRkDmg(q, s.aiI.x, s.aiI.y); if (d > 0) q.need -= d; }
+  const live = L.filter(q => q.need > 0.05), bl = L.length > 0;
+  for (const o of SOLD) if (o.alive && o.st !== 'enter') { const q = o._ai || (o._ai = { o }); q.x = o.x; q.y = o.y; q.w = 5; q.h = 6; q.hp = 1; q.need = 1; q.pr = 0; q.vx = o.dir * o.v; for (const s of PROJ) if (s.k === 'r' && s.aiI && aceRkDmg(q, s.aiI.x, s.aiI.y)) q.need = 0; if (q.need > 0) live.push(q); }
+  let guns = 0; for (const q of live) if (q.t && ACE_ARMED[q.t.type] && ahead(q.x) > -250 && ahead(q.x) < 1100) guns += ACE_ARMED[q.t.type];   // 앞길에서 나를 쏠 화기의 수
+  const brave = ACE.tol * (p.hp > 75 ? 3.2 : p.hp > 55 ? 2.1 : 1.05) * (1 - 0.02 * ((G.cur && G.cur.lvl) || 1)), hot = guns > brave && (rk > 0 || p.hp < 50);   // 로켓이 없으면 기관총 사거리까지 들어가야 하므로 더 대담하게
+  // 땅까지 여유: 앞쪽 지형을 보고, 지금 각도에서 빠져나오는 데 드는 높이와 비교한다
+  let ground = 0; for (let k = 0; k <= 8; k++) ground = Math.max(ground, gh(p.x + dir * k * Math.max(35, V * 0.3)));
+  const agl = p.y - ground, sink = Math.max(0, -p.vy), room = 32 + sink * 0.5 + V * V * (1 - Math.cos(Math.min(0, gam))) / 70;
+  // 적기: 앞쪽에 있으면 상대하고, 다가오는 적기가 멀리 뒤에 있으면 돌아서서 맞는다
+  let en = null, ed = 1e9, near = null, nd = 1e9;
+  for (const e of ENE) { if (e.dead) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < nd) { nd = d; near = e; } const a = Math.abs(Math.atan2(e.y - p.y, Math.max(1, ahead(e.x)))); if (ahead(e.x) > 25 && a < 0.75 && d < 1250 && d * (1 + a) < ed) { ed = d * (1 + a); en = e; } }
+  if (!near || nd > 2600) near = null;
+  const steerTo = (want, lo) => clamp((clamp(want, lo, 0.75) - lp) * 15 - hr * 1.5, -1, 1), rel = a => dir > 0 ? angd(a, 0) : angd(Math.PI, a);
+  const lowLim = agl < room + 40 ? -0.08 : agl < room + 120 ? -0.35 : -0.72;
+  const im = rk > 0 && !(p.turn > 0) ? acePath(L) : null; let alt = Math.max(ACE.alt, ground + 200), want = null, aimT = null, busy = false;
+  if (en) {   // 공중전: 기관총은 앞지름 각도로, 로켓은 만나는 자리로
+    const ld = leadAim(en); busy = true;
+    if (ld) { want = ld.ang; u = steerTo(rel(ld.ang), lowLim); if (ld.dist < 680 && Math.abs(angd(ld.ang, p.th)) < Math.max(0.03, Math.atan2(6, ld.dist)) + (GN().spread || 0.02) * 0.5) fire = true; }
+    else { want = Math.atan2(en.y - p.y, en.x - p.x); u = steerTo(rel(want), lowLim); }
+  }
+  let shot = false;
+  if (rk > 0 && im && G.t >= p.rkT && !(p.turn > 0)) {
+    for (const e of ENE) { if (e.dead || shot || G.t < (e._rkT || 0)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d > 900 || d < 60 || ahead(e.x) < 0) continue;   // 적기에 로켓: 날아가는 동안 적기가 움직일 자리와 겹치면 쏜다
+      const w = e.rv ? 0 : (e.wh || 0); for (let i = 0, t = 0.05, ex = e.x, ey = e.y, h = e.h; i < ACE_PATH.length && t < 1.7; i += 2, t += 0.05) { h += w * 0.05; ex += Math.cos(h) * e.v * 0.05; ey += Math.sin(h) * e.v * 0.05; if (Math.abs(ACE_PATH[i] - ex) < 14 && Math.abs(ACE_PATH[i + 1] - ey) < 4.5 - t) { shot = true; e._rkT = G.t + 0.45; break; } } }
+  }
+  if (!busy) {
+    const canRk = q => ahead(q.x) < ACE.far && ahead(q.x) > 160 && (p.y - q.y) / Math.max(1, ahead(q.x)) < 0.75;
+    let best = 1e9; const bore = im ? rel(Math.atan2(im.y - p.y, im.x - p.x)) : lp;
+    if (rk > 0) for (const q of live) if (q.need > 0 && canRk(q) && !(q.o && (bl || ahead(q.x) < 480))) {   // 다음 목표: 위협이 크고, 기수를 조금만 돌려도 되는 것
+      const dx = ahead(q.x), a = rel(Math.atan2(q.y + 3 - p.y, q.x - p.x)); const sc = Math.abs(a - bore) * 9 - q.pr * 0.55 + Math.abs(dx - 1250) / 900 - (q === D.aim ? 0.5 : 0); if (sc < best) { best = sc; aimT = q; } }
+    D.aim = aimT;
+    const fwdL = live.filter(q => ahead(q.x) > 120), bkL = live.filter(q => ahead(q.x) <= 120), dn = fwdL.length ? Math.min(...fwdL.map(q => ahead(q.x))) : 1e9, db = bkL.length ? Math.min(...bkL.map(q => -ahead(q.x))) : 1e9;
+    let gT = null; if ((!aimT || !bl) && !hot) for (const q of live) { const dx = ahead(q.x); if (dx > 70 && dx < 900 && (q.o || q.parked || rk <= 0 || aiGunOK(q.t)) && (!gT || dx < ahead(gT.x))) gT = q; }   // 기관총으로 훑을 것
+    if (aimT) {
+      const tx = aimT.x + (aimT.vx || 0) * (im ? Math.min(im.t, 4) : 2), a = rel(Math.atan2(aimT.y + Math.min(aimT.h * 0.5, 5) - p.y, tx - p.x)), er = a - bore; u = clamp(er * 15 - hr * 1.5, -1, 1); if (lp < -0.8) u = Math.max(u, 0); busy = true;
+      if (agl < room + 25) { u = 1; }
+    } else if (gT) { const a = rel(Math.atan2(gT.y + Math.min(gT.h * 0.5, 3) - p.y, gT.x - p.x)); u = steerTo(a, -0.6); busy = true; if (agl < room) u = 1;
+      const d = Math.hypot(gT.x - p.x, gT.y - p.y); if (d < 760 && Math.abs(angd(Math.atan2(gT.y + Math.min(gT.h * 0.5, 3) - p.y, gT.x - p.x), p.th)) < Math.max(0.02, 3.5 / d) + 0.008) fire = true; }
+    if (!busy) u = clamp((alt - p.y) * 0.02 - p.vy * 0.05, -1, 1);
+    // 돌아서기: 앞에 남은 것이 없거나, 쏠 만큼 쏘고 적 사거리에 닿기 직전이면 돌아선다
+    const canT = p.turn <= 0 && kts() > TURN_KT + 5 && agl > 70, outR = rk > 0 ? ACE.out : ACE.gunOut;
+    if (canT && G.t > (D.tuT || 0)) {
+      const danger = hot && fwdL.some(q => q.t && ACE_ARMED[q.t.type] && ahead(q.x) < ACE.brk && ahead(q.x) > 250), cF = Math.max(0, dn - 1400) / 140, cB = 3.2 + Math.max(0, db - 1400) / 140;
+      if (dn > 1e8 && db < 1e8 && db > outR) { D.tuT = G.t + 1; D.rev = G.t + 0.3; }
+      else if (bl && danger) { D.tuT = G.t + 1; D.rev = G.t + 0.3; D.run = G.t; }
+      else if (dn < 1e8 && db > outR && cF > cB + 2) { D.tuT = G.t + 1; D.rev = G.t + 0.3; }
+    }
+  }
+  if (near && !en && p.turn <= 0 && ahead(near.x) < -60 && nd > 380 && nd < 1700 && kts() > TURN_KT + 5 && agl > 70 && G.t > (D.enT || 0)) { D.enT = G.t + 5; D.rev = G.t + 0.3; }
+  if (G.t < (D.rev || 0) && p.turn <= 0) { back(); if (Math.abs(gam) > 0.4) u = gam > 0 ? -1 : 1; else u = clamp(-gam * 6, -1, 1); }
+  // 쏘기: 예상 낙하점에서 아직 부술 것이 있는 목표가 충분히 다치면 쏜다
+  if (!shot && !fire && rk > 0 && im && !im.none && G.t >= p.rkT && !(p.turn > 0)) for (const q of live) if (q.need > 0) {
+    const x0 = q.x; if (q.vx) q.x += q.vx * im.t; const d = aceRkDmg(q, im.x, im.y); q.x = x0; if (d <= 0) continue;
+    const full = q.t ? (DMG.rocket[q.t.type] ?? 8) * 3 * RK().mul * aiWarK() * enK(RKid()) : 1; if (q.o && bl) continue; if (d >= Math.min(q.need, full * 0.7)) { if (!(im.tree === undefined ? im.tree = aceTree(im) : im.tree) || Math.abs(im.x - p.x) < 420 || rk > live.length * 1.5 + 2) shot = true; break; } }
+  // 탄 피하기: 곧 내 자리를 지날 탄이 있으면 위아래로 비켜난다. 뒤에서 겨누는 적기가 있으면 계속 흔든다
+  const dod = ACE.jink ? aceDodge() : 0;
+  if (Math.abs(dod) > 1.2 && !(aimT && shot)) { const s = Math.sign(dod); u = clamp(u * 0.35 + s * Math.min(1, Math.abs(dod) / 4), -1, 1); }
+  if (u > 0) { const lim = clamp((kts() - stallKt() * 1.25) / 90 * 0.6, 0, 0.5); if (gam > lim) u = gam > lim + 0.12 ? -1 : 0; }   // 속도가 모자라면 가파르게 오르지 않는다
+  { const fd = p.vx >= 0 ? 1 : -1; for (const b of BALLOONS) if (b.alive) { const a = (b.x - p.x) * fd; if (a > -30 && a < 120 + V * 2.5 && p.y < b.gy + b.h + 28) u = 1; } }
+  if (agl < room) u = 1; else if (agl < room + 14) u = Math.max(u, 0);
+  if (p.y > MAX_ALT - 200) u = Math.min(u, 0);
+  if (!l && !r && p.turn <= 0 && V < 178) { if (dir > 0) r = 1; else l = 1; }   // 가는 쪽 키: 출력을 최대로
+  K(u, l, r, fire && !shot);
+  if (shot) { const n0 = PROJ.length; fireRocket(); for (let i = n0; i < PROJ.length; i++) if (PROJ[i].k === 'r') { PROJ[i].aiI = im && !im.none ? { x: im.x, y: im.y } : null; } }
+}
 function demoBot(dt, auto) {
   const D = auto ? G.auto : G.demo, S = auto || G.scene === 'title'; D.t += dt;   // S: 똑똑한 조종 (자동 버튼과 첫 화면 데모가 같은 머리를 쓴다)
   { const lp = levelPitch(); D.rate = D.lpPrev === undefined || p.turn > 0 || p.mode !== 'air' ? 0 : clamp(angd(lp, D.lpPrev) / dt, -3, 3); D.lpPrev = lp; }   // 기수가 도는 속도 (제동용)
@@ -5875,6 +5991,7 @@ function demoBot(dt, auto) {
   if (p.mode === 'taxi' || p.mode === 'deck') { K(p.mode === 'deck' && kts() >= TAKEOFF_KT ? 1 : 0, 0, 1); return; }
   if (p.mode !== 'air') { K(0); return; }
   if (auto && !p.off && autoNeedHome()) { autoLand(D, dt, K); return; }
+  if (G.cur && G.cur.goal === 'capture' && !TARGETS.some(t => t.alive && SHIPS[t.type]) && !BIGS.some(b => b.alive) && !(G.bossT && G.bossT.alive) && !(p.ammo.bm > 0) && !ENE.some(e => !e.dead && (e.type === 'd4y' || e.type === 'b6n'))) { acePilot(D, dt, K, auto); return; }   // 섬 탈환 작전은 에이스 조종사가 맡는다
   const tks = S && G.cur && G.cur.goal === 'convoy' ? TARGETS.filter(t => t.type === 'truck' && t.alive).map(t => t.x) : S && G.cur && G.cur.goal === 'recon' && G.m && G.m.ph ? G.m.ph.filter(q => !q.done).map(q => q.x) : [];   // 수송대 작전: 달리는 트럭 근처만 오간다
   const bz = S && G.bossT && G.bossT.alive && !BOSSES[G.bossT.bk].fly && (p.ammo.rk > 0 || p.ammo.bm > 0) ? G.bossT : null;   // 보스와 싸우는 중
   const fx = TARGETS.filter(t => t.alive && (t.type !== 'runway' || rwPk(t).some(pl => pl.st === 'park' || pl.st === 'roll'))).map(t => t.x), IS = ISLANDS.some(q => !q.cleared) ? ISLANDS.filter(q => !q.cleared) : ISLANDS, A = bz ? bz.x - 1300 : tks.length ? Math.min(...tks) - 300 : Math.min(...(IS.length ? IS.map(q => q.a) : [ship.x + 600]), ...fx), B = bz ? bz.x + 1000 : tks.length ? Math.max(...tks) + 450 : Math.max(...(IS.length ? IS.map(q => q.b) : [ship.x + 2500]), ...fx), dir = p.s > 0 ? 1 : -1;

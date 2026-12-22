@@ -1246,14 +1246,12 @@ function shopTap(m) {
   }
 }
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
-// ───────── 무기고: 기관총 5종(정비창에서 사서 장착), 로켓 4종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
+// ───────── 무기고: 기관총 4종(정비창에서 사서 장착), 로켓 4종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
 const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거나 20mm 기관포로 바꾼다. 한 번 쏠 때 모든 정이 함께 쏘므로 정 수가 많을수록 세고 탄약도 빨리 준다 (정마다 400발, 20mm는 200발)
-  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '🔫', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Two guns. Weak but accurate', dk: '2정. 약하지만 잘 맞는다' },
-  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '🔫', price: 0, buy: 2000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Four guns. About twice the firepower', dk: '4정. 화력이 약 2배' },
-  m2x6: { n: '.50 cal M2 ×6', k: '12.7mm 기관총 ×6', ic: '🔫', price: 0, buy: 5000, rate: 16, dm: 1, spread: 0.02, max: 2400, per: 6, d: 'Six guns. The Hellcat standard', dk: '6정. 헬캣의 표준 무장' },
-  m2x8: { n: '.50 cal M2 ×8', k: '12.7mm 기관총 ×8', ic: '🔫', price: 0, buy: 10000, rate: 16, dm: 1.3, spread: 0.022, max: 3200, per: 8, d: 'Eight guns. A wall of bullets', dk: '8정. 탄막이 두껍다' },
-  c20x2: { n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 9000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Exploding shells, slow fire, x2 to bunkers', dk: '작렬탄. 느리게 쏘지만 한 발이 세다, 벙커에 2배' },
-  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 18000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Four cannons. The strongest guns', dk: '4문. 가장 강한 기관포, 벙커에 2배' }
+  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '🔫', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
+  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '🔫', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
+  c20x2: { n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 5000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'x2 to bunkers', dk: '작렬탄, 벙커에 2배' },
+  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 8000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Strongest, x2 to bunkers', dk: '가장 강함, 벙커에 2배' }
 };
 const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 풀며 강해진다
   r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
@@ -1280,8 +1278,8 @@ const PASS = {
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
-const UNLOCK = { m2x4: ['gun', 1], m2x6: ['gun', 2], m2x8: ['gun', 3], c20x2: ['gun', 3], c20: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
-const LV_REWARD = { 1: ['r3'], 2: ['m2x4'], 3: ['hvar'], 6: ['m2x6'], 7: ['c20x2'], 9: ['m2x8'], 11: ['c20', 'tiny'] };   // 폭탄 보상은 없앴다
+const UNLOCK = { m2x4: ['gun', 1], c20x2: ['gun', 3], c20: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 1: ['r3'], 2: ['m2x4'], 3: ['hvar'], 7: ['c20x2'], 11: ['c20', 'tiny'] };   // 폭탄 보상은 없앴다
 const rwOf = L => [];   // 클리어 보상 없음: 무기는 정비창에서 돈으로 산다   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
 const unlockHint = (id, ko) => (ko ? '정비창에서 구입 ' : 'Buy in Arsenal ') + fmt$((wpnOf(id) || {}).buy || 0), unlockHint_old = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
@@ -3055,8 +3053,23 @@ function setDiff(k) {
   G.diff = k; try { localStorage.setItem('hellcat-diff', k); } catch (_) {} G.pick = undefined; G.next = null; G.menuMsg = ''; G.menuGood = false; syncSave();
 }
 const saveKeyOf = m => m === 'skirmish' ? 'hellcat-save-sk' : m === 'custom' ? 'hellcat-save-cus' : DF().key;   // 모드마다 따로 저장한다 (메인 캠페인은 예전 저장 그대로)
+function migGuns(S) {   // 12.7mm 6정·8정을 가진 저장: 가까운 총으로 바꿔 주고 차액을 돌려준다 (대신 줄 총이 이미 있으면 산 값을 모두)
+  if (!S) return false; let ch = false;
+  const GUN_OLD = { m2x6: ['m2x4', 5000, 2000], m2x8: ['c20x2', 10000, 5000] };   // 없앤 기관총: [대신 주는 총, 산 값, 차액]   // 저장은 맨 처음에 불러오므로 이 표는 함수 안에 둔다
+  for (const id in GUN_OLD) {
+    const [to, full, diff] = GUN_OLD[id], had = !!((S.wown && S.wown[id]) || (S.guns && S.guns[id]));
+    if (had) { const dup = !!((S.wown && S.wown[to]) || (S.guns && S.guns[to])); S.money = (S.money !== undefined ? S.money : 3000) + (dup ? full : diff);
+      if (S.wown) delete S.wown[id]; if (S.guns) delete S.guns[id]; S.wown = S.wown || {}; S.wown[to] = 1; ch = true; }
+    if (S.gun === id) { S.gun = had ? to : 'm2'; ch = true; }
+    if (S.ench && S.ench[id] !== undefined) { S.ench[to] = Math.max(+S.ench[to] || 0, +S.ench[id] || 0); delete S.ench[id]; ch = true; }
+    if (S.unl && S.unl[id]) { delete S.unl[id]; ch = true; }
+  }
+  return ch;
+}
 function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem(key || 'hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; if (!v.v12) { const h = v.v10 ? n => Math.min(MAX_LVL, Math.round((+n || 0) * 1.2)) : n => Math.min(MAX_LVL, Math.ceil((+n || 0) * 0.6)); v.best = h(v.best); v.lvl = Math.max(h(v.lvl), (v.best || 0) + 1); for (const kk of ['st', 'vst']) if (v[kk]) { const o = {}; for (const [L, n] of Object.entries(v[kk])) o[h(L)] = Math.max(o[h(L)] || 0, n); v[kk] = o; } v.v12 = 1; v.v10 = 1; try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {} }   // 작전 20개·10개 저장 → 12개 (바꾼 저장을 바로 써서 두 번 바뀌지 않게)
-  v.lvl = clamp(Math.floor(+v.lvl) || 1, 1, MAX_LVL); if (v.money !== undefined) v.money = Number.isFinite(+v.money) ? Math.max(0, +v.money) : 0; if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; } return v; }
+  v.lvl = clamp(Math.floor(+v.lvl) || 1, 1, MAX_LVL); if (v.money !== undefined) v.money = Number.isFinite(+v.money) ? Math.max(0, +v.money) : 0; if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; }
+  if (migGuns(v)) try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {}
+  return v; }
 function saveProg() { if (G.campOver) return; try { localStorage.setItem(G.saveKey || 'hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
 function inheritSave(fresh) {   // 비행기는 모든 난이도가 함께 쓴다 (정비창 강화·무기 해금은 더 높은 쪽으로 맞춘다)
   const D = DF(); if (G.mode !== 'campaign') return;
@@ -3148,7 +3161,7 @@ function crateRoll(L, win, boost) {
   if (r < 0.35 && parts.length) {   // 장비: 쌀수록 잘 나온다
     let tot = 0; for (const q of parts) tot += 1 / q[2]; let x = Math.random() * tot, pick = parts[0];
     for (const q of parts) { x -= 1 / q[2]; if (x <= 0) { pick = q; break; } }
-    return { k: 'part', bk: pick[0], id: pick[1], tier: pick[2] >= 9000 ? 3 : pick[2] >= 4000 ? 2 : 1 };
+    return { k: 'part', bk: pick[0], id: pick[1], tier: pick[2] >= 8000 ? 3 : pick[2] >= 4000 ? 2 : 1 };
   }
   const q = Math.random(), tier = boost ? (q < 0.35 ? 3 : 2) : q < 0.1 ? 3 : q < 0.38 ? 2 : 1;
   const v = Math.round(([0, 300 + 60 * L, 800 + 130 * L, 2200 + 260 * L][tier] * (0.85 + Math.random() * 0.3) * lose) / 10) * 10;
@@ -5755,6 +5768,8 @@ function snapLoad() {   // 저장해 둔 작전으로 돌아간다: 일시정지
     const R = snapUnpack(S.d, pre);
     for (const k of Object.keys(fresh)) if (typeof fresh[k] === 'function') R.cur[k] = fresh[k];
     G.cur = R.cur; G.isx = x => x; p = R.p; WG = R.WG || null; ISLANDS = R.ISLANDS || [];
+    if (p.ammo) p.ammo.gun = Math.min(p.ammo.gun, gunMax());
+    for (let i = LOOT.length - 1; i >= 0; i--) if (!ITEMS[LOOT[i].it]) LOOT.splice(i, 1);
     DECK_Y = R.sc.DECK_Y; shipBob = R.sc.shipBob; RUNWAY_L = R.sc.RUNWAY_L; HP_K = R.sc.HP_K; prevRev = false;
     FX.length = 0; CHAT.length = 0; for (const k in keys) keys[k] = false; try { touchClear(); } catch (_) {}
     G.scene = 'play'; G.paused = true; G.askQuit = false; G.help = false; G.settings = false; G.upg = false; G.files = false; G.medals = false; G.demoBoot = false;

@@ -1173,7 +1173,7 @@ const smooth = k => k * k * (3 - 2 * k);
 function overElev() { return p.mode === 'taxi' && p.flip <= 0 && G.t >= p.lock && Math.abs(p.xr - ELEV_C) <= ELEV_R && (p.xr - ELEV_C) * p.s <= 3; }   // 중앙을 3m 넘게 지나쳤으면 안 된다: 돌아서서 다시 와야 한다 (뒤로 가지 않는다)
 function hangarOpen() { return p.mode === 'lift' && !!p.el && p.el.st === 'pick'; }
 // ───────── 달러: 처음에 기본으로 지급받고, 적을 부수면 현상금, 작전에 성공하면 보수. 로켓과 강화를 산다 (기관총과 탄은 무료) ─────────
-const START_MONEY = 5000;   // 처음 지급: 기본 로켓을 가득 싣고도 강화 하나를 살 수 있는 돈
+const START_MONEY = 1000;   // 처음 지급: 기본 로켓을 두 번 넘게 가득 실을 수 있는 돈
 const money = () => (G.save && G.save.money !== undefined ? G.save.money : START_MONEY);
 const fmt$ = n => '$' + Math.round(n).toLocaleString('en-US');
 function addMoney(n, x, y) {
@@ -3049,7 +3049,7 @@ function migWpns(S) {   // 없앤 무기(12.7mm 6정·8정, 타이니 팀)를 �
   const WPN_OLD = { m2x6: ['m2x4', 5000, 2000], m2x8: ['c20x2', 10000, 5000], tiny: ['hvar', 18000, 12000] };   // 없앤 무기: [대신 주는 무기, 산 값, 차액]   // 저장은 맨 처음에 불러오므로 이 표는 함수 안에 둔다
   for (const id in WPN_OLD) {
     const [to, full, diff] = WPN_OLD[id], had = !!((S.wown && S.wown[id]) || (S.guns && S.guns[id]));
-    if (had) { const dup = !!((S.wown && S.wown[to]) || (S.guns && S.guns[to])); S.money = (S.money !== undefined ? S.money : 5000) + (dup ? full : diff);
+    if (had) { const dup = !!((S.wown && S.wown[to]) || (S.guns && S.guns[to])); S.money = (S.money !== undefined ? S.money : 1000) + (dup ? full : diff);
       if (S.wown) delete S.wown[id]; if (S.guns) delete S.guns[id]; S.wown = S.wown || {}; S.wown[to] = 1; ch = true; }
     if (S.gun === id) { S.gun = had ? to : 'm2'; ch = true; }
     if (S.rkT === id) { S.rkT = had ? to : 'r2'; ch = true; }

@@ -1246,7 +1246,7 @@ function shopTap(m) {
   }
 }
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
-// ───────── 무기고: 기관총 4종(정비창에서 사서 장착), 로켓 4종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
+// ───────── 무기고: 기관총 4종(정비창에서 사서 장착), 로켓 3종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
 const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거나 20mm 기관포로 바꾼다. 한 번 쏠 때 모든 정이 함께 쏘므로 정 수가 많을수록 세고 탄약도 빨리 준다 (정마다 400발, 20mm는 200발)
   m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '🔫', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
   m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '🔫', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
@@ -1255,9 +1255,8 @@ const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거�
 };
 const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 풀며 강해진다
   r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.45, d: 'Basic rocket, small blast', dk: '기본 로켓, 작은 폭발' },
-  r3: { n: '3-inch rocket', k: '3인치 로켓', s: '3"', sk: '3인치', price: 22, buy: 1500, slot: 0.8, cd: 0.28, r: 11, mul: 0.7, d: 'Bigger warhead', dk: '더 큰 탄두' },
-  hvar: { n: 'HVAR 5-inch', k: 'HVAR 5인치', s: 'HVAR', sk: 'HVAR', price: 32, buy: 4000, slot: 1, cd: 0.25, r: 14, mul: 1, d: 'Heavy 5-inch rocket', dk: '강력한 5인치 로켓' },
-  tiny: { n: 'Tiny Tim 11.75-inch', k: '타이니 팀 (초대형)', s: 'Tiny Tim', sk: '타이니 팀', price: 95, buy: 18000, slot: 3, cd: 0.9, r: 30, mul: 2.2, big: 1, d: 'Huge blast, the strongest rocket', dk: '거대한 폭발, 가장 강한 로켓' }
+  r3: { n: '3-inch rocket', k: '3인치 로켓', s: '3"', sk: '3인치', price: 22, buy: 3000, slot: 0.8, cd: 0.28, r: 11, mul: 0.7, d: 'Bigger warhead', dk: '더 큰 탄두' },
+  hvar: { n: 'HVAR 5-inch', k: 'HVAR 5인치', s: 'HVAR', sk: 'HVAR', price: 32, buy: 6000, slot: 1, cd: 0.25, r: 14, mul: 1, d: 'The strongest rocket', dk: '가장 강한 로켓' }
 };
 const BMBS = {
   gp: { n: '250 kg bomb', k: '250kg 폭탄', s: '250 kg', sk: '250kg', price: 12, buy: 0, slot: 0.5, lb: 550, mul: 1, dm: 1, R: 23, sp: 10, sz: 1, d: 'Standard bomb; the blast also damages targets nearby', dk: '기본 폭탄. 폭발이 둘레의 건물도 다치게 한다' },
@@ -1278,8 +1277,8 @@ const PASS = {
 };
 const SLOT3_PRICE = 5000, HARD = { pill: 1, bunker: 1, tower: 1, camo: 1, how: 1, rkt: 1, light: 1 };
 // 무기 해금: 처음에는 기본 기관총·HVAR 로켓·250kg 폭탄만. 나머지는 아이템으로 얻으면 영구히 풀린다 (강한 무기일수록 높은 등급)
-const UNLOCK = { m2x4: ['gun', 1], c20x2: ['gun', 3], c20: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], tiny: ['rk', 4], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
-const LV_REWARD = { 1: ['r3'], 2: ['m2x4'], 3: ['hvar'], 7: ['c20x2'], 11: ['c20', 'tiny'] };   // 폭탄 보상은 없앴다
+const UNLOCK = { m2x4: ['gun', 1], c20x2: ['gun', 3], c20: ['gun', 4], r3: ['rk', 1], hvar: ['rk', 2], m500: ['bm', 1], hvy: ['bm', 2], nap: ['bm', 2], clu: ['bm', 3] };
+const LV_REWARD = { 1: ['r3'], 2: ['m2x4'], 3: ['hvar'], 7: ['c20x2'], 11: ['c20'] };   // 폭탄 보상은 없앴다
 const rwOf = L => [];   // 클리어 보상 없음: 무기는 정비창에서 돈으로 산다   // 캠페인 작전을 처음 깨면 반드시 풀리는 무기
 const unlockHint = (id, ko) => (ko ? '정비창에서 구입 ' : 'Buy in Arsenal ') + fmt$((wpnOf(id) || {}).buy || 0), unlockHint_old = (id, ko) => { const L = Object.keys(LV_REWARD).find(k => LV_REWARD[k].includes(id)); return L ? (ko ? '미션 ' + L + ' 클리어' : 'Clear Mission ' + L) : (ko ? '잠김' : 'Locked'); };   // 잠긴 무기를 푸는 방법
 const wpnOf = id => GUNT[id] || RKTS[id] || BMBS[id];
@@ -3053,14 +3052,15 @@ function setDiff(k) {
   G.diff = k; try { localStorage.setItem('hellcat-diff', k); } catch (_) {} G.pick = undefined; G.next = null; G.menuMsg = ''; G.menuGood = false; syncSave();
 }
 const saveKeyOf = m => m === 'skirmish' ? 'hellcat-save-sk' : m === 'custom' ? 'hellcat-save-cus' : DF().key;   // 모드마다 따로 저장한다 (메인 캠페인은 예전 저장 그대로)
-function migGuns(S) {   // 12.7mm 6정·8정을 가진 저장: 가까운 총으로 바꿔 주고 차액을 돌려준다 (대신 줄 총이 이미 있으면 산 값을 모두)
+function migWpns(S) {   // 없앤 무기(12.7mm 6정·8정, 타이니 팀)를 가진 저장: 가까운 무기로 바꿔 주고 차액을 돌려준다 (대신 줄 무기가 이미 있으면 산 값을 모두)
   if (!S) return false; let ch = false;
-  const GUN_OLD = { m2x6: ['m2x4', 5000, 2000], m2x8: ['c20x2', 10000, 5000] };   // 없앤 기관총: [대신 주는 총, 산 값, 차액]   // 저장은 맨 처음에 불러오므로 이 표는 함수 안에 둔다
-  for (const id in GUN_OLD) {
-    const [to, full, diff] = GUN_OLD[id], had = !!((S.wown && S.wown[id]) || (S.guns && S.guns[id]));
+  const WPN_OLD = { m2x6: ['m2x4', 5000, 2000], m2x8: ['c20x2', 10000, 5000], tiny: ['hvar', 18000, 12000] };   // 없앤 무기: [대신 주는 무기, 산 값, 차액]   // 저장은 맨 처음에 불러오므로 이 표는 함수 안에 둔다
+  for (const id in WPN_OLD) {
+    const [to, full, diff] = WPN_OLD[id], had = !!((S.wown && S.wown[id]) || (S.guns && S.guns[id]));
     if (had) { const dup = !!((S.wown && S.wown[to]) || (S.guns && S.guns[to])); S.money = (S.money !== undefined ? S.money : 3000) + (dup ? full : diff);
       if (S.wown) delete S.wown[id]; if (S.guns) delete S.guns[id]; S.wown = S.wown || {}; S.wown[to] = 1; ch = true; }
     if (S.gun === id) { S.gun = had ? to : 'm2'; ch = true; }
+    if (S.rkT === id) { S.rkT = had ? to : 'r2'; ch = true; }
     if (S.ench && S.ench[id] !== undefined) { S.ench[to] = Math.max(+S.ench[to] || 0, +S.ench[id] || 0); delete S.ench[id]; ch = true; }
     if (S.unl && S.unl[id]) { delete S.unl[id]; ch = true; }
   }
@@ -3068,7 +3068,7 @@ function migGuns(S) {   // 12.7mm 6정·8정을 가진 저장: 가까운 총으�
 }
 function loadSave(key) { let v = null; try { v = JSON.parse(localStorage.getItem(key || 'hellcat-save')); } catch (_) {} if (!v || !Array.isArray(v.stars)) v = { stars: Array(10).fill(0) }; if (!v.v12) { const h = v.v10 ? n => Math.min(MAX_LVL, Math.round((+n || 0) * 1.2)) : n => Math.min(MAX_LVL, Math.ceil((+n || 0) * 0.6)); v.best = h(v.best); v.lvl = Math.max(h(v.lvl), (v.best || 0) + 1); for (const kk of ['st', 'vst']) if (v[kk]) { const o = {}; for (const [L, n] of Object.entries(v[kk])) o[h(L)] = Math.max(o[h(L)] || 0, n); v[kk] = o; } v.v12 = 1; v.v10 = 1; try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {} }   // 작전 20개·10개 저장 → 12개 (바꾼 저장을 바로 써서 두 번 바뀌지 않게)
   v.lvl = clamp(Math.floor(+v.lvl) || 1, 1, MAX_LVL); if (v.money !== undefined) v.money = Number.isFinite(+v.money) ? Math.max(0, +v.money) : 0; if (v.unl && v.unl.bus) { v.unl.m500 = 1; delete v.unl.bus; } if (v.bmT === 'bus') v.bmT = 'gp'; v.best = v.best || 0; v.sum = v.sum || 0; if (!v.st) { v.st = {}; v.base = v.sum; }
-  if (migGuns(v)) try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {}
+  if (migWpns(v)) try { localStorage.setItem(key || 'hellcat-save', JSON.stringify(v)); } catch (_) {}
   return v; }
 function saveProg() { if (G.campOver) return; try { localStorage.setItem(G.saveKey || 'hellcat-save', JSON.stringify(G.save)); } catch (_) {} }
 function inheritSave(fresh) {   // 비행기는 모든 난이도가 함께 쓴다 (정비창 강화·무기 해금은 더 높은 쪽으로 맞춘다)
@@ -4570,7 +4570,7 @@ function stepProj(dt) {
       const th = Math.atan2(q.vy, q.vx), sp = Math.hypot(q.vx, q.vy); q.dist = (q.dist || 0) + sp * dt;
       if (q.dist < ROCKET_RANGE) {   // 추진 중: 가속하며 날고, 하얀 연기를 뒤로 뿜는다
         if (sp < ROCKET_V) { q.vx += Math.cos(th) * 260 * dt; q.vy += Math.sin(th) * 260 * dt; } q.vy -= 1.2 * dt; q.burn = true;
-        if (Math.random() < dt * 70) FX.push({ k: 'trail', x: q.x - Math.cos(th) * 3, y: q.y - Math.sin(th) * 3, vx: 0, vy: 0, life: q.rt === 'tiny' ? 1.8 : 1.1, t: 0, s: q.rt === 'tiny' ? 2.4 : 1.1 });
+        if (Math.random() < dt * 70) FX.push({ k: 'trail', x: q.x - Math.cos(th) * 3, y: q.y - Math.sin(th) * 3, vx: 0, vy: 0, life: 1.1, t: 0, s: 1.1 });
       } else { q.burn = false; q.vy -= GRAV * dt; q.vx *= 1 - 0.25 * dt; }   // 사거리 끝: 추력 0 → 중력과 공기저항으로 떨어진다
     }
     else if (q.k === 'm') q.vy -= GRAV * 2.4 * dt;
@@ -5697,7 +5697,7 @@ function drawProj(c) {
     }
     if (q.k === 'x') continue;
     world(q.x, q.y, () => {
-      c.rotate(Math.atan2(q.vy, q.vx)); if (q.rt === 'tiny') c.scale(2.2, 2.2); else if (q.rt === 'r2') c.scale(0.65, 0.65); else if (q.rt === 'r3' || q.rt === 'r3x2') c.scale(0.8, 0.8); else if (q.bt === 'blet') c.scale(0.45, 0.45); else if (q.bt === 'nap') c.scale(1.15, 1.3);
+      c.rotate(Math.atan2(q.vy, q.vx)); if (q.rt === 'r2') c.scale(0.65, 0.65); else if (q.rt === 'r3' || q.rt === 'r3x2') c.scale(0.8, 0.8); else if (q.bt === 'blet') c.scale(0.45, 0.45); else if (q.bt === 'nap') c.scale(1.15, 1.3);
       if (q.k === 'r') { if (q.burn !== false) { c.fillStyle = '#ff9f3c'; c.beginPath(); c.moveTo(-2.6, 0); c.lineTo(-6, 0.6); c.lineTo(-6, -0.6); c.closePath(); c.fill(); } c.fillStyle = '#cfd5da'; c.fillRect(-2.6, -0.35, 3.6, 0.7); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(1, -0.35); c.lineTo(2, 0); c.lineTo(1, 0.35); c.closePath(); c.fill(); }
       else { const z = bombT(q).sz || 1; c.scale(z, z); c.fillStyle = '#2b2f33'; c.beginPath(); c.ellipse(0, 0, 1.9, 0.8, 0, 0, 7); c.fill(); c.fillStyle = '#4a5058'; c.fillRect(-3.3, -0.9, 0.9, 1.8); }
     });

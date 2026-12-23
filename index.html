@@ -1361,7 +1361,7 @@ const shopStep = k => Math.max(1, Math.round(shopMax(k) / 8));      // + / − �
 function shopLayout() {
   const L = { go: { x: 640, y: 448, w: 296, h: 66 }, cards: {} };
   SHOP_KINDS.forEach((k, i) => {
-    const x = SHOP_KINDS.length === 1 ? 480 - 222 : 24 + i * 468, y = 80, w = 444, ids = Object.keys(shopTab(k)), cw = (w - 24 - 3 * 8) / 4;
+    const x = SHOP_KINDS.length === 1 ? 936 - 444 : 24 + i * 468, y = 80, w = 444, ids = Object.keys(shopTab(k)), cw = (w - 24 - 3 * 8) / 4;
     const chips = [];   // 종류 칩 없음: 기체에 단 것만 보급한다 (종류는 정비창에서 바꾼다)
     const qy = y + 160, qx = x + 12;
     L.cards[k] = { x, y, w, h: 230, chips, minus: { x: qx, y: qy, w: 64, h: 56 }, plus: { x: qx + 64 + 4 + 132 + 4, y: qy, w: 64, h: 56 }, cnt: { x: qx + 68, y: qy, w: 132, h: 56 }, fill: { x: qx + 272, y: qy, w: 80, h: 56 }, empty: { x: qx + 356, y: qy, w: 64, h: 56 } };
@@ -2590,13 +2590,22 @@ function liftStep(dt) {
   p.x = ship.x + p.xr; p.y = DECK_Y + WH + (p.el ? p.el.y : 0);
 }
 const PICK_CARDS = [0, 1, 2].map(i => ({ x: 165 + i * 215, y: 150, w: 200, h: 200 }));
+const HGM = [{ col: 'red', S: 1.25, act: 'idle', prop: 'cart', up: 'push', at: 0, r: 0.4, v: 0, z: 0, dir: 1, x: -3.6, gp: 0 }, { col: 'green', S: 1.25, act: 'high', prop: 'wrench', at: 0, r: 0.8, v: 0, z: 0, dir: -1, x: 8.2, gp: 0 }, { col: 'brown', S: 1.25, act: 'wipe', at: 0, r: 0.2, v: 0, z: 0, dir: 1, x: -9.4, gp: 0 }];
+function drawPickPlane(c) {   // 보급 화면 왼쪽: 내 비행기와 로켓을 싣는 정비병 (로켓을 사면 날개 밑에 바로 달린다)
+  const X = 238, Y = 428, S = 21.5, t = performance.now() / 1000, n = p.ammo.rk || 0, lt = 0.5 + 0.04 * Math.sin(t * 1.7);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = lt; c.drawImage(glowTex('hgl', '255,214,150'), X - 330, Y - 330, 660, 420); c.restore();
+  c.save(); c.translate(X, Y); c.scale(230, 13); c.globalAlpha = 0.75; c.drawImage(glowTex('hgs', '0,0,0'), -1, -1, 2, 2); c.restore();
+  c.save(); c.translate(X, Y); c.scale(S, -S); c.save(); c.translate(0, WH); c.rotate(0.2); { const oc = ctx; ctx = c; try { drawPlane({ gear: 1, flaps: 0, hook: 0, thr: 0, pal: myPal(), rk: n }); } finally { ctx = oc; } } c.restore();
+  if (HGM.n !== undefined && n > HGM.n) { HGM[0].act = 'load'; HGM[0].prop = 'load'; HGM[0].up = null; HGM[0].at = t; } HGM.n = n; if (HGM[0].act === 'load' && t - HGM[0].at > 3.6) { HGM[0].act = 'thumb'; HGM[0].prop = null; HGM[0].at = t; } else if (HGM[0].act === 'thumb' && t - HGM[0].at > 1.8) { HGM[0].act = 'idle'; HGM[0].prop = 'cart'; HGM[0].up = 'push'; }
+  const sv = G.t; G.t = t; try { for (const m of HGM) { const dt = clamp(t - (m.lt || t), 0, 0.05); m.lt = t; crewPose(m, dt); c.save(); c.translate(0, -DECK_Y); drawMan(c, m); c.restore(); } } finally { G.t = sv; } c.restore();
+}
 function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓을 산다 (기관총과 탄 9,600발, 급유·수리는 무료)
   const ko = LANG === 'ko', L = shopLayout(), F = (w, px) => w + ' ' + px + 'px system-ui,sans-serif';
   if (G.shopM0 === undefined) G.shopM0 = money();   // 이번 보급에서 쓴 돈을 보여 주려고 들어올 때의 돈을 기억한다
   const rr = (x, y, w, h, r, fill, stroke) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); } };
   const btn = (r, txt, on, col, sub) => { if (on) plate(c, r, col, null, 10); else rr(r.x, r.y, r.w, r.h, 10, 'rgba(52,62,76,0.85)'); c.textAlign = 'center'; c.fillStyle = on ? '#fff' : '#7d8a9b'; c.font = F(800, 18); c.fillText(txt, r.x + r.w / 2, r.y + r.h / 2 + (sub ? -2 : 6)); if (sub) { c.font = F(700, 11); c.fillStyle = on ? 'rgba(255,255,255,0.8)' : '#6c788a'; c.fillText(sub, r.x + r.w / 2, r.y + r.h / 2 + 15); } };
   // 바탕과 제목
-  { const k = Math.max(VW / 350, VH / 322); c.fillStyle = '#0b131e'; c.fillRect(-OX, -OY, VW, VH); c.drawImage(hangarArt(), -OX + (VW - 350 * k) / 2, -OY + (VH - 322 * k) / 2, 350 * k, 322 * k); c.fillStyle = 'rgba(7,14,25,0.74)'; c.fillRect(-OX, -OY, VW, VH); }
+  { const k = Math.max(VW / 350, VH / 322); c.fillStyle = '#0b131e'; c.fillRect(-OX, -OY, VW, VH); const y0 = Math.min(-OY, Math.max(H + OY - 322 * k, 425 - 234 * k)); c.drawImage(hangarArt(), -OX + (VW - 350 * k) / 2, y0, 350 * k, 322 * k); let g = c.createLinearGradient(60, 0, 620, 0); g.addColorStop(0, 'rgba(7,14,25,0.3)'); g.addColorStop(1, 'rgba(7,14,25,0.74)'); c.fillStyle = g; c.fillRect(-OX, -OY, VW, VH); g = c.createLinearGradient(0, 30, 0, 130); g.addColorStop(0, 'rgba(7,14,25,0.75)'); g.addColorStop(1, 'rgba(7,14,25,0)'); c.fillStyle = g; c.fillRect(-OX, -OY, VW, 130 + OY); g = c.createLinearGradient(0, 415, 0, 460); g.addColorStop(0, 'rgba(7,14,25,0)'); g.addColorStop(1, 'rgba(7,14,25,0.82)'); c.fillStyle = g; c.fillRect(-OX, 415, VW, H + OY - 415); try { drawPickPlane(c); } catch (e) {} }
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = F(900, 26); c.fillText(ko ? '격납고 보급' : 'Hangar supply', 26, 40);
   c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·기관총 탄약은 무료 · 기관총: ' + GN().k + ' ' + gunMax().toLocaleString() + '발' : 'Fuel, repairs and gun ammo are free · gun: ' + GN().n + ' · ' + gunMax().toLocaleString() + ' rds'; fitFont(c, sub, 15, '600', 500); c.fillText(sub, 26, 63); }
   plate(c, SHOP_ARS, 'rgba(160,110,20,0.95)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 17); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 11); c.fillText(ko ? '무기·기체·엔진' : 'gear · planes', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 45);
@@ -2644,9 +2653,9 @@ function drawPick(c) {   // 격납고 보급: 가진 달러 안에서 로켓을 
   const spent = G.shopM0 - money(); c.fillStyle = spent > 0 ? '#ffb38a' : spent < 0 ? '#8ee6a0' : '#9fb0c4'; c.font = F(800, 14);
   c.textAlign = 'right'; c.fillText((ko ? '이번 보급 ' : 'This visit ') + (spent > 0 ? '−' + fmt$(spent) : spent < 0 ? '+' + fmt$(-spent) : '$0'), bx + bw, by - 8); c.textAlign = 'left';
   c.fillStyle = '#9fb0c4'; c.font = F(600, 12); if (!IS_TOUCH) c.fillText(ko ? '키보드: 1·2 추가 · 5·6 빼기 · 3·4 가득 · Backspace 비우기 · U 정비창 · Space 출격' : 'Keys: 1·2 add · 5·6 remove · 3·4 fill · Backspace empty · U workshop · Space take off', bx, by + 40);
-  if (G.shopMsg) { c.textAlign = 'center'; c.fillStyle = '#ff9a7a'; c.font = F(800, 14); c.fillText(G.shopMsg, 480, 438); }
-  else if (!(p.ammo.rk > 0) && G.cur && G.cur.goal === 'capture' && TARGETS.some(t => t.alive && t.type === 'pill')) { c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = F(800, 14); c.fillText(ko ? '콘크리트 벙커는 로켓으로만 부서집니다 — 로켓을 실으세요' : 'Concrete pillboxes only break to rockets — load some rockets', 480, 438); }
-  else if (!(p.ammo.rk > 0) && !(p.ammo.bm > 0) && money() >= 200) { c.textAlign = 'center'; c.fillStyle = 'rgba(255,226,122,' + (0.7 + 0.3 * Math.sin(performance.now() / 300)) + ')'; c.font = F(800, 15); c.fillText(ko ? '가득을 누르면 로켓을 싣습니다 (기관총은 늘 무료)' : 'Tap Fill to load rockets or bombs (the gun is always free)', 480, 438); }
+  if (G.shopMsg) { c.textAlign = 'center'; c.fillStyle = '#ff9a7a'; c.font = F(800, 14); fitFont(c, G.shopMsg, 14, '800', 440); c.fillText(G.shopMsg, 714, 338); }
+  else if (!(p.ammo.rk > 0) && G.cur && G.cur.goal === 'capture' && TARGETS.some(t => t.alive && t.type === 'pill')) { c.textAlign = 'center'; c.fillStyle = '#ffd23f'; { const s = ko ? '콘크리트 벙커는 로켓으로만 부서집니다 — 로켓을 실으세요' : 'Concrete pillboxes only break to rockets — load some rockets'; fitFont(c, s, 14, '800', 440); c.fillText(s, 714, 338); } }
+  else if (!(p.ammo.rk > 0) && !(p.ammo.bm > 0) && money() >= 200) { c.textAlign = 'center'; c.fillStyle = 'rgba(255,226,122,' + (0.7 + 0.3 * Math.sin(performance.now() / 300)) + ')'; { const s = ko ? '가득을 누르면 로켓을 싣습니다 (기관총은 늘 무료)' : 'Tap Fill to load rockets (the gun is always free)'; fitFont(c, s, 15, '800', 440); c.fillText(s, 714, 338); } }
   btn(L.go, ko ? '출격 ▶' : 'Take off ▶', true, 'rgba(46,150,82,0.98)', IS_TOUCH ? '' : 'Space');
   c.textAlign = 'left';
 }
@@ -7023,7 +7032,7 @@ const DPAD = [
   { k: 'right', x: PAD_C.x - PAD_S / 2 + PAD_G, y: PAD_C.y - PAD_S / 2, w: PAD_S, h: PAD_S, label: '▶' },
   { k: 'down', x: PAD_C.x - PAD_S / 2, y: PAD_C.y - PAD_S / 2 + PAD_G, w: PAD_S, h: PAD_S, label: '▼' }
 ];
-const BTN = [{ id: 'menu', x: 14, y: 12, w: 64, h: 34, label: 'Main menu' }, { id: 'pause', x: 14, y: 54, w: 64, h: 34, label: 'Pause' }, { id: 'auto', x: 14, y: 96, w: 64, h: 34, label: 'Auto' }, { id: 'wing', x: 14, y: 138, w: 64, h: 34, label: 'Wingman' }].filter(b => b.id !== 'wing' || WING_ON);   // 동료기를 끄면 윙맨 보기 버튼도 숨긴다
+const BTN = [{ id: 'menu', x: 14, y: 12, w: 64, h: 34, label: LANG === 'ko' ? '메인화면' : 'Menu' }, { id: 'pause', x: 14, y: 54, w: 64, h: 34, label: 'Pause' }, { id: 'auto', x: 14, y: 96, w: 64, h: 34, label: 'Auto' }, { id: 'wing', x: 14, y: 138, w: 64, h: 34, label: 'Wingman' }].filter(b => b.id !== 'wing' || WING_ON);   // 동료기를 끄면 윙맨 보기 버튼도 숨긴다
 const touch = { ids: {}, on: { up: 0, down: 0, left: 0, right: 0, gun: 0, rocket: 0, bomb: 0 } };
 function touchClear() {   // 누르던 버튼을 모두 뗀다 (전화·알림으로 손가락 떼는 신호를 못 받아도 버튼이 눌린 채로 남지 않게)
   for (const k in touch.on) touch.on[k] = 0; for (const id in touch.ids) delete touch.ids[id]; for (const k in keys) keys[k] = false;

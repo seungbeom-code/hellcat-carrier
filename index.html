@@ -1468,8 +1468,8 @@ function shopTap(m) {
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
 // ───────── 무기고: 기관총 4종(정비창에서 사서 장착), 로켓 3종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
 const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거나 20mm 기관포로 바꾼다. 한 번 쏠 때 모든 정이 함께 쏘므로 정 수가 많을수록 세고 탄약도 빨리 준다 (정마다 400발, 20mm는 200발)
-  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '🔫', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
-  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '🔫', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
+  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '💥', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
+  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '💥', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
   c20x2: { n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 5000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'x2 to bunkers', dk: '작렬탄, 벙커에 2배' },
   c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 8000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Strongest, x2 to bunkers', dk: '가장 강함, 벙커에 2배' }
 };
@@ -1721,6 +1721,48 @@ function drawHangarBg(c) {
 function drawHangarMen(c) {   // 정비창에서 일하는 정비병 둘
   const t = performance.now() / 1000, sv = G.t; if (!ARSM[0].on) { ARSM[0].on = 1; ARSM[0].act = 'high'; ARSM[0].prop = 'wrench'; ARSM[1].act = 'wipe'; } G.t = t; try { ARSM.forEach((m, i) => { const dt = clamp(t - (m.lt || t), 0, 0.05); m.lt = t; crewPose(m, dt); c.save(); c.translate(i ? ARS_X - 128 : ARS_X + 118, 352); c.scale(12.5, -12.5); c.translate(0, -DECK_Y); drawMan(c, m); c.restore(); }); } finally { G.t = sv; }
 }
+// 부품 그림: 기관총·기관포·로켓·엔진·기체를 실물처럼 그린다 (그림판 120×60, 오른쪽이 앞)
+function partTex(bk, id, k) {
+  const key = 'prt' + bk + id + k; if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = 120 * k; cv.height = 60 * k; const g = cv.getContext('2d'); g.scale(k, k); g.lineJoin = 'round';
+  const tube = (x, y, w, h, A, B, C, r) => { const l = g.createLinearGradient(0, y, 0, y + h); l.addColorStop(0, A); l.addColorStop(0.28, B); l.addColorStop(0.7, C); l.addColorStop(1, '#0c0e10'); g.fillStyle = l; g.beginPath(); g.roundRect(x, y, w, h, r || 0); g.fill(); };
+  const steel = (x, y, w, h, r) => tube(x, y, w, h, '#59626b', '#a4aeb7', '#3a4148', r), gunm = (x, y, w, h, r) => tube(x, y, w, h, '#4a525a', '#79838c', '#23282d', r), dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const round = (x, y, a, L, R) => { g.save(); g.translate(x, y); g.rotate(a); const l = g.createLinearGradient(0, -R, 0, R); l.addColorStop(0, '#fff0b0'); l.addColorStop(0.4, '#dba93c'); l.addColorStop(1, '#7a5312'); g.fillStyle = l; g.fillRect(-L / 2, -R, L * 0.66, R * 2); g.fillStyle = '#b5663a'; g.beginPath(); g.moveTo(L * 0.16, -R * 0.8); g.quadraticCurveTo(L * 0.42, -R * 0.6, L / 2, 0); g.quadraticCurveTo(L * 0.42, R * 0.6, L * 0.16, R * 0.8); g.fill(); g.restore(); };
+  const m2 = belt => {   // 12.7mm 브라우닝: 네모난 총몸, 구멍 뚫린 총열 덮개, 황동 탄띠
+    gunm(4, 27, 5, 9, 1.5); gunm(9, 23, 42, 16, 1.2); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(10, 24, 40, 0.8); g.fillStyle = '#1a1e22'; g.fillRect(9.5, 27.6, 41, 0.7); g.fillRect(28, 30.5, 9, 3.4); steel(14, 31, 7, 2, 1); dot(13, 36.5, 0.9, '#98a2ab'); dot(24, 36.5, 0.9, '#98a2ab'); dot(47, 36.5, 0.9, '#98a2ab'); dot(47, 25.6, 0.9, '#98a2ab');
+    gunm(51, 25.6, 34, 9.6, 1); for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { g.fillStyle = '#0c0e10'; g.beginPath(); g.ellipse(55 + i * 4.4 + r * 2.2, 28.6 + r * 3.6, 1.35, 0.95, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(210,220,228,0.35)'; g.lineWidth = 0.25; g.stroke(); }
+    steel(85, 28, 27, 4.6, 0.6); gunm(108, 27.2, 6, 6.2, 1); dot(114, 30.3, 1.4, '#050607');
+    if (belt) for (let i = 0; i < 9; i++) { const u = i / 8, x = 33 - 13 * u * u, y = 37 + 19 * u; round(x, y, 0.08 - u * 0.3, 14, 1.15); g.strokeStyle = '#30363c'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x - 3, y - 1.2); g.lineTo(x - 3, y + 1.4); g.stroke(); }
+  };
+  const c20 = belt => {   // 20mm 이스파노: 굵고 긴 포신, 복좌 용수철, 둥근 탄창, 포구 제퇴기
+    gunm(4, 28, 6, 9, 1.5); gunm(10, 25, 36, 14, 1.5); g.fillStyle = '#15191c'; g.fillRect(16, 31, 12, 3.4); steel(31, 31, 9, 2.2, 1); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(11, 26, 34, 0.8); for (const x of [13, 29, 43]) dot(x, 37, 1, '#98a2ab');
+    steel(46, 28.2, 40, 6.4, 0.5); g.lineWidth = 1.5; for (let i = 0; i < 10; i++) { g.strokeStyle = i % 2 ? '#dfe5ea' : '#7a858f'; g.beginPath(); g.moveTo(47.5 + i * 2.5, 26.6); g.lineTo(49.5 + i * 2.5, 36.2); g.stroke(); } gunm(73, 26.4, 4, 10, 1); steel(86, 29, 22, 4.8, 0.5); gunm(105, 27.4, 11, 8, 1.4); g.fillStyle = '#07090a'; for (const x of [107.4, 110.4, 113.4]) g.fillRect(x, 28.4, 1.2, 6);
+    if (belt) { const l = g.createRadialGradient(24, 12, 1, 28, 16, 14); l.addColorStop(0, '#9aa58c'); l.addColorStop(0.6, '#5d6a50'); l.addColorStop(1, '#262d20'); g.fillStyle = l; g.beginPath(); g.arc(28, 16, 12.5, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,26,16,0.7)'; g.lineWidth = 0.8; for (let i = 0; i < 9; i++) { const a = i * 0.698; g.beginPath(); g.moveTo(28 + Math.cos(a) * 4, 16 + Math.sin(a) * 4); g.lineTo(28 + Math.cos(a) * 11.5, 16 + Math.sin(a) * 11.5); g.stroke(); } dot(28, 16, 3.2, '#39422f'); dot(27.4, 15.4, 1.6, '#a9b39c'); }
+    if (belt) { round(62, 46, -0.05, 20, 2.3); round(68, 52, -0.05, 20, 2.3); }
+  };
+  if (bk === 'gun') { const n = GUNT[id].per, F = id.startsWith('c20') ? c20 : m2, P = n === 4 ? [[1, 0, 0.62], [5, 5.5, 0.66], [9, 11.5, 0.7], [13, 18, 0.74]] : [[2, 1, 0.8], [12, 9, 0.88]]; P.forEach((q, i) => { g.save(); g.translate(q[0], q[1] + (n === 4 ? -5 : -4)); g.scale(q[2], q[2]); g.filter = 'none'; F(i === P.length - 1); g.restore(); if (i < P.length - 1) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,14,22,0.26)'; g.fillRect(0, 0, 120, 60); g.restore(); } }); }
+  else if (bk === 'rk') { const T = { r2: [7, 9, 24, 90, 11, '#7d8a72', '#5c6a54'], r3: [9, 14, 14, 82, 14, '#8a949c', '#6a7a4e'], hvar: [12, 21, 8, 66, 19, '#9aa3ab', '#5f7048'] }[id] || [9, 12, 14, 84, 14, '#8a949c', '#6a7a4e'], [h, hh, x0, x1, fn, col, hd] = T, Y = 30, lo = q => cRgb(cMix(aHex(q), [8, 10, 12], 0.62), 1), hi = q => cRgb(cMix(aHex(q), [255, 255, 255], 0.45), 1);
+    const fin = (s, t) => { const l = g.createLinearGradient(0, Y, 0, Y + s * fn); l.addColorStop(0, lo(col)); l.addColorStop(1, t ? hi(col) : col); g.fillStyle = l; g.beginPath(); g.moveTo(x0 + 1, Y + s * h * 0.4); g.lineTo(x0 - 1, Y + s * fn); g.lineTo(x0 + 9, Y + s * fn); g.lineTo(x0 + 18, Y + s * h * 0.4); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.4; g.stroke(); };
+    fin(-1, 1); fin(1, 0); tube(x0 - 3, Y - h * 0.34, 5, h * 0.68, '#2c3136', '#6b747c', '#1a1e22', 0.6); tube(x0, Y - h / 2, x1 - x0, h, lo(col), hi(col), col, 0.8); g.fillStyle = hi(col); g.beginPath(); g.moveTo(x0 + 1, Y - 0.5); g.lineTo(x0 + 10, Y - 0.5); g.lineTo(x0 + 17, Y + 0.6); g.lineTo(x0 + 1, Y + 0.6); g.fill();
+    for (const x of [x0 + 24, x1 - 9]) { g.fillStyle = 'rgba(15,18,20,0.55)'; g.fillRect(x, Y - h / 2, 1.2, h); gunm(x - 0.6, Y - h / 2 - 2.2, 2.4, 2.6, 0.6); }
+    const xe = Math.min(114, x1 + (id === 'hvar' ? 42 : id === 'r3' ? 28 : 18)), l = g.createLinearGradient(0, Y - hh / 2, 0, Y + hh / 2); l.addColorStop(0, lo(hd)); l.addColorStop(0.28, hi(hd)); l.addColorStop(0.65, hd); l.addColorStop(1, lo(hd)); g.fillStyle = l; g.beginPath(); g.moveTo(x1 - 4, Y - h / 2); g.quadraticCurveTo(x1 - 1, Y - hh / 2, x1 + 3, Y - hh / 2); g.lineTo(x1 + (xe - x1) * 0.45, Y - hh / 2); g.quadraticCurveTo(xe - 5, Y - hh * 0.34, xe - 2, Y - 1.3); g.lineTo(xe - 2, Y + 1.3); g.quadraticCurveTo(xe - 5, Y + hh * 0.34, x1 + (xe - x1) * 0.45, Y + hh / 2); g.lineTo(x1 + 3, Y + hh / 2); g.quadraticCurveTo(x1 - 1, Y + hh / 2, x1 - 4, Y + h / 2); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(242,200,48,0.92)'; g.fillRect(x1 + 5, Y - 20, id === 'r2' ? 1.8 : 3, 40); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x1 + 5, Y + hh * 0.18, 4, 20); g.restore(); tube(xe - 3.5, Y - 1.7, 5, 3.4, '#8a6a20', '#ffe08a', '#a87a22', 1.4); }
+  else if (bk === 'eng') { const n = Math.max(0, Object.keys(ENGS).indexOf(id)), cc = [['#c3ccd4', '#7b8791', '#39424a'], ['#f3d489', '#a97f33', '#4d3510'], ['#ff9a84', '#b53a2a', '#4e120c']][n], s = 0.86 + n * 0.07; g.translate(60, 30); g.scale(s, s); { const q = g.createRadialGradient(0, 0, 8, 0, 0, 31); q.addColorStop(0, '#0b0d0f'); q.addColorStop(1, '#1d2328'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); }
+    for (const [off, dk] of [[0.349, 1], [0, 0]]) for (let i = 0; i < 9; i++) { g.save(); g.rotate(i * 0.698 + off); const l = g.createLinearGradient(-5, 0, 5, 0); if (dk) { l.addColorStop(0, '#22282d'); l.addColorStop(0.45, '#5d676f'); l.addColorStop(1, '#14181b'); } else { l.addColorStop(0, '#4b545c'); l.addColorStop(0.4, '#c5ced6'); l.addColorStop(1, '#2a3036'); } g.fillStyle = l; g.fillRect(-4, -25, 8, 17); g.fillStyle = 'rgba(8,10,12,0.6)'; for (let y = -24; y < -9; y += 1.5) g.fillRect(-4.2, y, 8.4, 0.55); g.fillStyle = l; g.beginPath(); g.roundRect(-4.8, -30, 9.6, 6, 1.6); g.fill(); if (!dk) { for (const x of [-3, 3]) { g.strokeStyle = n === 2 ? '#e8c45a' : '#aeb8c1'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x * 0.7, -9); g.lineTo(x, -25); g.stroke(); dot(x, -27, 1.5, n === 2 ? '#e8c45a' : '#89949d'); } } g.restore(); }
+    { g.strokeStyle = '#c98f3a'; g.lineWidth = 0.7; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.stroke(); const q = g.createRadialGradient(-3, -4, 1, 0, 0, 11.5); q.addColorStop(0, cc[0]); q.addColorStop(0.55, cc[1]); q.addColorStop(1, cc[2]); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 11.5, 0, 7); g.fill(); for (let i = 0; i < 9; i++) dot(Math.cos(i * 0.698) * 9.6, Math.sin(i * 0.698) * 9.6, 0.75, '#e9eef2'); const h2 = g.createRadialGradient(-1.4, -1.6, 0.3, 0, 0, 5); h2.addColorStop(0, '#ffffff'); h2.addColorStop(0.5, '#9aa5ae'); h2.addColorStop(1, '#2f373e'); g.fillStyle = h2; g.beginPath(); g.arc(0, 0, 4.8, 0, 7); g.fill(); dot(0, 0, 1.7, '#14181b'); } }
+  else if (bk === 'af' && AIRF[id]) { g.translate(58, 30); g.scale(6.1, -6.1); const oc = ctx; ctx = g; try { drawPlane({ gear: false, flaps: false, hook: false, thr: 0, pal: AIRF[id].pal }); } finally { ctx = oc; } }
+  else return null;
+  if (k < 2 && bk !== 'af') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(226,238,250,0.26)'; g.fillRect(0, 0, cv.width, cv.height); }   // 작은 그림은 어두운 단추 위에서도 보이게 밝힌다
+  return (TEX[key] = cv);
+}
+function partIcon(c, bk, id, x, y, w) { const q = partTex(bk, id, w > 60 ? 3 : 1); if (!q) return false; c.drawImage(q, x - w / 2, y - w / 4, w, w / 2); return true; }
+function drawShowcase(c, ko, sel, y0) {   // 고른 무기를 조명 아래 크게 보여 주고, 성능을 막대로 견준다
+  const O = bayOpts(sel.k), P = G.arsSel && G.arsSel.o && arsPend(sel.k, G.arsSel.o) ? G.arsSel.o : O.find(o => o.on) || O[0], x = 512, w = 290, h = Math.min(190, 482 - y0), t = performance.now() / 1000, ah = h - 62; if (h < 110) return;
+  c.save(); let l = c.createLinearGradient(0, y0, 0, y0 + h); l.addColorStop(0, '#16202c'); l.addColorStop(0.62, '#2b3947'); l.addColorStop(0.63, '#1a232d'); l.addColorStop(1, '#0e151d'); c.fillStyle = l; c.beginPath(); c.roundRect(x, y0, w, h, 8); c.fill(); c.strokeStyle = 'rgba(143,211,255,0.25)'; c.lineWidth = 1; c.stroke(); c.clip();
+  l = c.createRadialGradient(x + w / 2, y0 + ah * 0.5, 6, x + w / 2, y0 + ah * 0.5, 130); l.addColorStop(0, 'rgba(255,236,190,0.34)'); l.addColorStop(1, 'rgba(255,236,190,0)'); c.fillStyle = l; c.fillRect(x, y0, w, h);
+  const aw = Math.min(250, ah * 2.05), by = Math.sin(t * 1.6) * 1.5; c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.ellipse(x + w / 2, y0 + ah - 1, aw * 0.42, 5, 0, 0, 7); c.fill(); partIcon(c, sel.k, P.id, x + w / 2, y0 + ah / 2 + by, aw);
+  const G2 = q => GUNT[q.id], R2 = q => RKTS[q.id], rows = sel.k === 'gun' ? [[ko ? '화력' : 'Firepower', q => G2(q).rate * G2(q).dm], [ko ? '벙커 화력' : 'Vs bunkers', q => G2(q).rate * G2(q).dm * (G2(q).hard || 1)], [ko ? '탄약' : 'Ammo', q => G2(q).max * gunMax() / (GN().max || 2400), 1]] : [[ko ? '위력' : 'Power', q => R2(q).mul], [ko ? '폭발 범위' : 'Blast', q => R2(q).r], [ko ? '최대 탑재' : 'Max load', q => Math.floor(Math.round(payCap()) / R2(q).slot + 1e-6), 1]];
+  rows.forEach(([nm, f, num], i) => { const y = y0 + h - 50 + i * 17, m = Math.max(...O.map(f)), v = f(P) / m; c.textAlign = 'left'; c.fillStyle = '#c9d4de'; fitFont(c, nm, 11, '700', 62); c.fillText(nm, x + 10, y + 4); c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.roundRect(x + 78, y - 4, 158, 8, 4); c.fill(); const q = c.createLinearGradient(x + 78, 0, x + 236, 0); q.addColorStop(0, '#e08a2a'); q.addColorStop(1, '#ffd84a'); c.fillStyle = q; c.beginPath(); c.roundRect(x + 78, y - 4, Math.max(8, 158 * v), 8, 4); c.fill(); c.textAlign = 'right'; c.fillStyle = '#ffe9a8'; c.font = '800 11px system-ui,sans-serif'; c.fillText(num ? Math.round(f(P)).toLocaleString() + (ko ? '발' : '') : Math.round(v * 100) + '', x + w - 10, y + 4); });
+  c.restore(); c.textAlign = 'left';
+}
 function drawArsenal(c) {
   const ko = LANG === 'ko', sel = BAYS.find(b => b.k === G.arsBay) || BAYS[0];
   c.fillStyle = 'rgba(4,10,20,0.6)'; c.fillRect(-OX, -OY, VW, VH);
@@ -1735,7 +1777,7 @@ function drawArsenal(c) {
     const q = bayAt(b), on = b === sel, O = bayOpts(b.k).find(o => o.on), pul = on ? 1 + 0.12 * Math.sin(performance.now() / 160) : 1;
     c.fillStyle = on ? 'rgba(255,200,61,0.95)' : O ? 'rgba(30,50,74,0.92)' : 'rgba(30,50,74,0.6)'; c.beginPath(); c.arc(q.x, q.y, 15 * pul, 0, 7); c.fill();
     c.strokeStyle = on ? '#fff' : O ? '#5ee37a' : 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.stroke();
-    c.textAlign = 'center'; c.font = '15px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(O ? O.ic : '+', q.x, q.y + 5);
+    c.textAlign = 'center'; c.font = '15px system-ui,sans-serif'; c.fillStyle = '#fff'; if (!(O && partIcon(c, b.k, O.id, q.x, q.y, b.k === 'eng' ? 44 : 27))) c.fillText(O ? O.ic : '+', q.x, q.y + 5);
     c.font = '800 11px system-ui,sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,16,24,0.9)'; const lb = ko ? b.kk : b.n; const ly = b.ly ? q.y - 21 : q.y + 29; c.strokeText(lb, q.x, ly); c.fillStyle = on ? '#ffd23f' : '#dbe4ee'; c.fillText(lb, q.x, ly);
   }
   { const tf = tankK(); if (tf > 1) { c.textAlign = 'center'; c.fillStyle = '#8df0a8'; c.font = '800 12px system-ui,sans-serif'; c.fillText((ko ? '⛽ 연료 +' : '⛽ Fuel +') + Math.round((tf - 1) * 100) + '%', ARS_X, 404); } }
@@ -1743,12 +1785,13 @@ function drawArsenal(c) {
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = '900 17px system-ui,sans-serif'; c.fillText(ko ? sel.kk : sel.n, 512, 124);
   opts.forEach((o, i) => { const r = arsRow(i, opts.length), small = r.h < 38;
     plate(c, r, o.on ? 'rgba(66,88,122,0.96)' : 'rgba(40,56,76,0.92)', o.on ? '#ffd23f' : arsPend(sel.k, o) ? '#ff9a3c' : null, 8, 0);
-    c.textAlign = 'left'; c.font = (small ? 16 : 19) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(o.ic, r.x + 8, r.y + r.h / 2 + 6);
+    c.textAlign = 'left'; c.font = (small ? 16 : 19) + 'px system-ui,sans-serif'; c.fillStyle = '#fff'; if (!partIcon(c, sel.k, o.id, r.x + 19, r.y + r.h / 2, sel.k === 'eng' ? 46 : 33)) c.fillText(o.ic, r.x + 8, r.y + r.h / 2 + 6);
     c.save(); c.beginPath(); c.rect(r.x, r.y, r.w - 84, r.h); c.clip();   // 글이 오른쪽 단추를 넘지 않게
     c.fillStyle = '#fff'; fitFont(c, (i + 1) + '. ' + o.nm, small ? 12 : 13, '800', 160); c.fillText((i + 1) + '. ' + o.nm, r.x + 36, r.y + (small ? 14 : 16));
     c.fillStyle = '#9fb3c8'; fitFont(c, o.d, small ? 10 : 11, '600', 170); c.fillText(o.d, r.x + 36, r.y + (small ? 27 : 31)); c.restore();
     const pend = arsPend(sel.k, o), ct = o.on ? (ko ? '장착 중' : 'On') : pend ? (ko ? '눌러서 구입' : 'Tap to buy') : o.price ? fmt$(o.price) : (ko ? '달기' : 'Mount'); c.font = '800 11px system-ui,sans-serif'; const cw = c.measureText(ct).width + 14, cx = r.x + r.w - 6 - cw, cy = r.y + r.h / 2 - 10;
     c.fillStyle = o.on ? '#ffc83d' : pend ? (Math.sin(performance.now() / 140) > 0 ? '#ff9a3c' : '#e0782a') : o.price ? (money() >= o.price ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.95)') : 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(cx, cy, cw, 20, 6); c.fill(); c.fillStyle = o.on ? '#1c1405' : '#fff'; c.textAlign = 'center'; c.fillText(ct, cx + cw / 2, cy + 14); });
+  if (sel.k === 'gun' || sel.k === 'rk') drawShowcase(c, ko, sel, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 8);
   if (sel.k === 'af') drawAfTable(c, ko, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 8);
   if (sel.k === 'eng') drawEngTable(c, ko, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 8);
   if (!['gun', 'rk', 'bm', 'af', 'eng'].includes(sel.k)) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '단 부품을 다시 누르면 뗍니다' : 'Tap a mounted part again to remove it', 512, 132 + opts.length * Math.min(44, Math.floor(330 / Math.max(1, opts.length))) + 12); }
@@ -1759,7 +1802,7 @@ function drawArsenal(c) {
   c.textAlign = 'center'; if (G.upMsg) { c.fillStyle = '#ff9a7a'; c.font = '700 13px system-ui,sans-serif'; fitFont(c, G.upMsg, 13, '700', 320); c.fillText(G.upMsg, ARS_X, 426); }
   plate(c, ARS_CLOSE, 'rgba(70,82,98,0.95)', null, 10); c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', ARS_CLOSE.x + ARS_CLOSE.w / 2, ARS_CLOSE.y + 24);
   if (G.inv) { drawInv(c); return; }
-  if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기 · S: 팔기' : 'Q / E: change bay · 1-9: pick · S: sell', 312, 462); }
+  if (!IS_TOUCH) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; const hs = ko ? 'Q / E: 베이 바꾸기 · 1~9: 고르기 · S: 팔기' : 'Q / E: change bay · 1-9: pick · S: sell'; fitFont(c, hs, 11, '600', 190); c.fillText(hs, 312, 462); }
   c.textAlign = 'left';
 }
 const ENCH_RATE = [1, 1, 1, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2, 0.13], ENCH_MAX = 10;   // +0~+2 는 안전, 그 뒤로 점점 어렵다
@@ -1889,7 +1932,7 @@ function drawInv(c) {
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
   L.forEach((o, i) => { const r = invCard(i), I = partInfo(o.bk, o.id), isSel = sel === o; if (!I || r.y > 400) return;
     plate(c, r, o.on ? '#2c5238' : '#273a50', isSel ? '#ffd23f' : o.on ? '#5ee37a' : null, 9);
-    c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(I.ic, r.x + 8, r.y + 42);
+    c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; if (!partIcon(c, o.bk, o.id, r.x + 22, r.y + 33, o.bk === 'eng' ? 54 : 38)) c.fillText(I.ic, r.x + 8, r.y + 42);
     c.fillStyle = '#fff'; fitFont(c, I.nm, 13, '800', 100); c.fillText(I.nm, r.x + 44, r.y + 24);
     const cat = (INV_CAT[o.bk] || ['', ''])[ko ? 0 : 1]; c.fillStyle = '#9fb3c8'; fitFont(c, cat, 11, '600', 100); c.fillText(cat, r.x + 44, r.y + 40);
     const st = o.on ? (ko ? '● 장착 중' : '● Mounted') : (ko ? '보관 중' : 'In storage'); c.fillStyle = o.on ? '#8df0a8' : '#c9d4de'; c.font = '700 11px system-ui,sans-serif'; c.fillText(st, r.x + 44, r.y + 56); });
@@ -3481,7 +3524,7 @@ function drawCrate(c, C) {   // 결과 창 오른쪽: 상자가 흔들리다 열
     c.fillStyle = '#9fb3c8'; c.font = '700 12px system-ui,sans-serif'; c.fillText(ko ? '여는 중…' : 'Opening…', X, 344); }
   else { const lt = Math.min(1, (age - 1.1) / 0.4); if (lt < 1) { c.save(); c.globalAlpha = 1 - lt; c.translate(bx + 40 + 26 * lt, by - 5 - 34 * lt); c.rotate(0.5 * lt); c.drawImage(crateArt(1), -48, -11, 96, 22); c.restore(); }   // 뚜껑이 젖혀진다
     const up = Math.min(1, (age - 1.1) / 0.45), col = C.k === 'part' ? '#c99cff' : CRATE_COL[C.tier];
-    c.globalAlpha = up; c.font = '34px system-ui,sans-serif'; c.fillText(C.ic, X, Y - 6 - 22 * up);
+    c.globalAlpha = up; c.font = '34px system-ui,sans-serif'; if (!(C.k === 'part' && partIcon(c, C.bk, C.id, X, Y - 18 - 22 * up, 120))) c.fillText(C.ic, X, Y - 6 - 22 * up);
     c.fillStyle = col; fitFont(c, C.nm, C.k === 'money' ? 22 : 15, '900', 156); c.fillText(C.nm, X, 330);
     const sub = C.k === 'part' ? (ko ? '새 장비! 정비창에서 달기' : 'New gear! Mount it in the arsenal') : (ko ? ['', '돈', '두둑한 돈', '대박!'][C.tier] : ['', 'Cash', 'Big cash', 'Jackpot!'][C.tier]);
     c.fillStyle = '#c9d4de'; fitFont(c, sub, 12, '700', 160); c.fillText(sub, X, 350); if (C.k === 'part') { const s2 = (ko ? '팔면 ' : 'Sells for ') + fmt$(C.val); fitFont(c, s2, 12, '700', 160); c.fillText(s2, X, 366); } }

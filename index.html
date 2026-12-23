@@ -5160,7 +5160,7 @@ function drawIsland(c) {
       drawShallows(c, s, span / 2 + 2); drawLand(c, s, span / 2 + 2); drawSurf(c, s, span / 2 + 2); if (s === ISLANDS[0]) drawScorch(c);
     });
   }
-  world(0, 0, () => drawPiers(c, span / 2));
+  world(0, 0, () => { drawPiers(c, span / 2); drawSmokeCols(c, span / 2); });
   world(0, 0, () => {
     try { for (const t of TREES) { if (Math.abs(t.x - cam.x) > span / 2 + 30) continue; drawTree(c, t); } } finally {}   // 모든 섬의 나무를 열대우림처럼 푸릇푸릇하게
     drawFauna(c, span);
@@ -5202,6 +5202,13 @@ function pierSp(v) {   // 0~2 온전한 칸, 3~4 부서진 칸, 5 끝의 크레�
     else if (v === 6) { const crate = (x, y, w, h) => { const n = 4; for (let i = 0; i < n; i++) wood(x, y + i * h / n, w, h / n - 0.05, 0, 16); wood(x, y, 0.3, h, 0, -12); wood(x + w - 0.3, y, 0.3, h, 0, -26); wood(x + 0.2, y + 0.1, Math.hypot(w, h) - 0.5, 0.26, Math.atan2(h, w), -6); g.fillStyle = 'rgba(20,14,8,0.62)'; g.font = '700 0.6px sans-serif'; g.save(); g.translate(x + w / 2, y + h * 0.42); g.scale(1, -1); g.textAlign = 'center'; g.fillText(['彈藥', '糧秣', '部品'][Math.floor(R() * 3)], 0, 0); g.restore(); }; crate(-3.3, 0, 2.5, 2); crate(-0.7, 0, 2.2, 1.8); crate(-2.2, 2, 2.3, 1.7); const l = g.createLinearGradient(0, 0, 0, 2.6); l.addColorStop(0, '#2f3524'); l.addColorStop(0.7, '#737c52'); l.addColorStop(1, '#a3aa7c'); g.fillStyle = l; g.beginPath(); g.moveTo(1.6, 0); g.quadraticCurveTo(1.5, 1.9, 2.1, 2.2); g.quadraticCurveTo(2.7, 2.6, 3.1, 2.1); g.quadraticCurveTo(3.6, 1.6, 3.5, 0); g.closePath(); g.fill(); g.strokeStyle = 'rgba(210,196,150,0.8)'; g.lineWidth = 0.08; for (const y of [0.7, 1.5]) { g.beginPath(); g.moveTo(1.6, y); g.quadraticCurveTo(2.6, y - 0.16, 3.5, y); g.stroke(); } }
     else { wood(-0.16, 0, 0.32, 5.6, 0, -16); wood(-0.1, 5.1, 1.5, 0.2, 0, -10); g.fillStyle = '#2b2f34'; g.fillRect(1, 4.72, 0.5, 0.14); g.fillRect(1.05, 3.9, 0.4, 0.12); g.fillStyle = '#ffd98a'; g.fillRect(1.08, 4.02, 0.34, 0.7); g.strokeStyle = '#2b2f34'; g.lineWidth = 0.05; g.strokeRect(1.08, 4.02, 0.34, 0.7); }
   });
+}
+function drawSmokeCols(c, half) {   // 불탄 건물에서 높이 솟아 바람에 휘는 검은 연기 기둥 (멀리서도 전장이 보인다)
+  let n = 0; const N = IS_PHONE ? 13 : 18, top = 170;
+  for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || t.deadT === undefined || Math.abs(t.x - cam.x) > half + 90) continue; const el = G.t - t.deadT, T = burnFor(t) + 26; if (el < 1 || el > T || ++n > 9) continue;
+    const w = clamp(BURNW[t.type] / 9, 0.6, 1.5), k = Math.min(1, (T - el) / 18), sp = 0.05, y0 = gh(t.x) + 3, H2 = top * (0.7 + 0.3 * w), sd = fhs(t.x * 0.37);
+    for (let i = N - 1; i >= 0; i--) { const u = (el * sp + i / N + sd) % 1, born = el - u / sp; if (born < 0) continue; const j = Math.floor(born * sp * N + 0.5) + i, q = fhs(j * 3.7 + t.x), r = (6.5 + 19 * Math.pow(u, 0.8)) * Math.max(0.8, w) * (0.85 + 0.4 * q), x = t.x + 84 * Math.pow(u, 1.55) + (q - 0.5) * (3 + 12 * u) + Math.sin(el * 0.5 + u * 7) * 3 * u, y = y0 + H2 * Math.pow(u, 0.82); c.save(); c.globalAlpha = 0.78 * Math.min(1, u * 9) * Math.pow(1 - u, 0.75) * k; c.translate(x, y); c.rotate((q - 0.5) * 5 + el * (q - 0.5) * 0.12); c.drawImage(puff(u < 0.35 ? 'black' : u < 0.7 ? 'dark' : 'gray', j % 5), -r, -r, r * 2, r * 2); c.restore(); }
+  }
 }
 function drawPiers(c, half) {
   for (const P of PIERS) { const L = P.n * PIER_L, mid = P.x + P.d * L / 2; if (Math.abs(mid - cam.x) > half + L / 2 + 16) continue;

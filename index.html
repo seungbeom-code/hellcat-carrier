@@ -903,6 +903,12 @@ try { const all = localStorage.getItem('hellcat-muted') === '1', fx = localStora
 function setSfx(off) { sound.muted = off; try { localStorage.setItem('hellcat-sfx-off', off ? '1' : '0'); } catch (_) {} }
 function setMus(off) { sound.musOff = off; try { localStorage.setItem('hellcat-mus-off', off ? '1' : '0'); } catch (_) {} }
 function setMuted(m) { setSfx(m); setMus(m); }   // 둘 다 한꺼번에 (M 키)
+function radialLoop(a) {   // 별모양 18기통 엔진 한 토막 (끝과 처음이 이어진다): 실린더마다 세기가 조금씩 달라 두두두 하는 박자가 생긴다
+  const sr = 22050, cyc = Math.round(sr * 0.0545), N = cyc * 24, b = new Float32Array(N), am = [], put = (i, v) => { b[((i % N) + N) % N] += v; }; for (let i = 0; i < 18; i++) am.push(0.62 + 0.55 * Math.random() + (i % 9 === 0 ? 0.35 : 0));
+  for (let c = 0; c < 24; c++) for (let k = 0; k < 18; k++) { const i0 = Math.round((c + k / 18) * cyc + (Math.random() - 0.5) * 9), g = am[k] * (0.85 + 0.3 * Math.random()), f = 96 + (k * 7 % 18) * 5; let y = 0; for (let i = 0; i < 620; i++) { const t = i / sr; y += 0.32 * (Math.random() * 2 - 1 - y); put(i0 + i, g * (Math.min(1, i / 14) * Math.sin(6.283 * f * t) * Math.exp(-t / 0.0075) + 0.75 * y * Math.exp(-t / 0.0035))); } }
+  let m = 0; for (const v of b) m += v; m /= N; let q = 0; for (let i = 0; i < N; i++) { const ph = i / cyc * 3 * 6.283; b[i] = (b[i] - m) * (0.8 + 0.28 * Math.pow(0.5 + 0.5 * Math.sin(ph), 2)); q += b[i] * b[i]; } q = 0.17 / Math.sqrt(q / N);   // 프로펠러 날개가 바람을 치는 박동
+  const B = a.createBuffer(1, N, sr), d = B.getChannelData(0); for (let i = 0; i < N; i++) d[i] = b[i] * q; return B;
+}
 function initAudio() {
   if (sound.ctx) { if (sound.ctx.state === 'suspended') sound.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -918,10 +924,10 @@ function initAudio() {
   sound.eg = a.createGain(); sound.eg.gain.value = 0; sound.eg.connect(sound.master);
   const trem = a.createGain(); trem.gain.value = 1; trem.connect(sound.eg);
   sound.elf = a.createBiquadFilter(); sound.elf.type = 'lowpass'; sound.elf.frequency.value = 300; sound.elf.Q.value = 0.5; sound.elf.connect(trem);
-  sound.eo = [0, 1].map(i => { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = i ? 140 : 94; const g = a.createGain(); g.gain.value = i ? 0.1 : 0.2; o.connect(g); g.connect(sound.elf); o.start(); return o; });
-  { const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 10.5; lg.gain.value = 0.22; lfo.connect(lg); lg.connect(trem.gain); lfo.start(); }   // 프로펠러·실린더의 박동
+  { const src = a.createBufferSource(); src.buffer = radialLoop(a); src.loop = true; sound.es = src; sound.elf.frequency.value = 1100; const mis = sound.mis = a.createGain(); src.connect(mis); mis.connect(sound.elf); src.start(); }   // 18기통 엔진: 실린더 폭발을 하나씩 쌓은 소리
+  { const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 7.3; lg.gain.value = 0.07; lfo.connect(lg); lg.connect(trem.gain); lfo.start(); }   // 프로펠러·실린더의 박동
   const es = a.createBufferSource(); es.buffer = nb; es.loop = true; sound.elp = a.createBiquadFilter(); sound.elp.type = 'lowpass'; sound.elp.frequency.value = 280; sound.elp.Q.value = 0.3;
-  const ng = a.createGain(); ng.gain.value = 1.6; es.connect(sound.elp); sound.elp.connect(ng); ng.connect(trem); es.start();
+  const ng = a.createGain(); ng.gain.value = 0.7; es.connect(sound.elp); sound.elp.connect(ng); ng.connect(trem); es.start();
   // 떨림(트레몰로)은 넣지 않는다: 더 부드러운 소리를 위해 뺐다
   // 바람
   const ws = a.createBufferSource(); ws.buffer = nb; ws.loop = true; const wf = a.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 700; wf.Q.value = 0.6;
@@ -1267,7 +1273,8 @@ function updateSound(dt) {
   const thr = p.mode === 'lift' ? 0 : p.mode === 'taxi' ? Math.min(1, Math.abs(p.vr) / TAXI_V) : p.thr, V = Math.hypot(p.vx, p.vy);
   sound.master.gain.setTargetAtTime((sound.muted && sound.musOff) || G.paused ? 0 : 0.55, t, 0.05);
   const ef = 92 + thr * 30 + (p.mode === 'air' ? Math.min(8, V * 0.04) : 0);
-  sound.eo[0].frequency.setTargetAtTime(ef, t, 0.3); sound.eo[1].frequency.setTargetAtTime(ef * 1.5, t, 0.3);
+  sound.es.playbackRate.setTargetAtTime(clamp(ef / 94, 0.45, 1.7), t, 0.3); sound.elf.frequency.setTargetAtTime(500 + 900 * thr, t, 0.3);
+  { const hurt = p.mode === 'air' ? clamp((40 - p.hp) / 40, 0, 1) : 0; if (hurt > 0 && t > (sound.misT || 0)) { sound.misT = t + 0.12 + Math.random() * (0.9 - 0.6 * hurt); if (Math.random() < 0.35 + 0.5 * hurt) { const g = sound.mis.gain, n = 1 + Math.floor(Math.random() * 3 * hurt); for (let i = 0; i < n; i++) { g.setTargetAtTime(0.12, t + i * 0.09, 0.008); g.setTargetAtTime(1.15, t + i * 0.09 + 0.045, 0.012); } g.setTargetAtTime(1, t + n * 0.09, 0.05); } } }   // 크게 다치면 엔진이 털털거린다
   sound.elp.frequency.setTargetAtTime(200 + thr * 160, t, 0.3);
   const onDeck = p.mode === 'taxi' || p.mode === 'deck' || p.mode === 'lift', moving = (p.mode === 'taxi' || p.mode === 'deck') && Math.abs(p.vr) > 0.5;
   sound.eg.gain.setTargetAtTime(!alive || sound.muted || (IS_PHONE && p.mode === 'air') ? 0 : p.mode === 'air' ? 0.035 + 0.045 * thr : p.mode === 'lift' ? 0.008 : moving ? 0.02 + 0.03 * thr : 0.012, t, 0.35);   // 엔진은 늘 켜져 있고 소리도 늘 난다 (부드럽고 작게, 세게 밀면 조금 커진다)
@@ -7208,7 +7215,7 @@ function apLut(col, s) {   // 색 하나를 밝기 40단계로 미리 만들어 
 function apMesh(K, lod) {   // lod: 멀리서는 면 수를 줄인 모형
   const key = K.k + (lod ? 'L' : ''); if (AMESH[key]) return AMESH[key]; const S = apScheme(K), Q = [], W = K.w, N = lod ? 8 : 12, st = lod ? K.st.filter((q, i) => i % 2 === 0 || i === K.st.length - 1) : K.st, add = (v, col, o) => { const q = { v, c: aHex(col), s: 0, wing: 0, up: 0, two: false, fl: false, dec: undefined, side: undefined, b: 0, gl: null, alt: null, ...o }; q.L = apLut(q.c, q.s); if (q.alt) q.LA = apLut(q.alt, q.s); Q.push(q); };
   for (let i = 0; i < st.length - 1; i++) { const a = st[i], b = st[i + 1], mx = (a[0] + b[0]) / 2; if (a[0] - b[0] < 0.1) continue; for (let j = 0; j < N; j++) { const t0 = j / N * 6.28319, t1 = (j + 1) / N * 6.28319, tm = (t0 + t1) / 2, y = a[1] + Math.sin(tm) * a[2], pt = (q, t) => [q[0], q[1] + Math.sin(t) * q[2], Math.cos(t) * q[3]], bh = mx < -2 ? (-2 - mx) * 0.13 : 0; add([pt(a, t0), pt(b, t0), pt(b, t1), pt(a, t1)], mx > K.cw ? S.cowl : K.red && mx < -4.5 && mx > -6 ? '#b32a28' : y < S.b1 + bh ? S.bel : y < S.b2 + bh ? S.mid : S.top, { s: S.gloss ? 0.5 : 0.25, n0: [Math.sin(t0), Math.cos(t0)], n1: [Math.sin(t1), Math.cos(t1)], pl: mx > K.cw ? [[1, 0, 1, 1], [0.82, 0, 0.82, 1], [0.82, 0, 1, 0], [0.82, 0.5, 1, 0.5], [0.08, 0, 0.08, 1]] : [[0, 0, 0, 1], [0.5, 0, 0.5, 1], j % 2 ? [0, 0.5, 1, 0.5] : [0, 0, 1, 0]], soot: b[0] < K.cw && a[0] > K.cw - 3.4 && !K.eng2 && Math.sin(tm) < -0.05 && Math.sin(tm) > -0.8 ? clamp(1 - (K.cw - mx) / 3.4, 0, 1) : 0 }); } }
-  { const a = K.st[0], v = [], v2 = []; for (let j = 0; j < N; j++) { const t = j / N * 6.28319; v.push([a[0], a[1] + Math.sin(t) * a[2], Math.cos(t) * a[3]]); v2.push([a[0] + 0.6, Math.sin(t) * 0.42, Math.cos(t) * 0.42]); } add(v, K.eng2 ? S.top : '#14171b', { two: 1 }); if (!K.eng2) for (let j = 0; j < 9; j++) { const t = j * 0.69813 + 0.35, P = (r, d, o) => [a[0] + o, a[1] + Math.sin(t + d) * r * a[2], Math.cos(t + d) * r * a[3]]; add([P(0.4, -0.2, 0.05), P(0.9, -0.17, 0.05), P(0.9, 0.17, 0.05), P(0.4, 0.2, 0.05)], '#737c85', { two: 1, b: 0.12, s: 0.4, pl: [[0.25, 0, 0.25, 1], [0.5, 0, 0.5, 1], [0.75, 0, 0.75, 1]] }); } if (!K.eng2) add(v2, K.spin ? '#6b4a34' : '#9aa3ab', { two: 1, b: 0.3 }); }
+  { const a = K.st[0], v = [], v2 = []; for (let j = 0; j < N; j++) { const t = j / N * 6.28319; v.push([a[0], a[1] + Math.sin(t) * a[2], Math.cos(t) * a[3]]); v2.push([a[0] + 0.6, Math.sin(t) * 0.42, Math.cos(t) * 0.42]); } add(v, K.eng2 ? S.top : '#14171b', { two: 1 }); { const e = K.st.find(q => q[0] <= K.cw + 0.001) || K.st[3], w = []; for (let j = 0; j < N; j++) { const t = j / N * 6.28319; w.push([e[0] + 0.12, e[1] + Math.sin(t) * e[2] * 1.05, Math.cos(t) * e[3] * 1.05]); } add(w, '#101318', { two: 1, b: -0.6 }); } if (!K.eng2) for (let j = 0; j < 9; j++) { const t = j * 0.69813 + 0.35, P = (r, d, o) => [a[0] + o, a[1] + Math.sin(t + d) * r * a[2], Math.cos(t + d) * r * a[3]]; add([P(0.4, -0.2, 0.05), P(0.9, -0.17, 0.05), P(0.9, 0.17, 0.05), P(0.4, 0.2, 0.05)], '#737c85', { two: 1, b: 0.12, s: 0.4, pl: [[0.25, 0, 0.25, 1], [0.5, 0, 0.5, 1], [0.75, 0, 0.75, 1]] }); } if (!K.eng2) add(v2, K.spin ? '#6b4a34' : '#9aa3ab', { two: 1, b: 0.3 }); }
   const HZ = 3.4;
   for (const m of [1, -1]) {
     const Zs = [0.7, HZ, HZ + 0.001, W.s * 0.54, W.s * 0.83, W.s * 0.94, W.s], at = z => { const u = z / W.s, tip = u > 0.97 ? 0.62 : 1, l = lerp(W.lr, W.lt, u), t = lerp(W.tr, W.tt, u), cx = (l + t) / 2, y = W.gy !== undefined ? (z <= HZ + 0.001 ? lerp(W.yr, W.gy, (z - 0.7) / (HZ - 0.7)) : lerp(W.gy, W.yt, (z - HZ) / (W.s - HZ))) : lerp(W.yr, W.yt, u), h = lerp(W.t, 0.12, u); return [cx + (l - cx) * tip, cx + (t - cx) * tip, y, h]; };

@@ -703,11 +703,52 @@ function drawWrecks(c) {
   }
 }
 
+// ───────── 전투 효과: 뭉게연기·화염구·충격파·불티·흙기둥·물기둥 (모양은 한 번만 계산해 두고 찍어 낸다) ─────────
+const FXQ = () => IS_PHONE ? 0.6 : 1, PUFB = [], PTONE = { dark: [[22, 20, 20], [96, 91, 88]], gray: [[62, 62, 66], [158, 156, 154]], white: [[164, 178, 194], [255, 255, 255]], dust: [[84, 66, 42], [196, 170, 126]], snow: [[150, 168, 190], [246, 250, 255]], black: [[10, 10, 12], [62, 60, 62]] };
+function pufBase(v) {   // 연기 한 덩이의 두께와 빛: 가장자리는 잡음으로 울퉁불퉁하다
+  if (PUFB[v]) return PUFB[v]; const N = 88, A = new Float32Array(N * N), L = new Float32Array(N * N), a = nzLat(71 + v), b = nzLat(81 + v), F = (x, y) => nz2(a, x * 4, y * 4, 64) * 0.5 + nz2(b, x * 9, y * 9, 64) * 0.3 + nz2(a, x * 19 + 7, y * 19, 64) * 0.2, H2 = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + 0.5) / N * 2 - 1, w = (y + 0.5) / N * 2 - 1, n = F(x / N + 3, y / N + 5), d = Math.hypot(u, w) + (0.5 - n) * 0.95, q = clamp((0.86 - d) / 0.42, 0, 1), i = y * N + x, e = clamp((1 - Math.hypot(u, w)) / 0.12, 0, 1); A[i] = q * q * (3 - 2 * q) * e; H2[i] = Math.sqrt(Math.max(0, 1 - Math.min(1, d * d))) + n * 1.1; }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, h = H2[i], l = (h - H2[Math.max(0, y - 1) * N + x]) * 3.4 + (h - H2[y * N + Math.max(0, x - 1)]) * 2.2; L[i] = clamp(0.5 + l * 1.5 - (y / N - 0.5) * 0.7, 0, 1); }
+  return (PUFB[v] = { N, A, L, H: H2 });
+}
+function pufImg(key, v, fn) { if (TEX[key]) return TEX[key]; const B = pufBase(v), N = B.N, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N), D = im.data; for (let i = 0; i < N * N; i++) { const q = fn(B.A[i], B.L[i], B.H[i]); D[i * 4] = q[0]; D[i * 4 + 1] = q[1]; D[i * 4 + 2] = q[2]; D[i * 4 + 3] = q[3] * 255; } g.putImageData(im, 0, 0); return (TEX[key] = cv); }
+const puff = (tone, v) => pufImg('puf_' + tone + v, v, (a, l) => { const T = PTONE[tone], c = cMix(T[0], T[1], l); return [c[0], c[1], c[2], a]; });
+PTONE.cday = [[158, 178, 204], [255, 255, 255]]; PTONE.cdawn = [[150, 122, 150], [255, 226, 206]]; PTONE.cdusk = [[112, 84, 122], [255, 206, 160]]; PTONE.cnight = [[26, 36, 58], [112, 128, 160]];
+const HEAT = [[60, 14, 6], [170, 36, 8], [240, 96, 16], [255, 178, 48], [255, 236, 150], [255, 255, 238]];
+const fball = v => pufImg('fbl' + v, v, (a, l, h) => { const k = clamp(a * 0.62 + (h - 0.75) * 0.5 + (l - 0.5) * 0.35, 0, 0.999) * 5, i = Math.floor(k), c = cMix(HEAT[i], HEAT[i + 1], k - i); return [c[0], c[1], c[2], Math.min(1, a * 1.25)]; });
+function glowTex(key, rgb) { if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(' + rgb + ',1)'); q.addColorStop(0.16, 'rgba(' + rgb + ',0.55)'); q.addColorStop(0.45, 'rgba(' + rgb + ',0.16)'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return (TEX[key] = cv); }
+function starTex() { if (TEX.star) return TEX.star; const N = 160, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), R = rngOf(99); g.translate(N / 2, N / 2); for (let i = 0; i < 26; i++) { const a = R() * 6.283, l = N * (0.2 + R() * 0.29), w = 0.02 + R() * 0.05, q = g.createLinearGradient(0, 0, Math.cos(a) * l, Math.sin(a) * l); q.addColorStop(0, 'rgba(255,250,220,0.95)'); q.addColorStop(0.5, 'rgba(255,190,90,0.6)'); q.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * l, Math.sin(a - w) * l); g.lineTo(Math.cos(a + w) * l, Math.sin(a + w) * l); g.fill(); } return (TEX.star = cv); }
+function plumeTex(v, col) {   // 솟구친 물기둥(흙기둥) 한 장: 가는 물줄기가 부채꼴로 퍼지고 끝은 물방울로 흩어진다
+  const key = 'plm' + v + (col || ''); if (TEX[key]) return TEX[key]; const W2 = 112, H2 = 176, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), R = rngOf(201 + v * 7), C = col === 'dirt' ? [[52, 38, 24], [150, 118, 78]] : [[176, 208, 222], [255, 255, 255]]; g.lineCap = 'round';
+  for (let i = 0; i < 190; i++) { const a = (R() + R() + R() - 1.5) * 0.5, l = H2 * (0.35 + R() * 0.6) * (1 - Math.abs(a) * 0.75), x0 = W2 / 2 + (R() - 0.5) * 16, x1 = x0 + Math.sin(a) * l, y1 = H2 - Math.cos(a) * l, c = cMix(C[0], C[1], R()), q = g.createLinearGradient(0, H2, 0, y1); q.addColorStop(0, cRgb(c, 0.55)); q.addColorStop(0.65, cRgb(c, 0.4)); q.addColorStop(1, cRgb(c, 0)); g.strokeStyle = q; g.lineWidth = 1 + R() * 4.2; g.beginPath(); g.moveTo(x0, H2); g.quadraticCurveTo(x0 + (x1 - x0) * 0.25, H2 - (H2 - y1) * 0.6, x1, y1); g.stroke(); for (let k = 0; k < 3; k++) { g.fillStyle = cRgb(c, 0.8); g.beginPath(); g.arc(x1 + (R() - 0.5) * 11, y1 + (R() - 0.4) * 24, 0.5 + R() * 1.7, 0, 7); g.fill(); } }
+  return (TEX[key] = cv);
+}
+function plume(c, X, Y, w, h, k, v, col) {   // k: 0→1 솟았다가 무너져 내린다
+  const up = Math.sin(Math.PI * Math.pow(k, 0.55)), hh = h * (0.15 + 0.85 * up), ww = w * (0.6 + 0.9 * k); c.globalAlpha = Math.min(1, (1 - k) * 2.2); c.drawImage(plumeTex(v % 3, col), X - ww / 2, Y - hh, ww, hh); c.globalAlpha = 1;
+}
+const tracerTex = (key, a, b) => { if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16; const g = cv.getContext('2d'); for (const [w, col, al] of [[8, a, 0.28], [4.6, a, 0.65], [2.2, b, 1]]) { const q = g.createLinearGradient(0, 0, 126, 0); q.addColorStop(0, 'rgba(' + col + ',0)'); q.addColorStop(0.7, 'rgba(' + col + ',' + al * 0.7 + ')'); q.addColorStop(1, 'rgba(' + col + ',' + al + ')'); g.strokeStyle = q; g.lineCap = 'round'; g.lineWidth = w; g.beginPath(); g.moveTo(8, 8); g.lineTo(119, 8); g.stroke(); } return (TEX[key] = cv); };
+function tracer(c, x, y, vx, vy, L, w, kind) {   // 빛나는 예광탄: 앞은 희고 꼬리는 색이 번진다
+  const T = kind === 'r' ? tracerTex('trR', '255,70,40', '255,226,206') : kind === 'g' ? tracerTex('trG', '90,255,120', '232,255,224') : tracerTex('trY', '255,150,40', '255,250,205'), l = Math.max(9, L * cam.z), h = Math.max(4.5, w * cam.z); c.save(); c.translate(sx(x), sy(y)); c.rotate(-Math.atan2(vy, vx)); c.drawImage(T, -l, -h / 2, l + h * 0.35, h); c.restore();
+}
+function boomFx(x, y, r, o) {   // 폭발 한 번의 그림: 섬광 → 충격파 → 화염구 → 불티와 파편 줄기 → 버섯처럼 말려 오르는 연기
+  o = o || {}; const n = FXQ(), P = (k, dx, dy, vx, vy, life, s, e) => FX.push(Object.assign({ k, x: x + dx, y: y + dy, vx, vy, life, t: 0, s }, e)), R = Math.random, fan = w => o.air ? R() * 6.283 : (0.5 + (R() - 0.5) * w) * Math.PI;
+  for (let i = 0, N = (5 + r * 0.4) * n; i < N; i++) P('smoke', (R() - 0.5) * r * 1.1, R() * r * 0.4, (R() - 0.5) * r * 1.6, 3 + R() * r * 0.9, 1.8 + R() * 2.2, r * (0.2 + R() * 0.22), { c: R() < 0.75 ? 'dark' : 'gray', gl: 0.35 });
+  for (let i = 0, N = (9 + r * 0.7) * n; i < N; i++) { const a = fan(0.98), v = r * (0.7 + R() * 2.9); P('fire', Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.16 + (o.air ? 0 : 1), Math.cos(a) * v, Math.sin(a) * v * 1.05, 0.6 + R() * 0.75 + r * 0.02, r * (0.2 + R() * 0.24)); }
+  for (let i = 0, N = (8 + r * 0.8) * n; i < N; i++) { const a = fan(0.92), v = r * (2.4 + R() * 4.2); P('ember', 0, 1, Math.cos(a) * v, Math.sin(a) * v, 0.5 + R() * 1.0, 0.16 + R() * 0.22); }
+  P('ring', 0, r * 0.12, 0, 0, 0.3 + r * 0.008, r * 2.8, { up: !o.air }); P('flash', 0, r * 0.2, 0, 0, 0.17 + r * 0.005, r * 1.6);
+}
+function seaFx(x, r) {   // 물에서 터진 폭발: 큰 물기둥, 옆으로 번지는 물안개, 떨어지는 물방울, 퍼지는 물결
+  const R = Math.random, n = FXQ(); FX.push({ k: 'col', x, y: 0, vx: 0, vy: 0, life: 1.1 + r * 0.035, t: 0, s: r * 2.2 }); for (let i = 0; i < 2 + r * 0.12; i++) FX.push({ k: 'col', x: x + (R() - 0.5) * r * 1.3, y: 0, vx: 0, vy: 0, life: 0.7 + R() * 0.6, t: 0, s: r * (0.7 + R() * 0.8) }); FX.push({ k: 'rip', x, y: 0, vx: 0, vy: 0, life: 1.8, t: 0, s: r * 2.4 }); for (let i = 0; i < (4 + r * 0.25) * n; i++) FX.push({ k: 'trail', x: x + (R() - 0.5) * r, y: 1 + R() * r * 0.4, vx: (R() - 0.5) * r * 0.9, vy: 1 + R() * 5, life: 0.9 + R(), t: 0, s: r * (0.14 + R() * 0.14) }); for (let i = 0; i < (8 + r * 0.5) * n; i++) FX.push({ k: 'drop', x, y: 1, vx: (R() - 0.5) * r * 2, vy: r * (0.7 + R() * 1.4), life: 0.8 + R() * 0.8, t: 0, s: 0.2 + R() * 0.3 });
+}
+const SCORCH = [];
+function scorch(x, r) { if (gh(x) <= 0.3 || (G.cur && ISLANDS.some(s => s.flat && x > s.flat.a && x < s.flat.b))) return; const o = SCORCH.find(q => Math.abs(q.x - x) < r * 0.5); if (o) { o.r = Math.min(o.r + 0.6, 16); return; } SCORCH.push({ x, r, isl: G.cur, sd: Math.random() }); if (SCORCH.length > 70) SCORCH.shift(); }
+function drawScorch(c) {   // 폭탄·로켓이 떨어진 자리: 파인 구덩이와 튀어 나간 흙, 그을음이 계속 남는다
+  for (const q of SCORCH) { if (q.isl !== G.cur || Math.abs(q.x - cam.x) > VW / cam.z / 2 + 20) continue; const y = gh(q.x), sl = Math.atan2(gh(q.x + 2) - gh(q.x - 2), 4), M = mipSprite('scor' + Math.floor(q.sd * 3), -1.7, -1, 1.7, 0.5, 60, g => { const R = rngOf(300 + Math.floor(q.sd * 3)); let l = g.createRadialGradient(0, 0, 0, 0, 0, 1.6); l.addColorStop(0, 'rgba(14,10,7,0.95)'); l.addColorStop(0.5, 'rgba(26,18,12,0.72)'); l.addColorStop(1, 'rgba(30,20,12,0)'); g.save(); g.scale(1, 0.42); g.fillStyle = l; g.beginPath(); g.arc(0, 0.05, 1.6, 0, Math.PI, true); g.fill(); g.restore(); g.fillStyle = '#0e0a08'; g.beginPath(); g.moveTo(-0.85, 0.06); g.quadraticCurveTo(-0.4, -0.42, 0, -0.44); g.quadraticCurveTo(0.45, -0.42, 0.85, 0.06); g.quadraticCurveTo(0, -0.06, -0.85, 0.06); g.fill(); for (let k = 0; k < 60; k++) { const sd = R() < 0.5 ? -1 : 1, x = sd * (0.62 + R() * R() * 0.9), h = 0.03 + (0.16 - Math.abs(Math.abs(x) - 0.85) * 0.2) * R(); g.fillStyle = cRgb(cMix([52, 38, 24], [142, 112, 74], R())); g.beginPath(); g.ellipse(x, h, 0.03 + R() * 0.07, 0.02 + R() * 0.045, R() * 3, 0, 7); g.fill(); } }); c.save(); c.translate(q.x, y + 0.05); c.rotate(sl); c.scale(q.r * 0.46, q.r * 0.46); mipDraw(c, M); c.restore(); }
+}
 function boom(x, y, vx, vy, sea) {
   ['wing', 'wing', 'tail', 'cowl', 'body', 'body', 'wheel', 'wheel', 'bit', 'bit', 'bit', 'bit', 'bit'].forEach(k => FX.push({ k, deb: true, x, y: y + 1,
     vx: vx * 0.45 + (Math.random() - 0.5) * 34, vy: 7 + Math.random() * 17, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, life: 9, t: 0 }));
-  for (let i = 0; i < 18; i++) FX.push({ k: 'fire', x: x + (Math.random() - 0.5) * 9, y: y + Math.random() * 3, vx: vx * 0.3 + (Math.random() - 0.5) * 14, vy: 3 + Math.random() * 12, life: 0.7 + Math.random() * 1.0, t: 0, s: 2 + Math.random() * 3.5 });
-  FX.push({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.28, t: 0 });
+  boomFx(x, y + 1, 17); if (sea) seaFx(x, 15); else scorch(x, 9); G.shk = Math.max(G.shk || 0, 7);
   G.burn = sea ? null : { xr: x - ship.x, x, ship: x - ship.x > -6 && x - ship.x < DECK_L + 6 && y < DECK_Y + 12, y, until: G.t + 7, next: 0 };
 }
 // 파편(부서진 비행기 조각·건물 조각·드럼통)은 빠르게 날아가는 동안 부딪힌 것에 피해를 준다: 내 비행기·적기·보병·건물. 건물에 맞으면 튕겨 나온다
@@ -726,14 +767,16 @@ function bldDebris(t) {   // 건물이 부서질 때 조각이 튄다
   if (!t || SHIPS[t.type] || t.type === 'runway' || t.boss) return; const b = BOX[t.type] || { w: 10, h: 6 }, n = Math.min(7, 3 + Math.round(b.w / 10));
   for (let i = 0; i < n; i++) FX.push({ k: 'bit', deb: true, src: t, x: t.x + (Math.random() - 0.5) * b.w * 0.6, y: t.y + b.h * (0.4 + Math.random() * 0.5), vx: (Math.random() - 0.5) * 40, vy: 10 + Math.random() * 20, r: Math.random() * 6, vr: (Math.random() - 0.5) * 16, life: 9, t: 0 });
 }
+const FXG = { spark: 32, dirt: 26, ember: 17, drop: 26, case: 30, shard: 15 };
 function stepFx(dt) {
+  burnStep(dt);
   faunaStep(dt);
   stepWrecks(dt);
   if (G.burn && G.t < G.burn.until && G.t >= G.burn.next) {   // 잔해에서 연기와 불이 계속 오른다
     G.burn.next = G.t + 0.07; const onShip = G.burn.ship !== false, bx = (onShip ? ship.x + G.burn.xr : G.burn.x) + (Math.random() - 0.5) * 6;
     FX.push({ k: !G.burn.smokeOnly && Math.random() < 0.35 ? 'fire' : 'smoke', x: bx, y: G.burn.y + Math.random() * 2, vx: (onShip ? ship.v : 0) - 4 + Math.random() * 3, vy: 5 + Math.random() * 5, life: 1.4 + Math.random(), t: 0, s: 2 + Math.random() * 3 });
   }
-  if (FX.length > 600) FX.splice(0, FX.length - 600);   // 큰 폭발이 겹쳐도 휴대폰이 버벅이지 않게 오래된 효과부터 뺀다
+  { const mx = IS_PHONE ? 520 : 900; if (FX.length > mx) FX.splice(0, FX.length - mx); }   // 큰 폭발이 겹쳐도 휴대폰이 버벅이지 않게 오래된 효과부터 뺀다
   for (let i = FX.length - 1; i >= 0; i--) {
     const q = FX[i]; q.t += dt; q.life -= dt;
     if (q.deb) {
@@ -758,7 +801,8 @@ function stepFx(dt) {
         else if (q.bn < 2 && -q.vy > 6) { q.y = gq + 0.6; q.vy = -q.vy * 0.4; q.vx *= 0.6; q.bn++; dirtBurst(q.x, gq, 0.7); FX.push({ k: 'flash', x: q.x, y: gq + 1, vx: 0, vy: 0, life: 0.15, t: 0 }); }
         else { q.life = 0; for (let j = 0; j < 4; j++) FX.push({ k: 'fire', x: q.x, y: gq + 1, vx: (Math.random() - 0.5) * 14, vy: 4 + Math.random() * 8, life: 0.9 + Math.random() * 0.6, t: 0, s: 2 + Math.random() * 2.5 }); }
       }
-    } else { if (q.k === 'spark') q.vy -= 32 * dt; else if (q.k === 'dirt') q.vy -= 26 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.k !== 'spark' && q.k !== 'dirt' && q.k !== 'muz') q.vx += (ship.v * 0.3 - q.vx) * dt; }
+    } else { const g = FXG[q.k]; if (g) { q.vy -= g * dt; if (q.k === 'ember' || q.k === 'shard') { const d = Math.exp(-dt * 1.5); q.vx *= d; q.vy *= d; } } else if (q.k === 'fire' || q.k === 'smoke' || q.k === 'trail' || q.k === 'dust') { const d = Math.exp(-dt * (q.k === 'fire' ? 2.6 : 1.5)), up = q.k === 'fire' ? 7 : q.k === 'smoke' ? 5 : 0.5; q.vy = up + (q.vy - up) * d; q.vx *= d; }
+      q.x += q.vx * dt; q.y += q.vy * dt; if (!g && q.k !== 'muz' && q.k !== 'flash' && q.k !== 'ring') q.vx += (ship.v * 0.3 - q.vx) * dt; if (g && q.vy < 0 && (q.k === 'ember' || q.k === 'case' || q.k === 'shard') && q.y < Math.max(0, gh(q.x))) q.life = Math.min(q.life, 0.02); }
     if (q.life <= 0) FX.splice(i, 1);
   }
 }
@@ -775,24 +819,28 @@ function drawFx() {
       else if (q.k === 'wheel') { c.fillStyle = '#222'; c.beginPath(); c.arc(0, 0, 0.75, 0, 7); c.fill(); }
       else { c.fillStyle = '#c9ced4'; c.fillRect(-0.6, -0.3, 1.2, 0.6); }
     }); continue; }
-    const X = sx(q.x), Y = sy(q.y), k = clamp(q.t / (q.t + q.life), 0, 1);
-    if (q.k === 'flash') { c.fillStyle = 'rgba(255,244,200,' + (1 - k) + ')'; c.beginPath(); c.arc(X, Y, (10 + k * 34) * cam.z, 0, 7); c.fill(); }
-    else if (q.k === 'fire') { c.fillStyle = k < 0.35 ? 'rgba(255,225,90,0.95)' : k < 0.7 ? 'rgba(255,130,40,' + (0.9 - k * 0.3) + ')' : 'rgba(70,70,70,' + (1 - k) * 1.6 + ')'; c.beginPath(); c.arc(X, Y, q.s * (0.7 + k) * cam.z, 0, 7); c.fill(); }
-    else if (q.k === 'trail') { c.fillStyle = 'rgba(246,248,251,' + (0.62 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, q.s * (0.7 + k * 1.5) * cam.z, 0, 7); c.fill(); }   // 로켓 뒤쪽 하얀 연기
-    else if (q.k === 'vapor') { c.fillStyle = 'rgba(250,252,255,' + (0.5 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, Math.max(0.8, q.s * (1 + k * 1.4) * cam.z), 0, 7); c.fill(); }   // 비행운
-    else if (q.k === 'smoke') { c.fillStyle = 'rgba(60,62,66,' + (0.55 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, q.s * (0.8 + k * 1.6) * cam.z, 0, 7); c.fill(); }
-    else if (q.k === 'muz') {   // 총구 화염: 앞으로 뻗는 불꽃
-      const L = Math.max(q.s * cam.z, 7), ca = Math.cos(q.a), sa = -Math.sin(q.a), nx = -sa, ny = ca, w = L * 0.28;
-      c.fillStyle = 'rgba(255,170,60,0.85)'; c.beginPath(); c.moveTo(X + nx * w, Y + ny * w); c.lineTo(X + ca * L, Y + sa * L); c.lineTo(X - nx * w, Y - ny * w); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255,245,190,0.95)'; c.beginPath(); c.moveTo(X + nx * w * 0.5, Y + ny * w * 0.5); c.lineTo(X + ca * L * 0.6, Y + sa * L * 0.6); c.lineTo(X - nx * w * 0.5, Y - ny * w * 0.5); c.closePath(); c.fill();
-      c.beginPath(); c.arc(X, Y, w * 0.8, 0, 7); c.fill();
-    }
-    else if (q.k === 'drum') { c.save(); c.translate(X, Y); c.rotate(-q.r); c.fillStyle = q.c; c.fillRect(-0.78 * cam.z, -1.1 * cam.z, 1.56 * cam.z, 2.2 * cam.z); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-0.78 * cam.z, -0.5 * cam.z, 1.56 * cam.z, 0.2 * cam.z); c.fillRect(-0.78 * cam.z, 0.4 * cam.z, 1.56 * cam.z, 0.2 * cam.z); c.restore(); }
-    else if (q.k === 'spark') { c.fillStyle = 'rgba(255,238,160,' + (1 - k) + ')'; c.beginPath(); c.arc(X, Y, 0.45 * cam.z * (1 - 0.5 * k), 0, 7); c.fill(); }
-    else if (q.k === 'flak') { c.fillStyle = 'rgba(30,30,34,' + (0.85 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, (5 + k * 13) * cam.z, 0, 7); c.fill(); c.fillStyle = 'rgba(70,70,76,' + (0.55 * (1 - k)) + ')'; c.beginPath(); c.arc(X + 3 * cam.z, Y - 2 * cam.z, (3 + k * 9) * cam.z, 0, 7); c.fill(); if (k < 0.25) { c.fillStyle = 'rgba(255,170,70,' + (0.95 - k * 3) + ')'; c.beginPath(); c.arc(X, Y, 5 * cam.z, 0, 7); c.fill(); } }
-    else if (q.k === 'dirt') { c.fillStyle = q.c || '#7a5a36'; c.beginPath(); c.arc(X, Y, Math.max(1.4, (q.s || 0.7) * cam.z), 0, 7); c.fill(); }
-    else if (q.k === 'dust') { c.fillStyle = 'rgba(150,122,82,' + (0.38 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, Math.max(3, (1.6 + k * 4.5) * cam.z), 0, 7); c.fill(); }
-    else if (q.k === 'splash') { c.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)) + ')'; c.beginPath(); c.ellipse(X, Y - 6 * k * cam.z, (2 + 3 * k) * cam.z, (1 + 5 * k) * cam.z, 0, 0, 7); c.fill(); }
+    if (q.sd === undefined) { q.sd = Math.random(); q.vn = Math.floor(q.sd * 4.99); q.ro = q.sd * 6.283; q.rs = (q.sd - 0.5) * 1.6; }
+    const X = sx(q.x), Y = sy(q.y), k = clamp(q.t / (q.t + q.life), 0, 1), z = cam.z;
+    const spr = (T, r, a) => { if (a <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(X, Y); c.rotate(q.ro + q.rs * q.t); c.drawImage(T, -r, -r, r * 2, r * 2); c.restore(); }, glow = (T, r, a) => { if (a <= 0.01) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a); c.drawImage(T, X - r, Y - r, r * 2, r * 2); c.restore(); };
+    if (q.k === 'flash') { const s = (q.s || 9) * z, e = 1 - k; glow(glowTex('glO', '255,150,60'), s * (2.6 + k), 0.75 * e * e); glow(glowTex('glW', '255,246,214'), s * (1.1 + 0.5 * k), e); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = e; c.translate(X, Y); c.rotate(q.ro); const w = s * (0.9 + k * 0.9); c.drawImage(starTex(), -w, -w, w * 2, w * 2); c.restore(); }
+    else if (q.k === 'ring') { const r = q.s * (0.12 + 0.88 * (1 - (1 - k) * (1 - k))) * z, e = 1 - k; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,240,214,' + 0.2 * e * e + ')'; c.lineWidth = Math.max(1, 0.12 * r * e); c.beginPath(); c.arc(X, Y, r, q.up ? Math.PI : 0, 6.283); c.stroke(); c.strokeStyle = 'rgba(255,250,240,' + 0.34 * e + ')'; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, r * 1.05, q.up ? Math.PI : 0, 6.283); c.stroke(); c.restore(); }
+    else if (q.k === 'fire') { const r = q.s * (0.8 + k * 1.15) * z * 1.35; if (k > 0.28) spr(puff(q.c || 'dark', q.vn), r * (0.9 + 0.35 * k), Math.min(1, (k - 0.28) * 3) * (1 - k) * 1.5); if (k < 0.62) { spr(fball(q.vn), r, 1 - Math.max(0, k - 0.3) / 0.32); glow(glowTex('glO', '255,150,60'), r * 2, 0.2 * (1 - k / 0.62)); } }
+    else if (q.k === 'trail') spr(puff('white', q.vn), q.s * (0.9 + k * 2.3) * z, 0.66 * (1 - k));   // 로켓 뒤쪽 하얀 연기
+    else if (q.k === 'vapor') { c.fillStyle = 'rgba(250,252,255,' + (0.5 * (1 - k)) + ')'; c.beginPath(); c.arc(X, Y, Math.max(0.8, q.s * (1 + k * 1.4) * z), 0, 7); c.fill(); }   // 비행운
+    else if (q.k === 'smoke') { const r = q.s * (1.05 + k * 2.1) * z; spr(puff(q.c || 'gray', q.vn), r, Math.min(1, k * 9) * 0.86 * (1 - k)); if (q.gl && k < 0.3) glow(glowTex('glO', '255,150,60'), r * 1.2, q.gl * (1 - k / 0.3)); }
+    else if (q.k === 'muz') { const s = Math.max(q.s, 4.5 / z); c.save(); c.translate(X, Y); c.scale(z, -z); muzzle(c, 0, 0, q.a, s * 0.42, q.sd * 9); c.restore(); }
+    else if (q.k === 'drum') { c.save(); c.translate(X, Y); c.rotate(-q.r); const g = c.createLinearGradient(-0.8 * z, 0, 0.8 * z, 0); g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(0.3, 'rgba(255,245,225,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); for (const f of [q.c, g]) { c.fillStyle = f; c.fillRect(-0.78 * z, -1.1 * z, 1.56 * z, 2.2 * z); } c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(-0.82 * z, -0.5 * z, 1.64 * z, 0.16 * z); c.fillRect(-0.82 * z, 0.4 * z, 1.64 * z, 0.16 * z); c.restore(); }
+    else if (q.k === 'spark' || q.k === 'ember') { const e = 1 - k, v = Math.hypot(q.vx, q.vy) || 1, l = Math.min(9, v * 0.055), w = Math.max(1, (q.s || 0.24) * 1.5 * z * e); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,' + Math.round(110 + 90 * e) + ',50,' + 0.8 * e + ')'; c.lineWidth = w * 1.8; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - q.vx / v * l * z, Y + q.vy / v * l * z); c.stroke(); c.strokeStyle = 'rgba(255,244,196,' + e + ')'; c.lineWidth = w * 0.8; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - q.vx / v * l * 0.5 * z, Y + q.vy / v * l * 0.5 * z); c.stroke(); c.restore(); }
+    else if (q.k === 'flak') { const r = (6 + k * 11) * z; spr(puff('black', q.vn), r, 1.15 * (1 - k)); c.save(); c.translate(4 * z, -2.4 * z); spr(puff('black', (q.vn + 2) % 5), r * 0.72, 0.9 * (1 - k)); c.restore(); if (k < 0.2) { const e = 1 - k / 0.2; glow(glowTex('glO', '255,150,60'), 22 * z, e * 0.8); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = e; c.drawImage(starTex(), X - 9 * z, Y - 9 * z, 18 * z, 18 * z); c.restore(); } }
+    else if (q.k === 'dirt') { c.save(); c.translate(X, Y); c.rotate(q.ro + q.t * 9 * (q.sd - 0.3)); c.fillStyle = q.c || '#7a5a36'; const r = Math.max(1.1, (q.s || 0.7) * 0.52 * z); c.beginPath(); c.moveTo(-r, -r * 0.3); c.lineTo(-r * 0.2, -r * 0.9); c.lineTo(r, -r * 0.2); c.lineTo(r * 0.4, r * 0.8); c.lineTo(-r * 0.7, r * 0.6); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,240,210,0.22)'; c.fillRect(-r * 0.5, -r * 0.6, r * 0.8, r * 0.4); c.restore(); }
+    else if (q.k === 'dust') spr(puff(G.cur && G.cur.reg === 'winter' ? 'snow' : 'dust', q.vn), Math.max(4, (2.2 + k * 6.5) * z * (q.s || 1)), 0.6 * (1 - k));
+    else if (q.k === 'jet') plume(c, X, Y + 1, q.s * 0.8 * z, q.s * z, k, q.vn, 'dirt');
+    else if (q.k === 'splash') { const h = (3 + 9 * (q.t + q.life)) * (0.8 + 0.4 * q.sd) * z; plume(c, X, sy(0) + 1, h * 0.62, h, k, q.vn); }
+    else if (q.k === 'col') plume(c, X, sy(0) + 1, q.s * 0.72 * z, q.s * z, k, q.vn);
+    else if (q.k === 'rip') { c.strokeStyle = 'rgba(255,255,255,' + 0.6 * (1 - k) + ')'; for (const u of [1, 0.66]) { c.lineWidth = Math.max(1, 0.35 * z * (1 - k)); c.beginPath(); c.ellipse(X, Y + 1.5, q.s * (0.2 + 0.8 * k) * u * z, q.s * 0.07 * (0.2 + 0.8 * k) * u * z, 0, 0, 7); c.stroke(); } }
+    else if (q.k === 'drop') { c.fillStyle = 'rgba(236,248,252,' + 0.85 * (1 - k) + ')'; c.beginPath(); c.arc(X, Y, Math.max(0.9, q.s * z), 0, 7); c.fill(); }
+    else if (q.k === 'case') { c.save(); c.translate(X, Y); c.rotate(q.ro + q.t * 22); c.fillStyle = 'rgba(232,186,84,' + (1 - k) + ')'; c.fillRect(-0.42 * z, -0.11 * z, 0.84 * z, 0.24 * z); c.restore(); }
+    else if (q.k === 'shard') { c.save(); c.translate(X, Y); c.rotate(q.ro + q.t * (6 + 14 * q.sd)); c.scale(1, Math.cos(q.t * (9 + 9 * q.sd))); const r = q.s * z; c.fillStyle = q.c || '#6b7a62'; c.beginPath(); c.moveTo(-r, -r * 0.5); c.lineTo(r * 0.7, -r * 0.7); c.lineTo(r, r * 0.3); c.lineTo(-r * 0.3, r * 0.6); c.closePath(); c.fill(); c.strokeStyle = 'rgba(20,16,12,0.7)'; c.lineWidth = Math.max(0.6, 0.12 * z); c.stroke(); c.restore(); }
   }
 }
 function checkContact() {
@@ -3554,7 +3602,8 @@ function killEnemy(e) {
     e.rv = null; delete e.fl;
   }
   if (G.m && e.type !== 'd4y' && e.type !== 'b6n') { G.m.zeros++; if (e.type === 'ace') G.m.ace = true; }
-  for (let i = 0; i < 8; i++) FX.push({ k: 'fire', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 8, life: 0.6 + Math.random() * 0.6, t: 0, s: 1.5 + Math.random() * 2 });
+  boomFx(e.x, e.y, 9, { air: true }); for (let i = 0; i < 12 * FXQ(); i++) FX.push({ k: 'shard', x: e.x + (Math.random() - 0.5) * 7, y: e.y, vx: e.vx * 0.55 + (Math.random() - 0.5) * 38, vy: e.vy * 0.5 + (Math.random() - 0.3) * 30, life: 1.4 + Math.random() * 1.6, t: 0, s: 0.4 + Math.random() * 1.1, c: ['#5c6b4c', '#8d9a86', '#3e4a34', '#c4c8c0'][i % 4] });
+  if (Math.abs(e.x - p.x) < 260) G.shk = Math.max(G.shk || 0, 2.2);
   sfx('boom', { k: 'plane', x: e.x });
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -4522,12 +4571,8 @@ function damageAt(x, y, r, kind) {
 function explode(x, y, r, kind, sea) {
   alarmFauna(x, y, 170);
   if (r >= 12 && G.scene === 'play' && Math.abs(x - cam.x) < VW / cam.z / 2 + 60) G.shk = Math.max(G.shk || 0, Math.min(7, r / 5));   // 큰 폭발은 화면을 흔든다
-  if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); for (let i = 0; i < 7; i++) FX.push({ k: 'splash', x: x + (Math.random() - 0.5) * r * 0.9, y: 0, vx: 0, vy: 0, life: 0.9, t: 0 }); }
-  else {
-    FX.push({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.25, t: 0 });
-    for (let i = 0; i < Math.max(6, r / 2); i++) FX.push({ k: 'fire', x: x + (Math.random() - 0.5) * r * 0.5, y: y + Math.random() * 2, vx: (Math.random() - 0.5) * r * 0.8, vy: 3 + Math.random() * r * 0.45, life: 0.6 + Math.random() * 1.1, t: 0, s: 2 + Math.random() * r / 6 });
-    for (let i = 0; i < Math.max(3, r / 4); i++) FX.push({ k: 'smoke', x: x + (Math.random() - 0.5) * r * 0.5, y: y + 2, vx: (Math.random() - 0.5) * 8, vy: 4 + Math.random() * 8, life: 1.4 + Math.random(), t: 0, s: 2 + Math.random() * 3 });
-  }
+  if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); boomFx(x, 2, r * 0.5); seaFx(x, r); }
+  else { const ag = y - gh(x); if (ag < 6 && gh(x) > 0) { scorch(x, r); const n = 2 + Math.round(r / 6); for (let i = 0; i < n; i++) FX.push({ k: 'jet', x: x + (Math.random() - 0.5) * r * 0.9, y: gh(x), vx: 0, vy: 0, life: 0.55 + Math.random() * 0.45, t: 0, s: r * (0.7 + Math.random() * 1.1) }); for (let i = 0; i < n + 1; i++) FX.push({ k: 'dust', x: x + (Math.random() - 0.5) * r, y: y + 1, vx: (Math.random() - 0.5) * r * 2.4, vy: 1 + Math.random() * 4, life: 1.2 + Math.random() * 1.2, t: 0, s: 1 + r * 0.05 }); } boomFx(x, y, r, { air: ag > r * 0.8 }); }
   damageAt(x, y, r, kind);
   if (kind !== 'none') for (const o of SOLD) if (o.alive && Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 8) killSoldier(o, x);
   if (kind !== 'none') for (const e of ENE) if (!e.dead && Math.hypot(e.x - x, e.y - y) <= r + 6) { e.hp -= kind === 'bomb' ? 16 : kind === 'rocket' ? 18 : 6; if (e.hp <= 0) killEnemy(e); }
@@ -4570,7 +4615,7 @@ function fireStep(dt) {
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
       const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, x0: p.x, y0: p.y, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
-      if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.4 + Math.random() * 0.9, life: 0.05, t: 0 }); }
+      if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.9 + Math.random() * 1.1, life: 0.05, t: 0 }); if (!IS_PHONE || Math.random() < 0.5) FX.push({ k: 'case', x: p.x + dx * 1.2, y: p.y - 0.8, vx: fvx * 0.86 + (Math.random() - 0.5) * 6, vy: fvy - 3 - Math.random() * 4, life: 1.1, t: 0 }); }
     }
   } else p.gunT = 0;
 }
@@ -4792,7 +4837,7 @@ function drawIsland(c) {
   for (const s of ISLANDS) {
     if (cam.x + span / 2 < s.a - 60 || cam.x - span / 2 > s.b + 60) continue;
     world(0, 0, () => {
-      drawShallows(c, s, span / 2 + 2); drawLand(c, s, span / 2 + 2);
+      drawShallows(c, s, span / 2 + 2); drawLand(c, s, span / 2 + 2); if (s === ISLANDS[0]) drawScorch(c);
     });
   }
   world(0, 0, () => {
@@ -4954,14 +4999,20 @@ function texMake(key, N, fn) {   // 256×256 질감 한 장: 높이(빛)와 색 
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = C[i], l = (H[i] - H[((y + 1) % N) * N + x]) * 0.75 + (H[i] - H[y * N + (x + 1) % N]) * 0.5, k = 1 + clamp(l * q[4], -0.45, 0.55); D[i * 4] = q[1] * k; D[i * 4 + 1] = q[2] * k; D[i * 4 + 2] = q[3] * k; D[i * 4 + 3] = 255; }
   g.putImageData(im, 0, 0); return (TEX[key] = cv);
 }
+const WARM = []; let warmOn = false;
+function warmUp(reg) {   // 무거운 그림들은 갑판에 있는 동안 조금씩 미리 만들어 둔다 (전투 중에 화면이 끊기지 않게)
+  const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(seaStrip); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
+  W(starTex); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
+  if (warmOn) return; warmOn = true; const go = () => { const f = WARM.shift(); if (!f) { warmOn = false; return; } try { f(); } catch (_) {} setTimeout(go, IS_PHONE ? 40 : 14); }; setTimeout(go, 200);
+}
 const cMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], cRgb = (a, al) => 'rgba(' + a.map(v => Math.round(clamp(v, 0, 255))).join(',') + ',' + (al === undefined ? 1 : al) + ')';
 function texOf(kind) {
   const RG = REG(), rk = (G.cur && G.cur.reg) || 'summer', win = rk === 'winter', F = (s, x, y, p, o) => { let a = 0, m = 0.5, t = 0; const L = nzLat(s); for (let i = 0; i < o; i++) { a += nz2(L, x * p, y * p, p) * m; t += m; m *= 0.55; p *= 2; } return a / t; };
   const g0 = aHex(RG.ground[0]), g1 = aHex(RG.ground[1]), g2 = aHex(RG.ground[2]), sd = aHex(RG.sand);
-  if (kind === 'grass') return texMake('grass_' + rk, 256, (x, y) => { const a = F(1, x, y, 4, 4), b = F(2, x, y * 0.5, 32, 2), d = F(3, x, y, 64, 1), t = clamp((a - 0.5) * 2.2 + 0.5, 0, 1); let c = cMix(g2, g1, clamp(t * 1.4, 0, 1)); c = cMix(c, g0, clamp((b - 0.45) * 2.4, 0, 0.85)); if (!win) c = cMix(c, [92, 74, 44], clamp((0.36 - a) * 4, 0, 0.6)); return [b * 0.6 + d * 0.5, c[0], c[1], c[2], win ? 0.7 : 1.5]; });
-  if (kind === 'soil') return texMake('soil_' + rk, 256, (x, y) => { const a = F(4, x, y, 6, 4), b = F(5, x, y, 40, 2), s = Math.sin((y * 9 + a * 1.4) * 6.283) * 0.5 + 0.5; let c = cMix([74, 54, 36], [138, 104, 68], a * 0.75 + s * 0.25); if (win) c = cMix(c, [205, 214, 224], 0.55); return [a * 0.7 + b * 0.5, c[0], c[1], c[2], 1.8]; });
-  if (kind === 'sand') return texMake('sand_' + rk, 256, (x, y) => { const a = F(6, x, y, 5, 3), b = F(7, x, y, 64, 1), r = Math.sin((y * 26 + F(8, x, y, 4, 2) * 5) * 6.283) * 0.5 + 0.5, c = cMix(cMix(sd, [120, 96, 60], 0.22), cMix(sd, [255, 252, 240], 0.3), a * 0.8 + b * 0.2); return [a * 0.5 + b * 0.28 + r * 0.12, c[0], c[1], c[2], 0.9]; });
-  return texMake('rock_' + rk, 256, (x, y) => { const a = F(9, x, y, 4, 5), e = 1 - Math.abs(F(10, x, y, 6, 4) - 0.5) * 2, b = F(11, x, y, 32, 2); let c = cMix([64, 62, 60], [158, 152, 142], a * 0.7 + b * 0.3); if (win) c = cMix(c, [232, 238, 246], clamp((a - 0.45) * 3, 0, 0.7)); else c = cMix(c, [70, 92, 52], clamp((b - 0.56) * 3, 0, 0.45)); return [a * 1.2 + e * 0.9, c[0], c[1], c[2], 3.4]; });
+  if (kind === 'grass') return texMake('grass_' + rk, IS_PHONE ? 192 : 256, (x, y) => { const a = F(1, x, y, 4, 4), b = F(2, x, y * 0.5, 32, 2), d = F(3, x, y, 64, 1), t = clamp((a - 0.5) * 2.2 + 0.5, 0, 1); let c = cMix(g2, g1, clamp(t * 1.4, 0, 1)); c = cMix(c, g0, clamp((b - 0.45) * 2.4, 0, 0.85)); if (!win) c = cMix(c, [92, 74, 44], clamp((0.36 - a) * 4, 0, 0.6)); return [b * 0.6 + d * 0.5, c[0], c[1], c[2], win ? 0.7 : 1.5]; });
+  if (kind === 'soil') return texMake('soil_' + rk, IS_PHONE ? 192 : 256, (x, y) => { const a = F(4, x, y, 6, 4), b = F(5, x, y, 40, 2), s = Math.sin((y * 9 + a * 1.4) * 6.283) * 0.5 + 0.5; let c = cMix([74, 54, 36], [138, 104, 68], a * 0.75 + s * 0.25); if (win) c = cMix(c, [205, 214, 224], 0.55); return [a * 0.7 + b * 0.5, c[0], c[1], c[2], 1.8]; });
+  if (kind === 'sand') return texMake('sand_' + rk, IS_PHONE ? 192 : 256, (x, y) => { const a = F(6, x, y, 5, 3), b = F(7, x, y, 64, 1), r = Math.sin((y * 26 + F(8, x, y, 4, 2) * 5) * 6.283) * 0.5 + 0.5, c = cMix(cMix(sd, [120, 96, 60], 0.22), cMix(sd, [255, 252, 240], 0.3), a * 0.8 + b * 0.2); return [a * 0.5 + b * 0.28 + r * 0.12, c[0], c[1], c[2], 0.9]; });
+  return texMake('rock_' + rk, IS_PHONE ? 192 : 256, (x, y) => { const a = F(9, x, y, 4, 5), e = 1 - Math.abs(F(10, x, y, 6, 4) - 0.5) * 2, b = F(11, x, y, 32, 2); let c = cMix([64, 62, 60], [158, 152, 142], a * 0.7 + b * 0.3); if (win) c = cMix(c, [232, 238, 246], clamp((a - 0.45) * 3, 0, 0.7)); else c = cMix(c, [70, 92, 52], clamp((b - 0.56) * 3, 0, 0.45)); return [a * 1.2 + e * 0.9, c[0], c[1], c[2], 3.4]; });
 }
 const LEAFC = [[12, 38, 20], [22, 68, 30], [42, 106, 42], [80, 146, 56], [150, 196, 90]], LEAFB = [[30, 62, 50], [46, 86, 62], [62, 106, 72], [84, 130, 86], [112, 156, 104]];
 function leafStamp(v, hz) {   // 잎 뭉치 한 덩이: 잎 하나하나를 그늘→햇빛 순서로 겹친다 (지름 1인 그림)
@@ -5018,7 +5069,7 @@ function drawLand(c, s, half) {   // 보이는 조각을 그린다. 아직 없�
 // ───────── 하늘과 바다: 해·달과 빛무리, 원근이 있는 잔물결 (가까울수록 크고 빨리 흐른다) ─────────
 function seaTex() {
   if (TEX.sea) return TEX.sea; const W2 = 512, H2 = 256, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data, a = nzLat(41), b = nzLat(42), d = nzLat(43);
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const n = nz2(a, x / 16, y / 4, 64) * 0.5 + nz2(b, x / 8 + y * 0.03, y / 2, 64) * 0.3 + nz2(d, x / 64 * 2, y / 8, 64) * 0.35, r = 1 - Math.abs(n / 1.15 - 0.5) * 2, i = (y * W2 + x) * 4; if (r > 0.86) { D[i] = D[i + 1] = D[i + 2] = 255; D[i + 3] = Math.min(165, (r - 0.87) * 1250); } else { const q = clamp((0.62 - n) * 2.2, 0, 1); D[i] = 2; D[i + 1] = 20; D[i + 2] = 44; D[i + 3] = q * 92; } }
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const n = nz2(a, x / 16, y / 4, 32) * 0.5 + nz2(b, x / 8 + y * 0.03, y / 2, 64) * 0.3 + nz2(d, x / 32, y / 8, 16) * 0.35, r = 1 - Math.abs(n / 1.15 - 0.5) * 2, i = (y * W2 + x) * 4; if (r > 0.86) { D[i] = D[i + 1] = D[i + 2] = 255; D[i + 3] = Math.min(165, (r - 0.87) * 1250); } else { const q = clamp((0.62 - n) * 2.2, 0, 1); D[i] = 2; D[i + 1] = 20; D[i + 2] = 44; D[i + 3] = q * 92; } }
   g.putImageData(im, 0, 0); return (TEX.sea = cv);
 }
 const SUNP = { day: [0.76, 0.14, '255,250,225', 0.55, 0], dawn: [0.24, 0.78, '255,205,150', 0.95, 1], dusk: [0.74, 0.8, '255,170,95', 1, 1], night: [0.72, 0.2, '210,225,255', 0.42, 2] };
@@ -5029,10 +5080,15 @@ function drawSunSky(c, seaY) {   // 해(달)와 지평선의 뿌연 빛
   if (seaY > -OY && seaY < H + OY + 200) { const g = c.createLinearGradient(0, seaY - 150, 0, seaY); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(1, 'rgba(' + S[2] + ',' + (t === 'night' ? 0.1 : 0.34) + ')'); c.fillStyle = g; c.fillRect(-OX, seaY - 150, VW, 150); }
   return X;
 }
+function seaStrip() {
+  if (TEX.seaS) return TEX.seaS; const src = seaTex(), n = 8, hh = 30, cv = document.createElement('canvas'); cv.width = 512; cv.height = n * hh; const g = cv.getContext('2d'), t2 = document.createElement('canvas'); t2.width = 512; t2.height = hh; const h = t2.getContext('2d'), l = h.createLinearGradient(0, 0, 0, hh); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.5, 'rgba(0,0,0,1)'); l.addColorStop(1, 'rgba(0,0,0,0)');
+  for (let i = 0; i < n; i++) { h.globalCompositeOperation = 'copy'; h.drawImage(src, 0, i * 28, 512, hh, 0, 0, 512, hh); h.globalCompositeOperation = 'destination-in'; h.fillStyle = l; h.fillRect(0, 0, 512, hh); g.drawImage(t2, 0, i * hh); } return (TEX.seaS = cv);
+}
 function drawSeaWaves(c, seaY, sunX) {
-  const bot = H + OY; if (seaY >= bot) return; const tex = seaTex(), t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, L = -OX, Rr = -OX + VW; let y = Math.max(seaY, seaY), h = 2.6, k = 0;
-  while (y < bot && k < 22) { if (y + h > -OY) for (let j = 0; j < (IS_PHONE ? 1 : 2); j++) { const w = 512 * h / 11 * (j ? 1.37 : 1), par = 1 + k * 0.07, off = cam.x * cam.z * par + G.t * (j ? -1 : 1) * (3 + h * 0.5) + k * 137 + j * 71; let X = L - (((off % w) + w) % w); const sy0 = ((k * 23 + j * 101 + Math.floor(G.t * (1.4 + j))) * 1) % 240; c.globalAlpha = (j ? 0.4 : 0.62) * Math.min(1, 0.45 + k * 0.08) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, sy0, 512, 14, X, y, w + 0.6, h + 0.5); } y += h; h = Math.min(30, h * 1.22); k++; }
-  c.globalAlpha = 1; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(sunX - 130, 0, sunX + 130, 0); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(0.5, 'rgba(' + S[2] + ',' + (S[4] ? 0.34 : 0.16) + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); c.fillStyle = g; c.fillRect(sunX - 130, seaY, 260, Math.min(bot - seaY, 170)); for (let i = 0; i < 34; i++) { const ph = G.t * 1.6 + i * 0.37, n = Math.floor(ph), q = fhs(i * 5.3 + n * 1.7), u = fhs(i * 9.1 + n), a = Math.sin((ph - n) * Math.PI), yy = seaY + 3 + u * u * Math.min(150, bot - seaY), w = 2 + u * 9; c.fillStyle = 'rgba(' + S[2] + ',' + (S[4] ? 0.75 : 0.5) * a + ')'; c.beginPath(); c.ellipse(sunX + (q - 0.5) * (36 + u * 120), yy, w, 0.6 + u * 1.1, 0, 0, 7); c.fill(); } c.restore();
+  const bot = H + OY; if (seaY >= bot) return; const tex = seaStrip(), t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, L = -OX, Rr = -OX + VW; let y = seaY, h = 2.4, k = 0; c.save(); c.beginPath(); c.rect(L, seaY, VW, bot - seaY); c.clip();
+  while (y < bot && k < 30) { if (y + h * 2 > -OY) { const w = 512 * h / 9, off = cam.x * cam.z * (1 + k * 0.05) + G.t * (k % 2 ? -1 : 1) * (2 + h * 0.45) + k * 137; let X = L - (((off % w) + w) % w); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 30, 512, 30, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; h = Math.min(26, h * 1.17); k++; }
+  c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(sunX - 130, 0, sunX + 130, 0); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(0.5, 'rgba(' + S[2] + ',' + (S[4] ? 0.34 : 0.16) + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); const hh = Math.min(bot - seaY, 170), n = 12; c.fillStyle = g; for (let i = 0; i < n; i++) { c.globalAlpha = 1 - i / n; c.fillRect(sunX - 130, seaY + hh * i / n, 260, hh / n + 0.4); } c.globalAlpha = 1;
+  for (let i = 0; i < 34; i++) { const ph = G.t * 1.6 + i * 0.37, m = Math.floor(ph), q = fhs(i * 5.3 + m * 1.7), u = fhs(i * 9.1 + m), a = Math.sin((ph - m) * Math.PI), yy = seaY + 3 + u * u * Math.min(150, bot - seaY), w = 2 + u * 9; c.fillStyle = 'rgba(' + S[2] + ',' + (S[4] ? 0.75 : 0.5) * a + ')'; c.beginPath(); c.ellipse(sunX + (q - 0.5) * (36 + u * 120), yy, w, 0.6 + u * 1.1, 0, 0, 7); c.fill(); } c.restore();
 }
 function drawShallows(c, s, half) {   // 섬 둘레의 얕은 물빛과, 물에 비친 섬
   const seaY = 0, x0 = Math.max(s.a - 90, cam.x - half), x1 = Math.min(s.b + 90, cam.x + half), d = 34 / cam.z; if (x1 <= x0) return; const g = c.createLinearGradient(0, 0, 0, -d); const nt = G.m && G.cur.tint === 'night'; g.addColorStop(0, nt ? 'rgba(60,120,140,0.3)' : 'rgba(126,238,214,0.5)'); g.addColorStop(1, 'rgba(90,220,210,0)'); c.fillStyle = g; c.fillRect(x0, -d, x1 - x0, d);
@@ -5041,7 +5097,7 @@ function drawShallows(c, s, half) {   // 섬 둘레의 얕은 물빛과, 물에 
 function drawFarHills(c) {
   if (!G.cur) return; const half = VW / cam.z / 2, tn = TINTS[G.m ? G.cur.tint : 'day'], sky = aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), n1 = nzLat(33);
   ISLANDS.forEach((s, k) => { const m = (s.a + s.b) / 2, w = (s.b - s.a) * 0.42; for (const [f, h, t, sd] of [[0.55, 1.0, 0.74, 3], [0.75, 0.62, 0.55, 9]]) { const cx = cam.x + (m - cam.x) * f, a = cx - w * (1.1 - f * 0.2), b = cx + w * (1.1 - f * 0.2); if (a > cam.x + half || b < cam.x - half) continue;
-    const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (G.cur.tint || ''), W2 = b - a, HH = 58 * h, M = mipSprite(key, 0, 0, W2, HH + 4, Math.min(1.6, 2000 / W2), g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.12 + 1.1 * Math.pow(nz2(n1, x / 330 + k * 7 + sd, sd, 64) * 0.62 + nz2(n1, x / 105 + sd, sd + 4, 64) * 0.26 + nz2(n1, x / 34, sd + 8, 64) * 0.12, 1.5)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= W2; x += 2) g.lineTo(x, N(x)); g.lineTo(W2, 0); g.closePath(); const gr = g.createLinearGradient(0, HH, 0, 0); gr.addColorStop(0, cRgb(cMix(base, sky, t * 0.8))); gr.addColorStop(1, cRgb(cMix(base, sky, Math.min(0.94, t * 1.22)))); g.fillStyle = gr; g.fill(); g.clip(); for (let x = 0; x < W2; x += 5) { const y = N(x), l = N(x + 5) - N(x - 5); g.fillStyle = l > 0 ? 'rgba(255,255,255,' + Math.min(0.12, l * 0.02) + ')' : 'rgba(10,30,50,' + Math.min(0.14, -l * 0.024) + ')'; g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + 6, y - 2); g.lineTo(x + 6 + y * 0.35, 0); g.lineTo(x - 2 + y * 0.2, 0); g.closePath(); g.fill(); } });
+    const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (G.cur.tint || ''), W2 = b - a, HH = 58 * h, M = mipSprite(key, 0, 0, W2, HH * 1.3 + 4, Math.min(1.6, 2000 / W2), g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.1 + 1.18 * Math.pow(nz2(n1, x / 210 + k * 7 + sd, sd, 64) * 0.58 + (1 - Math.abs(nz2(n1, x / 74 + sd, sd + 4, 64) - 0.5) * 2) * 0.27 + (1 - Math.abs(nz2(n1, x / 27, sd + 8, 64) - 0.5) * 2) * 0.12 + nz2(n1, x / 7, sd + 12, 64) * 0.03, 1.9)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= W2; x += 2) g.lineTo(x, N(x)); g.lineTo(W2, 0); g.closePath(); const gr = g.createLinearGradient(0, HH, 0, 0); gr.addColorStop(0, cRgb(cMix(base, sky, t * 0.8))); gr.addColorStop(1, cRgb(cMix(base, sky, Math.min(0.94, t * 1.22)))); g.fillStyle = gr; g.fill(); g.clip(); const n2 = nzLat(35), dk = cRgb(cMix(base, sky, t * 0.55), 0.5), lt = cRgb(cMix(cMix(base, [220, 232, 200], 0.35), sky, t * 0.8), 0.5); for (let x = -20; x < W2 + 20; x += 7) { const y = N(clamp(x, 0, W2)), w = 6 + nz2(n2, x / 9, 3, 64) * 16, d = (nz2(n2, x / 26, 7, 64) - 0.5) * 34; g.fillStyle = nz2(n2, x / 13, 11, 64) > 0.5 ? dk : lt; g.globalAlpha = 0.25 + 0.35 * nz2(n2, x / 7, 15, 64); g.beginPath(); g.moveTo(x, y + 1); g.quadraticCurveTo(x + w * 0.3 + d * 0.2, y * 0.6, x + w + d, 0); g.lineTo(x - w * 0.2 + d, 0); g.quadraticCurveTo(x - w * 0.1 + d * 0.2, y * 0.5, x, y + 1); g.fill(); } g.globalAlpha = 1; const mg = g.createLinearGradient(0, HH * 0.42, 0, 0); mg.addColorStop(0, cRgb(sky, 0)); mg.addColorStop(1, cRgb(sky, 0.62)); g.fillStyle = mg; g.fillRect(0, 0, W2, HH * 0.42); });
     c.save(); c.translate(a, -0.5); mipDraw(c, M); c.restore(); } });
 }
 // 나무: 잎과 줄기 결까지 미리 그려 둔 그림을 쓰고, 바람에는 위쪽이 살짝 기운다
@@ -5657,6 +5713,14 @@ function drawTarget(c, t, dead) {
     });
   }
 }
+const BURNW = { barracks: 26, fuel: 24, bunker: 12, tower: 7, truck: 7, rkt: 9, how: 8, camo: 7, aa: 7, radar: 8, pill: 9 }, burnFor = t => t.type === 'fuel' ? 55 : t.type === 'barracks' ? 45 : 22;
+function drawRuinFire(c, t) {   // 부서진 건물에 남은 불길: 시간이 지나며 하나씩 꺼진다
+  const w = BURNW[t.type], el = G.t - (t.deadT || -99); if (!w || el > burnFor(t) || el < 0) return; const k = 1 - el / burnFor(t), n = Math.max(2, Math.round(w / 5)), S = t.type === 'aa' ? 1.8 : t.type === 'pill' ? 3 : t.type === 'fuel' || t.type === 'radar' ? 2 : 1; c.save(); c.scale(1 / S, 1 / S);
+  for (let i = 0; i < n; i++) { const u = clamp(k * 1.7 - fhs(i * 3.3 + t.x) * 0.7, 0, 1); if (u <= 0) continue; const h = (2.2 + fhs(i * 7.1 + t.x) * 3.4) * (0.35 + 0.65 * u); flame(c, (fhs(i * 1.9 + t.x * 0.3) - 0.5) * w, 0.2 + fhs(i * 5) * 0.9, h * 0.75, h, i + t.x % 7); } c.restore();
+}
+function burnStep(dt) {   // 불타는 곳마다 검은 연기가 기둥처럼 오른다
+  const half = VW / cam.z / 2 + 90; for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > half) continue; const el = G.t - (t.deadT || -99), T = burnFor(t) + 10; if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; if (Math.random() < dt * (2 + w * 0.22) * k * FXQ()) FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * w * 0.5, y: t.y + 2 + Math.random() * 2, vx: 1, vy: 10 + Math.random() * 6, life: 3.4 + Math.random() * 3, t: 0, s: 1.8 + w * 0.09 + Math.random() * 1.6, c: 'black', gl: 0.3 }); if (Math.random() < dt * 3 * k * FXQ()) FX.push({ k: 'ember', x: t.x + (Math.random() - 0.5) * w * 0.6, y: t.y + 2, vx: (Math.random() - 0.3) * 7, vy: 9 + Math.random() * 10, life: 1 + Math.random(), t: 0, s: 0.12 }); }
+}
 function drawTargets(c) {
   const span = VW / cam.z;
   for (const t of TARGETS) {
@@ -5664,7 +5728,7 @@ function drawTargets(c) {
     if (Math.abs(t.x - cam.x) > span / 2 + BOX[t.type].w) continue;
     const sea = SHIPS[t.type], dead = !t.alive, sink = dead && sea ? clamp((G.t - t.deadT) / 9, 0, 1) : 0;
     if (sea && sink >= 1) continue;
-    world(t.x, t.y + (sea ? (dead ? -sink * 16 : Math.sin(G.t * 2 + t.x) * 0.5) : 0), () => { if (sea) { if (dead) c.rotate(-sink * 0.35); c.scale(t.dir < 0 ? -SK[t.type] : SK[t.type], SK[t.type]); } else if (t.type === 'aa') c.scale(1.8, 1.8); else if (t.type === 'pill') c.scale(3, 3); else if (t.type === 'tank') c.scale(2.5, 2.5); else if (t.type === 'fuel' || t.type === 'radar') c.scale(2, 2); if (!dead && LOWERS[t.type]) { t.hk = lerp(t.hk === undefined ? 1 : t.hk, hFac(t), 0.12); c.scale(1, t.hk); } drawTarget(c, t, dead); });
+    world(t.x, t.y + (sea ? (dead ? -sink * 16 : Math.sin(G.t * 2 + t.x) * 0.5) : 0), () => { if (sea) { if (dead) c.rotate(-sink * 0.35); c.scale(t.dir < 0 ? -SK[t.type] : SK[t.type], SK[t.type]); } else if (t.type === 'aa') c.scale(1.8, 1.8); else if (t.type === 'pill') c.scale(3, 3); else if (t.type === 'tank') c.scale(2.5, 2.5); else if (t.type === 'fuel' || t.type === 'radar') c.scale(2, 2); if (!dead && LOWERS[t.type]) { t.hk = lerp(t.hk === undefined ? 1 : t.hk, hFac(t), 0.12); c.scale(1, t.hk); } drawTarget(c, t, dead); if (dead && !sea) drawRuinFire(c, t); });
   }
 }
 function drawLanding(c) {
@@ -5807,15 +5871,16 @@ function drawEnemies(c) {
     world(e.x, e.y, () => { c.rotate(e.h); if (e.fl !== undefined ? e.fl : Math.cos(e.h) < 0) c.scale(1, -1); let rs = 1; if (e.mv === 'brl') { rs = Math.cos(e.mvT * 13); if (Math.abs(rs) < 0.12) rs = rs < 0 ? -0.12 : 0.12; } if (e.rv) c.scale(Math.max(0.3, Math.abs(Math.cos(e.rv.a))), 1 + 0.3 * Math.sin(e.rv.a)); c.scale(1, (1 - 0.3 * Math.abs(e.bank || 0)) * rs); drawZero(c, e.type); });   // 선회할 때 날개를 기울인다
   }
 }
+const ROCK = () => mipSprite('rockf', -3.2, -1.1, 2.4, 1.1, 24, g => { let l = g.createLinearGradient(0, 0.36, 0, -0.36); l.addColorStop(0, '#eef1f3'); l.addColorStop(0.4, '#98a0a6'); l.addColorStop(1, '#3b4247'); g.fillStyle = '#59636a'; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(-1.5, sd * 0.3); g.lineTo(-2.5, sd * 0.95); g.lineTo(-3, sd * 0.95); g.lineTo(-2.6, sd * 0.3); g.fill(); } g.fillStyle = l; g.fillRect(-2.6, -0.35, 3.5, 0.7); g.fillStyle = '#c9b23a'; g.fillRect(-0.2, -0.36, 0.22, 0.72); l = g.createLinearGradient(0, 0.45, 0, -0.45); l.addColorStop(0, '#8b9672'); l.addColorStop(1, '#2b3120'); g.fillStyle = l; g.beginPath(); g.moveTo(0.8, 0.42); g.quadraticCurveTo(1.7, 0.4, 2.2, 0); g.quadraticCurveTo(1.7, -0.4, 0.8, -0.42); g.fill(); });
 function drawProj(c) {
   for (const q of AAT) { const k = 1 - q.t / q.life, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k, L = Math.hypot(q.x - q.x0, q.y - q.y0) || 1, ux = (q.x - q.x0) / L, uy = (q.y - q.y0) / L;   // 우리 대공포 예광탄
-    c.lineCap = 'round'; c.strokeStyle = 'rgba(255,190,70,0.75)'; c.lineWidth = Math.max(1.4, 0.45 * cam.z); c.beginPath(); c.moveTo(sx(x), sy(y)); c.lineTo(sx(x - ux * 14), sy(y - uy * 14)); c.stroke(); c.lineCap = 'butt'; }
-  for (const b of EB) if (!b.tr && !b.sp) { const sp = Math.hypot(b.vx, b.vy) || 1; c.lineCap = 'round'; c.strokeStyle = b.aa ? 'rgba(255,225,150,0.85)' : 'rgba(255,200,170,0.85)'; c.lineWidth = Math.max(1.4, 0.35 * cam.z); c.beginPath(); c.moveTo(sx(b.x), sy(b.y)); c.lineTo(sx(b.x - b.vx / sp * 7), sy(b.y - b.vy / sp * 7)); c.stroke(); c.lineCap = 'butt'; }   // 모든 적 탄환이 짧은 빛줄기로 보인다 (예광탄은 더 길고 굵게)
-  for (const q of FLAK) { if (q.x0 === undefined) continue; const k = 1 - q.t / q.life, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k; c.fillStyle = 'rgba(255,170,60,0.95)'; c.beginPath(); c.arc(sx(x), sy(y), Math.max(1.6, 0.6 * cam.z), 0, 7); c.fill(); }   // 적 대공포탄: 날아가는 포탄이 보인다
-  for (const b of EB) if (b.tr) { const x2 = b.x - b.vx * 0.05, y2 = b.y - b.vy * 0.05; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,60,40,0.55)'; c.lineWidth = Math.max(1.5, 0.55 * cam.z); c.beginPath(); c.moveTo(sx(b.x), sy(b.y)); c.lineTo(sx(x2), sy(y2)); c.stroke(); c.strokeStyle = '#ffd0c0'; c.lineWidth = Math.max(0.8, 0.25 * cam.z); c.beginPath(); c.moveTo(sx(b.x), sy(b.y)); c.lineTo(sx(b.x - b.vx * 0.035), sy(b.y - b.vy * 0.035)); c.stroke(); c.lineCap = 'butt'; }   // 적 전투기 예광탄
+    tracer(c, x, y, ux, uy, 26, 1.7, 'y'); }
+  for (const b of EB) if (!b.tr && !b.sp) tracer(c, b.x, b.y, b.vx, b.vy, 13, 1.15, b.aa ? 'y' : 'r');   // 모든 적 탄환이 빛줄기로 보인다 (예광탄은 더 길고 굵게)
+  for (const q of FLAK) { if (q.x0 === undefined) continue; const k = 1 - q.t / q.life, x = q.x0 + (q.x - q.x0) * k, y = q.y0 + (q.y - q.y0) * k; tracer(c, x, y, q.x - q.x0, q.y - q.y0, 9, 2.6, 'y'); }   // 적 대공포탄: 날아가는 포탄이 보인다
+  for (const b of EB) if (b.tr) tracer(c, b.x, b.y, b.vx, b.vy, Math.hypot(b.vx, b.vy) * 0.06, 2, 'r');   // 적 전투기 예광탄
   for (const q of PROJ) {
     if (q.k === 'b') {   // 보통 탄은 보이지 않고, 예광탄만 밝은 줄로 보인다
-      if (q.tr) { const x2 = q.x - q.vx * 0.05, y2 = q.y - q.vy * 0.05; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,120,40,0.55)'; c.lineWidth = Math.max(1.5, 0.55 * cam.z); c.beginPath(); c.moveTo(sx(q.x), sy(q.y)); c.lineTo(sx(x2), sy(y2)); c.stroke(); c.strokeStyle = q.tc || '#fff2a0'; c.lineWidth = Math.max(0.8, 0.25 * cam.z); c.beginPath(); c.moveTo(sx(q.x), sy(q.y)); c.lineTo(sx(q.x - q.vx * 0.035), sy(q.y - q.vy * 0.035)); c.stroke(); c.lineCap = 'butt'; }
+      if (q.tr) tracer(c, q.x, q.y, q.vx, q.vy, Math.hypot(q.vx, q.vy) * 0.055, 2, 'y');
       continue;
     }
     if (q.k === 't') {
@@ -5826,7 +5891,7 @@ function drawProj(c) {
     if (q.k === 'x') continue;
     world(q.x, q.y, () => {
       c.rotate(Math.atan2(q.vy, q.vx)); if (q.rt === 'r2') c.scale(0.65, 0.65); else if (q.rt === 'r3' || q.rt === 'r3x2') c.scale(0.8, 0.8); else if (q.bt === 'blet') c.scale(0.45, 0.45); else if (q.bt === 'nap') c.scale(1.15, 1.3);
-      if (q.k === 'r') { if (q.burn !== false) { c.fillStyle = '#ff9f3c'; c.beginPath(); c.moveTo(-2.6, 0); c.lineTo(-6, 0.6); c.lineTo(-6, -0.6); c.closePath(); c.fill(); } c.fillStyle = '#cfd5da'; c.fillRect(-2.6, -0.35, 3.6, 0.7); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(1, -0.35); c.lineTo(2, 0); c.lineTo(1, 0.35); c.closePath(); c.fill(); }
+      if (q.k === 'r') { if (q.burn !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowTex('glO', '255,150,60'), -12, -8, 16, 16); const f = 5 + 3 * Math.random(); c.fillStyle = 'rgba(255,150,50,0.85)'; c.beginPath(); c.moveTo(-2.6, 0.42); c.quadraticCurveTo(-4.4, 0.75, -2.6 - f, 0); c.quadraticCurveTo(-4.4, -0.75, -2.6, -0.42); c.fill(); c.fillStyle = 'rgba(255,250,220,0.95)'; c.beginPath(); c.moveTo(-2.6, 0.26); c.quadraticCurveTo(-3.8, 0.4, -2.6 - f * 0.55, 0); c.quadraticCurveTo(-3.8, -0.4, -2.6, -0.26); c.fill(); c.restore(); } mipDraw(c, ROCK()); }
       else { const z = bombT(q).sz || 1; c.scale(z, z); c.fillStyle = '#2b2f33'; c.beginPath(); c.ellipse(0, 0, 1.9, 0.8, 0, 0, 7); c.fill(); c.fillStyle = '#4a5058'; c.fillRect(-3.3, -0.9, 0.9, 1.8); }
     });
   }
@@ -7500,6 +7565,7 @@ function drawShip0(front) {
 // ───────── 구름: 숨을 수 있다. 구름 속에서는 적이 나를 못 보고(쏘지 않는다), 구름 속 적기도 안 보인다 ─────────
 const CLOUDS = [], CLOUD_COL = { day: ['rgba(255,255,255,', 'rgba(192,204,222,'], dawn: ['rgba(255,242,232,', 'rgba(206,178,180,'], dusk: ['rgba(255,228,212,', 'rgba(178,150,168,'], night: ['rgba(96,108,134,', 'rgba(44,52,72,'] };
 function makeClouds(M) {
+  if (M) warmUp();
   CLOUDS.length = 0; CLOUDS.M = M; const R = rngOf((((M && M.seed) || 7) ^ 0x51ed) >>> 0);
   const a = (G.map ? G.map.a : -2000) - 1500, b = (G.map ? G.map.b : 9000) + 1500;
   for (let x = a + R() * 600; x < b; x += 500 + R() * 900) {
@@ -7520,10 +7586,10 @@ function cloudSprite(cl, tint) {   // 구름 하나를 미리 그려 둔다 (부
   const PX = 1.2; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const q of cl.puffs) { x0 = Math.min(x0, q.dx - q.r); x1 = Math.max(x1, q.dx + q.r); y0 = Math.min(y0, q.dy - q.r * 1.3); y1 = Math.max(y1, q.dy + q.r); }
   const cv = document.createElement('canvas'); cv.width = Math.max(2, Math.ceil((x1 - x0) * PX)); cv.height = Math.max(2, Math.ceil((y1 - y0) * PX)); const g = cv.getContext('2d');
-  const [hi, sh] = CLOUD_COL[tint] || CLOUD_COL.day;
-  const blob = (q, col, oy, a) => { const X = (q.dx - x0) * PX, Y = (y1 - q.dy + oy) * PX, R = q.r * PX, gr = g.createRadialGradient(X, Y, R * 0.1, X, Y, R); gr.addColorStop(0, col + a + ')'); gr.addColorStop(0.55, col + (a * 0.8) + ')'); gr.addColorStop(1, col + '0)'); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill(); };
-  for (const q of cl.puffs) blob(q, sh, q.r * 0.28, 0.9);
-  for (const q of cl.puffs) blob(q, hi, -q.r * 0.08, 0.95);
+  const R = rngOf(Math.floor(Math.abs(cl.x)) + 17), L = [], tone = 'c' + (PTONE['c' + tint] ? tint : 'day');   // 뭉게구름: 크고 작은 덩어리를 겹쳐 위는 희게, 바닥은 납작하고 그늘지게
+  for (const q of cl.puffs) for (let i = 0; i < 11; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * q.r * 0.72, r = q.r * (0.3 + R() * 0.36); L.push([q.dx + Math.cos(a) * d, Math.max(q.dy + Math.sin(a) * d * 0.9, y0 + r * 0.9 + q.r * 0.35), r]); } L.sort((a, b) => b[2] - a[2]);
+  for (const [dx, dy, r] of L) { const X = (dx - x0) * PX, Y = (y1 - dy) * PX, w = r * 1.35 * PX; g.save(); g.globalAlpha = 0.9; g.translate(X, Y); g.scale(R() < 0.5 ? -1 : 1, 1); g.drawImage(puff(tone, Math.floor(R() * 5)), -w, -w, w * 2, w * 2); g.restore(); }
+  g.globalCompositeOperation = 'source-atop'; { const S2 = PTONE[tone][0], l = g.createLinearGradient(0, 0, 0, cv.height); l.addColorStop(0, 'rgba(255,255,255,0.12)'); l.addColorStop(0.45, cRgb(S2, 0)); l.addColorStop(1, cRgb(S2, 0.72)); g.fillStyle = l; g.fillRect(0, 0, cv.width, cv.height); } g.globalCompositeOperation = 'source-over';
   cl.cv = cv; cl.key = tint; cl.ox = x0; cl.oy = y1; cl.PX = PX; return cv;
 }
 function drawClouds(c) {
@@ -7601,7 +7667,7 @@ function drawWorld() {
   drawFx();
   if (p.mode === 'down' && G.result.sea) {   // 물기둥
     const X = sx(p.x), k = clamp((G.t - (G.result.t0 || (G.result.t0 = G.t))) * 2, 0, 1);
-    c.fillStyle = 'rgba(255,255,255,' + (0.9 - 0.5 * k) + ')'; c.beginPath(); c.ellipse(X, sy(0) - 20 * k, 26 + 20 * k, 30 * k + 6, 0, 0, 7); c.fill();
+    plume(c, X, sy(0) + 1, 22 * cam.z, 30 * cam.z, clamp((G.t - G.result.t0) / 1.9, 0, 1), 1);
   }
   if (G.cur && G.cur.rain && G.cur.reg !== 'winter' && (G.scene === 'play' || G.scene === 'title') && ctx === ctx0) drawRain(c);
   if (G.cur && (G.scene === 'play' || G.scene === 'title') && ctx === ctx0) { const R = REG(); if (R.wash) { c.fillStyle = R.wash; c.fillRect(-OX, -OY, VW, VH); } }

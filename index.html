@@ -805,7 +805,7 @@ function stepFx(dt) {
         else if (q.bn < 2 && -q.vy > 6) { q.y = gq + 0.6; q.vy = -q.vy * 0.4; q.vx *= 0.6; q.bn++; dirtBurst(q.x, gq, 0.7); FX.push({ k: 'flash', x: q.x, y: gq + 1, vx: 0, vy: 0, life: 0.15, t: 0 }); }
         else { q.life = 0; for (let j = 0; j < 4; j++) FX.push({ k: 'fire', x: q.x, y: gq + 1, vx: (Math.random() - 0.5) * 14, vy: 4 + Math.random() * 8, life: 0.9 + Math.random() * 0.6, t: 0, s: 2 + Math.random() * 2.5 }); }
       }
-    } else { const g = FXG[q.k]; if (g) { q.vy -= g * dt; if (q.k === 'ember' || q.k === 'shard') { const d = Math.exp(-dt * 1.5); q.vx *= d; q.vy *= d; } } else if (q.k === 'fire' || q.k === 'smoke' || q.k === 'trail' || q.k === 'dust') { const d = Math.exp(-dt * (q.k === 'fire' ? 2.6 : 1.5)), up = q.k === 'fire' ? 7 : q.k === 'smoke' ? 5 : 0.5; q.vy = up + (q.vy - up) * d; q.vx *= d; }
+    } else { const g = FXG[q.k]; if (g) { q.vy -= g * dt; if (q.k === 'ember' || q.k === 'shard') { const d = Math.exp(-dt * 1.5); q.vx *= d; q.vy *= d; } } else if (q.up && q.k === 'smoke') { const d = Math.exp(-dt * 1.5); q.vy = q.up + (q.vy - q.up) * d; q.vx += dt * 1.6; } else if (q.k === 'fire' || q.k === 'smoke' || q.k === 'trail' || q.k === 'dust') { const d = Math.exp(-dt * (q.k === 'fire' ? 2.6 : 1.5)), up = q.k === 'fire' ? 7 : q.k === 'smoke' ? q.up || 5 : 0.5; q.vy = up + (q.vy - up) * d; q.vx *= d; }
       q.x += q.vx * dt; q.y += q.vy * dt; if (!g && q.k !== 'muz' && q.k !== 'flash' && q.k !== 'ring') q.vx += (ship.v * 0.3 - q.vx) * dt; if (g && q.vy < 0 && (q.k === 'ember' || q.k === 'case' || q.k === 'shard') && q.y < Math.max(0, gh(q.x))) q.life = Math.min(q.life, 0.02); }
     if (q.life <= 0) FX.splice(i, 1);
   }
@@ -5874,7 +5874,7 @@ function drawRuinFire(c, t) {   // 부서진 건물에 남은 불길: 시간이 
   for (let i = 0; i < n; i++) { const u = clamp(k * 1.7 - fhs(i * 3.3 + t.x) * 0.7, 0, 1); if (u <= 0) continue; const h = (2.2 + fhs(i * 7.1 + t.x) * 3.4) * (0.35 + 0.65 * u); flame(c, (fhs(i * 1.9 + t.x * 0.3) - 0.5) * w, 0.2 + fhs(i * 5) * 0.9, h * 0.75, h, i + t.x % 7); } c.restore();
 }
 function burnStep(dt) {   // 불타는 곳마다 검은 연기가 기둥처럼 오른다
-  const half = VW / cam.z / 2 + 90; for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > half) continue; const el = G.t - (t.deadT || -99), T = burnFor(t) + 10; if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; if (Math.random() < dt * (2 + w * 0.22) * k * FXQ()) FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * w * 0.5, y: t.y + 2 + Math.random() * 2, vx: 1, vy: 10 + Math.random() * 6, life: 3.4 + Math.random() * 3, t: 0, s: 1.8 + w * 0.09 + Math.random() * 1.6, c: 'black', gl: 0.3 }); if (Math.random() < dt * 3 * k * FXQ()) FX.push({ k: 'ember', x: t.x + (Math.random() - 0.5) * w * 0.6, y: t.y + 2, vx: (Math.random() - 0.3) * 7, vy: 9 + Math.random() * 10, life: 1 + Math.random(), t: 0, s: 0.12 }); }
+  const half = VW / cam.z / 2 + 90; for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > half) continue; const el = G.t - (t.deadT || -99), T = burnFor(t) + 10; if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; t.smT = (t.smT === undefined ? 1 : t.smT) + dt * (2.4 + w * 0.2) * (0.35 + 0.65 * k) * FXQ(); if (t.smT >= 1) { t.smT %= 1; FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * w * 0.5, y: t.y + 2 + Math.random() * 2, vx: 2 + Math.random() * 1.5, vy: 13 + w * 0.3 + Math.random() * 7, life: 4 + w * 0.12 + Math.random() * 3, t: 0, s: 1.8 + w * 0.1 + Math.random() * 1.6, c: 'black', gl: 0.3, up: 10 + w * 0.2 }); } if (Math.random() < dt * 3 * k * FXQ()) FX.push({ k: 'ember', x: t.x + (Math.random() - 0.5) * w * 0.6, y: t.y + 2, vx: (Math.random() - 0.3) * 7, vy: 9 + Math.random() * 10, life: 1 + Math.random(), t: 0, s: 0.12 }); }
 }
 function campShot(c, t) {   // 막사와 둘레의 야영지는 한 장에 담아 두고 6프레임마다 새로 그린다 (멀리서는 차이가 보이지 않고 훨씬 가볍다)
   const m = c.getTransform(), k = Math.hypot(m.a, m.b), W2 = 128, H2 = 32, w = Math.ceil(W2 * k), h = Math.ceil(H2 * k); let S = t.shot; if (!S) { S = document.createElement('canvas'); Object.defineProperty(t, 'shot', { value: S, enumerable: false, configurable: true, writable: true }); S.n = -99; }
@@ -7740,7 +7740,7 @@ function makeClouds(M) {
   for (let x = a + R() * 600; x < b; x += 500 + R() * 900) {
     const w = 150 + R() * 210, h = w * (0.28 + R() * 0.12), y = 240 + R() * 230, n = 6 + Math.floor(R() * 5), puffs = [];
     for (let k = 0; k < n; k++) { const u = (k / (n - 1)) * 2 - 1; puffs.push({ dx: u * w * 0.42 + (R() - 0.5) * w * 0.1, dy: (1 - u * u) * h * 0.35 + (R() - 0.3) * h * 0.2, r: h * (0.45 + R() * 0.35) * (1 - 0.35 * Math.abs(u)) }); }
-    CLOUDS.push({ x, y, w, h, puffs, cv: null });
+    const cl = { x, y, w, h, puffs, cv: null }; CLOUDS.push(cl); if (typeof WARM !== 'undefined') WARM.push(() => { if (CLOUDS.includes(cl)) cloudSprite(cl, G.m && G.cur ? G.cur.tint : 'day'); });
   }
 }
 const cloudX = cl => cl.x + G.t * 2.5;   // 바람에 천천히 흘러간다
@@ -7750,16 +7750,20 @@ function inCloud(x, y) {   // 0(밖) ~ 1(한가운데)
     for (const q of cl.puffs) { const d = Math.hypot(dx - q.dx, dy - q.dy) / q.r; if (d < 1) best = Math.max(best, Math.min(1, (1 - d) * 1.8)); } }
   return best;
 }
-function cloudSprite(cl, tint) {   // 구름 하나를 미리 그려 둔다 (부드러운 덩어리 여러 개: 아래는 그늘, 위는 밝게)
+function cloudSprite(cl, tint) {   // 뭉게구름 하나를 미리 그려 둔다: 둥근 덩어리들의 높이를 쌓고, 햇빛 받는 쪽은 희게, 골과 바닥은 그늘지게 칠한다
   if (cl.cv && cl.key === tint) return cl.cv;
-  const PX = 1.2; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const q of cl.puffs) { x0 = Math.min(x0, q.dx - q.r); x1 = Math.max(x1, q.dx + q.r); y0 = Math.min(y0, q.dy - q.r * 1.3); y1 = Math.max(y1, q.dy + q.r); }
-  const cv = document.createElement('canvas'); cv.width = Math.max(2, Math.ceil((x1 - x0) * PX)); cv.height = Math.max(2, Math.ceil((y1 - y0) * PX)); const g = cv.getContext('2d');
-  const R = rngOf(Math.floor(Math.abs(cl.x)) + 17), L = [], tone = 'c' + (PTONE['c' + tint] ? tint : 'day');   // 뭉게구름: 크고 작은 덩어리를 겹쳐 위는 희게, 바닥은 납작하고 그늘지게
-  for (const q of cl.puffs) for (let i = 0; i < 11; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * q.r * 0.72, r = q.r * (0.3 + R() * 0.36); L.push([q.dx + Math.cos(a) * d, Math.max(q.dy + Math.sin(a) * d * 0.9, y0 + r * 0.9 + q.r * 0.35), r]); } L.sort((a, b) => b[2] - a[2]);
-  for (const [dx, dy, r] of L) { const X = (dx - x0) * PX, Y = (y1 - dy) * PX, w = r * 1.35 * PX; g.save(); g.globalAlpha = 0.9; g.translate(X, Y); g.scale(R() < 0.5 ? -1 : 1, 1); g.drawImage(puff(tone, Math.floor(R() * 5)), -w, -w, w * 2, w * 2); g.restore(); }
-  g.globalCompositeOperation = 'source-atop'; { const S2 = PTONE[tone][0], l = g.createLinearGradient(0, 0, 0, cv.height); l.addColorStop(0, 'rgba(255,255,255,0.12)'); l.addColorStop(0.45, cRgb(S2, 0)); l.addColorStop(1, cRgb(S2, 0.72)); g.fillStyle = l; g.fillRect(0, 0, cv.width, cv.height); } g.globalCompositeOperation = 'source-over';
-  cl.cv = cv; cl.key = tint; cl.ox = x0; cl.oy = y1; cl.PX = PX; return cv;
+  const PX = 1.1; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of cl.puffs) { x0 = Math.min(x0, q.dx - q.r * 1.35); x1 = Math.max(x1, q.dx + q.r * 1.35); y0 = Math.min(y0, q.dy - q.r * 0.9); y1 = Math.max(y1, q.dy + q.r * 1.35); }
+  const W = Math.max(4, Math.ceil((x1 - x0) * PX)), HH = Math.max(4, Math.ceil((y1 - y0) * PX)), R = rngOf(Math.floor(Math.abs(cl.x)) + 17), Z = new Float32Array(W * HH), base = Math.max(...cl.puffs.map(q => q.r)), flat = y0 + base * 0.42;
+  const lobe = (X, Y, r, z) => { const cx = (X - x0) * PX, cy = (y1 - Y) * PX, rr = r * PX, a = Math.max(0, Math.floor(cx - rr)), b = Math.min(W - 1, Math.ceil(cx + rr)), t = Math.max(0, Math.floor(cy - rr)), u = Math.min(HH - 1, Math.ceil(cy + rr)); for (let y = t; y <= u; y++) for (let x = a; x <= b; x++) { const dx = x - cx, dy = y - cy, d = rr * rr - dx * dx - dy * dy; if (d > 0) { const h = Math.sqrt(d) + z * PX, i = y * W + x; if (h > Z[i]) Z[i] = h; } } };
+  for (const q of cl.puffs) { lobe(q.dx, Math.max(q.dy, flat + q.r * 0.2), q.r * 0.92, 0); for (let i = 0; i < 22; i++) { const a = -0.35 + R() * 3.84, d = q.r * (0.35 + R() * 0.6), r = q.r * (0.16 + R() * 0.26), X = q.dx + Math.cos(a) * d, Y = Math.max(q.dy + Math.sin(a) * d, flat + r * 0.3); lobe(X, Y, r, Math.sqrt(Math.max(0, q.r * q.r * 0.85 - d * d)) * 0.92); for (let k = 0; k < 4; k++) { const b = R() * 6.283, e = r * (0.5 + R() * 0.45); lobe(X + Math.cos(b) * e, Y + Math.sin(b) * e, r * (0.3 + R() * 0.3), Math.sqrt(Math.max(0, q.r * q.r * 0.85 - d * d)) * 0.92 + r * 0.55); } } }
+  const blur = (A, n) => { const B = new Float32Array(A.length), O = new Float32Array(A.length); for (let y = 0; y < HH; y++) { let s = 0; for (let x = -n; x < W; x++) { s += x + n < W ? A[y * W + x + n] : 0; if (x - n - 1 >= 0) s -= A[y * W + x - n - 1]; if (x >= 0) B[y * W + x] = s / (2 * n + 1); } } for (let x = 0; x < W; x++) { let s = 0; for (let y = -n; y < HH; y++) { s += y + n < HH ? B[(y + n) * W + x] : 0; if (y - n - 1 >= 0) s -= B[(y - n - 1) * W + x]; if (y >= 0) O[y * W + x] = s / (2 * n + 1); } } return O; };
+  { const A = nzLat(71), B = nzLat(73), O = Z.slice(), amp = base * PX * 0.17; for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const X = Math.round(x + (nz2(A, x * 0.055, y * 0.055, 64) - 0.5) * amp + (nz2(B, x * 0.17, y * 0.17, 64) - 0.5) * amp * 0.2), Y = Math.round(y + (nz2(B, x * 0.055, y * 0.055, 64) - 0.5) * amp + (nz2(A, x * 0.17, y * 0.17, 64) - 0.5) * amp * 0.2), i = y * W + x; Z[i] = X < 0 || Y < 0 || X >= W || Y >= HH ? 0 : O[Y * W + X]; } }   // 표면을 일그러뜨려 공처럼 매끈하지 않게
+  const F = blur(Z, 2), M = blur(Z, Math.max(3, Math.round(base * PX * 0.16))), E = blur(Z, 3), L1 = nzLat(61), L2 = nzLat(67), cv = document.createElement('canvas'); cv.width = W; cv.height = HH; const g = cv.getContext('2d'), im = g.createImageData(W, HH), D = im.data, C = PTONE['c' + tint] || PTONE.cday, lo = C[0], hi = C[C.length - 1], fy = (y1 - flat) * PX;
+  for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (E[i] <= 0) continue; const xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i, yt = y > 0 ? i - W : i, yb = y < HH - 1 ? i + W : i, gx = (F[xr] - F[xl]) * 0.32 + (M[xr] - M[xl]) * 0.5, gy = (F[yb] - F[yt]) * 0.32 + (M[yb] - M[yt]) * 0.5, inv = 1 / Math.sqrt(gx * gx + gy * gy + 1), dir = (gx * 0.45 + gy * 0.75 + 0.5) * inv, n = nz2(L1, x * 0.07, y * 0.09, 64) * 0.6 + nz2(L2, x * 0.19, y * 0.23, 64) * 0.4, occ = clamp((F[i] - M[i]) / (base * PX * 0.2), -1, 0.5), v = y / HH;
+    let k = 0.56 + 0.38 * dir + 0.16 * occ - 0.5 * Math.pow(v, 1.6) + (n - 0.5) * 0.12; k = clamp(k, 0, 1); k = k * k * (3 - 2 * k); let al = clamp((E[i] - base * PX * (0.05 + n * 0.17)) / (base * PX * 0.2), 0, 1); al *= clamp((fy + base * PX * (0.12 + n * 0.22) - y) / (base * PX * 0.22), 0, 1); al = al * al * (3 - 2 * al);
+    const j = i * 4; D[j] = lo[0] + (hi[0] - lo[0]) * k; D[j + 1] = lo[1] + (hi[1] - lo[1]) * k; D[j + 2] = lo[2] + (hi[2] - lo[2]) * k; D[j + 3] = 255 * al; }
+  g.putImageData(im, 0, 0); cl.cv = cv; cl.key = tint; cl.ox = x0; cl.oy = y1; cl.PX = PX; return cv;
 }
 function drawClouds(c) {
   if (!G.cur) return; if (CLOUDS.M !== G.cur) makeClouds(G.cur);

@@ -8509,6 +8509,11 @@ function hint() {
 
 // 화면 맨 위의 전체 지도: 항모, 섬, 표적, 적기, 내 비행기
 const MMC = { cv: null, key: '' };   // 미니맵 정적 그림 저장
+const MM_PL = '#ffc14d';   // 미니맵: 땅이나 갑판에 서 있는 적기
+function mmPlanes(c, L, X, y) {   // 줄지어 선 적기: 지도가 넓어 서로 붙어 보이면, 몇 대인지 셀 수 있게 간격을 벌린다
+  if (!L.length) return; let a = 1e9, b = -1e9; for (const q of L) { const x = q.x0m === undefined ? (q.x0m = q.x) : q.x0m; a = Math.min(a, x); b = Math.max(b, x); } const m = (a + b) / 2, gap = L.length > 1 ? Math.abs(X(b) - X(a)) / (L.length - 1) : 9, k = Math.max(1, 2.3 / Math.max(0.1, gap)); c.fillStyle = MM_PL;
+  for (const q of L) if (q.st === 'park' || q.st === 'roll') c.fillRect(X(m) + (X(q.x) - X(m)) * k - 0.7, y, 1.4, 2.4);
+}
 function drawMiniMap(c) {
   const x0 = 100, x1 = 860, y0 = 3, h = 22, wmin = G.map ? G.map.a : -1000, wmax = G.map ? G.map.b : 8000;   // 작전마다 고정된 축척
   const mx = x => x0 + clamp((x - wmin) / (wmax - wmin), 0, 1) * (x1 - x0), base = y0 + h - 3, vf = (x1 - x0) / (wmax - wmin) * 0.6;   // 섬 높이도 같은 축척
@@ -8526,7 +8531,9 @@ function drawMiniMap(c) {
     c.drawImage(MMC.cv, bx, by, bw, bh);
   }
   TARGETS.forEach(t => { if (t.alive && !t.boss && t.type !== 'runway' && !SHIPS[t.type] && !(t.type === 'camo' && !t.open)) { c.fillStyle = '#ff5a3c'; c.fillRect(mx(t.x) - 1, base - gh(t.x) * vf - 3, 2, 2); } });
-  TARGETS.forEach(t => { if (t.alive && SHIPS[t.type]) { const w = Math.max(3, BOX[t.type].w * (x1 - x0) / (wmax - wmin)), hh = CLS(t.type) === 'dd' ? 2 : 3; c.fillStyle = '#ff5a3c'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, hh); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, 0.7); } });   // 배는 실제 길이에 비례한 막대
+  TARGETS.forEach(t => { if (t.alive && SHIPS[t.type]) { const w = Math.max(3, BOX[t.type].w * (x1 - x0) / (wmax - wmin)), hh = CLS(t.type) === 'dd' ? 2 : 3, S = WS[t.type]; c.fillStyle = S ? '#a8402f' : '#ff5a3c'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, hh); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(mx(t.x) - w / 2, base - hh - 0.5, w, 0.7);
+    if (S) { const dr = wsDr(t), y = base - hh - 0.5, X = u => mx(t.x + u * dr); c.fillStyle = '#ff4a30'; for (const g of t.guns) if (g.alive) c.fillRect(X(g.lx) - 0.6, y - 2.2, 1.2, 2.2); for (const u of t.tur) if (u.alive) c.fillRect(X(u.x) - 1.1, y - 3.4, 2.2, 3.4); mmPlanes(c, t.pls, X, y - 4.8); } } });   // 배 위에 남은 유닛: 대공포(짧은 빨강)·포탑(긴 빨강)·비행기(밝은 주황)
+  TARGETS.forEach(t => { if (t.type === 'runway' && t.alive) mmPlanes(c, rwPk(t), u => mx(t.x + u), base - gh(t.x) * vf - 4.8); });   // 적 비행장에서 기다리는 적기   // 배는 실제 길이에 비례한 막대
   c.fillStyle = '#ffe14a'; SOLD.forEach(o => { if (o.alive && o.st !== 'enter') c.fillRect(mx(o.x) - 0.75, base - gh(o.x) * vf - 4.5, 1.5, 2.5); });   // 일본군 병사: 노란 작은 점
   c.fillStyle = '#ffe14a'; TARGETS.forEach(t => { if (t.inside > 0) c.fillRect(mx(t.x) - 0.75, base - gh(t.x) * vf - 6.5, 1.5, 2.5); });   // 벙커 안에서 수리 중인 병사
   if (G.m && G.m.bp && G.m.bp.lair && !G.m.bossDone) { const q = bossIsle(); if (q) { const xc = (q.a + q.b) / 2, pu = 0.55 + 0.45 * Math.sin(G.t * 4); c.fillStyle = 'rgba(255,70,50,' + pu + ')'; c.beginPath(); c.arc(mx(xc), base - gh(xc) * vf - 9, 3.2, 0, 7); c.fill(); c.fillStyle = '#ffd0c8'; c.font = '900 8px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('BOSS', mx(xc), base - gh(xc) * vf - 14); c.textAlign = 'left'; } }   // 보스 소굴

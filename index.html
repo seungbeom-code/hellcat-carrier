@@ -52,6 +52,7 @@ const CL_MAX = 1.17, CL_BASE = 0.35;   // 실속 속도 약 85노트 (그 아래
 const SHIP_V = 11;                 // 갑판 맞바람 30노트
 let DECK_Y = 20, shipBob = 0; const DECK_Y0 = 20, DECK_L = 520, WH = 3.2, CS = DECK_L / 260, ISL_DX = 124;   // 갑판 길이는 예전의 2배 (선체 그림은 가로로 2배로 늘이고, 함교는 그대로 두고 자리만 옮긴다)   // 갑판 높이, 길이, 바퀴 밑까지 거리
 const ZONE_B = 240, ZONE_A = 85, ZONE_L = ZONE_B - ZONE_A;   // 어레스팅 와이어 구역: 와이어 3개 (예전 4개에서 선미 쪽 하나를 줄여 함 중앙 쪽으로 좁혔다)
+const SVC_A = 242, SVC_B = 310, SVC_C = (SVC_A + SVC_B) / 2;   // 정비 구역: 항모 중앙. 여기에 멈춰야 수리·보급을 받는다 (사용자 요청)
 const WIRES = [0, 1, 2].map(i => ZONE_A + 10 + i * (ZONE_L - 20) / 2);
 const LIGHT = 2, DIVE_K = 1.5;   // 기체의 가벼움: 조종간에 비행 경로가 2배 빨리 휜다 (속도·실속 속도는 그대로). ▼로 내려갈 때는 거기서 1.5배 더 빨리
 const PITCH_K = 1.1, PITCH_EASE = 1.2; let PULL_UP_K = 0.35;   // PULL_UP_K: 빠른 하강에서 상승으로 바꿀 때 더 세게 당겨지는 정도 (최대 +35%)   // ▲▼ 조종의 세기: 속도가 1.5배가 되어 경로가 덜 휘므로, 오르내리는 빠르기가 예전의 0.7배가 되도록 맞춘 값
@@ -395,10 +396,16 @@ function deckStep(dt) {
   const cl0 = CL_BASE + CL_FLAP, cm = CL_MAX + CL_FLAP;
   {
     let acc = 20 * TOL * TOL * p.thr * LOADS[G.loadout].accel * (1 + 0.05 * sg('turbo') + (skOn('m1') ? 0.08 : 0) + (skOn('m3') ? 0.08 : 0)) * ENG().thr * AF().thr * clamp(0.3 + p.rollT / 2.5, 0.3, 1) - KD0 * V * V * DRAG_GEAR - 0.4;   // 처음엔 천천히, 누르고 있을수록 힘차게
+    let roll = false;
     if (!fwdK) acc = -4;    // 키를 놓으면 천천히 선다
+    if (!fwdK && !backK && svcNeed()) {   // 정비받을 것이 있을 때 손을 떼면: 정비 구역 한가운데까지 알아서 굴러가 선다. 지나쳤으면 갑판 안에서 세운다
+      const v = Math.abs(p.vr), left = (SVC_C - p.xr) * d, room = (d > 0 ? DECK_L - p.xr : p.xr) - 10;
+      if (left > 1.5) { roll = true; const want = clamp(Math.sqrt(2 * 16 * left), 4, 30); acc = v > want ? -clamp(v * v / (2 * left), 6, 75) : Math.min(14, (want - v) * 4); }
+      else acc = -clamp(v * v / (2 * Math.max(4, svcIn() ? Math.min(room, (SVC_B - SVC_A) / 2 + left) : room)), 24, 90);
+    }
     if (backK) acc = -12;   // 반대 키: 브레이크
     const sp = Math.max(0, p.vr * d + acc * dt); p.vr = sp * d;
-    if (backK ? sp <= 0 : sp < TAXI_V && !fwdK) { p.mode = 'taxi'; p.go = false; p.lock = 0; if (backK) p.vr = 0; }   // 반대 키로 완전히 멈추면(돌아설 차례) 또는 손을 떼고 느려지면 갑판 이동으로
+    if (backK ? sp <= 0 : sp < TAXI_V && !fwdK && !roll) { p.mode = 'taxi'; p.go = false; p.lock = 0; if (backK) p.vr = 0; }   // 반대 키로 완전히 멈추면(돌아설 차례) 또는 손을 떼고 느려지면 갑판 이동으로
     const tail = tailSit(V);
     if (!fwdK || p.pit === undefined) p.pit = tail;
     let tgt = tail;   // 꼬리가 들린 뒤 로테이션 속도가 되면 기수를 든다 (▲ 로 조금 일찍·더 들 수 있고, ▼ 로 누를 수 있다)
@@ -971,7 +978,7 @@ function finish() {
   else if (td.sink < 5.2 * TOL && td.kt < 142 * TOL && td.pitch > -0.06 && td.pitch < 0.2) { grade = 'green'; note = wn + '-wire. Smooth and level. Perfect!'; }
   else if (td.sink < 6.6 * TOL) { grade = 'yellow'; note = td.kt >= 142 * TOL ? 'A little fast.' : (td.pitch <= -0.06 || td.pitch >= 0.2) ? 'A little tilted.' : 'A little hard.'; }
   else { grade = 'brown'; note = wn + '-wire. Thump! But down safely.'; }
-  G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; svcStart(); if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
+  G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
   // 착함 성적과 상관없이 체력은 줄지 않는다 (예전에는 거칠게 내리면 깎였다)
   G.stickers.push(grade); if (G.stickers.length > 12) G.stickers.shift();
   if (G.m) { G.m.landings++; if (grade === 'green') G.m.greens++; radio('land'); if (G.scene === 'play') statAdd('landings'); }
@@ -1406,8 +1413,11 @@ function taxiStep(dt) {
 const HG_CARDS = [].map(i => ({ x: 440 + (i % 2) * 230, y: 112 + Math.floor(i / 2) * 150, w: 215, h: 136 })), HG_GO = { x: 340, y: 446, w: 280, h: 46 };
 const smooth = k => k * k * (3 - 2 * k);
 // ───────── 갑판 정비: 착륙해 멈추면 갑판 사람들이 달려와 급유·재장전·수리를 한꺼번에 해 준다. 다 끝나기 전에도 언제든 이륙할 수 있다 ─────────
-function svcStart() { p.svc = { t: 0, rel: false, rk: p.ammo.rk || 0, gn: p.ammo.gun || 0, f: p.fuel / p.fuelMax, h: p.hp / 100, a: 0 }; }
+function svcStart() { p.svc = { t: 0, rel: false, rk: p.ammo.rk || 0, gn: p.ammo.gun || 0, f: p.fuel / p.fuelMax, h: p.hp / 100, a: Math.min((p.ammo.rk || 0) / Math.max(1, shopMax('rk')), (p.ammo.gun || 0) / gunMax()) }; p.svc.s0 = Math.min(2.99, p.svc.f + p.svc.h + p.svc.a); G.svcDone = undefined; }
+const svcNeed = () => !!p.tookOff && !(G.m && G.m.obj) && (p.hp < 99.5 || p.fuel < p.fuelMax * 0.92 || (p.ammo.rk || 0) < shopMax('rk') || p.ammo.gun < gunMax() * 0.97);   // 정비받을 것이 있나
+const svcIn = () => p.xr > SVC_A - 4 && p.xr < SVC_B + 4;
 function svcStep(dt) {
+  if (!p.svc && p.mode === 'taxi' && p.flip <= 0 && Math.abs(p.vr) < 0.5 && svcIn() && svcNeed()) svcStart();
   const e = p.svc; if (!e) return; if (!ctl.left && !ctl.right) e.rel = true;
   if (p.mode !== 'taxi' || G.t < p.lock - 0.8 || p.flip > 0 || Math.abs(p.vr) > 0.5) return;
   e.t += dt; const at = (...ids) => e.t > 5 || CREW.some(m => ids.includes(m.id) && Math.abs(m.x - p.xr) < 11 && Math.abs(m.v) < 1.5), n0 = Math.floor(p.ammo.rk);   // 일하는 사람이 도착해야 시작된다
@@ -1416,7 +1426,7 @@ function svcStep(dt) {
   if (at('mech', 'mech2')) p.hp = Math.min(100, p.hp + 100 * dt / 4);
   if (at('ord1', 'ord2')) { e.gn = Math.min(gm, Math.max(e.gn, p.ammo.gun) + gm * dt / 3); p.ammo.gun = Math.max(p.ammo.gun, Math.floor(e.gn + 1e-6)); e.rk = Math.min(rm, Math.max(e.rk, p.ammo.rk) + rm * dt / 3); p.ammo.rk = Math.max(p.ammo.rk, Math.floor(e.rk + 1e-6)); if (p.ammo.rk > n0 && p.ammo.rk % 4 === 0) sfx('click'); }
   e.f = p.fuel / p.fuelMax; e.h = p.hp / 100; e.a = Math.min(rm > 0 ? p.ammo.rk / rm : 1, p.ammo.gun / gm);
-  if (e.f >= 0.999 && e.h >= 0.999 && e.a >= 0.999) { p.fuel = p.fuelMax; p.hp = 100; svcReady(); sfx('clunk'); }
+  if (e.f >= 0.999 && e.h >= 0.999 && e.a >= 0.999) { p.fuel = p.fuelMax; p.hp = 100; svcReady(); G.svcDone = G.t; sfx('clunk'); }
 }
 function svcReady() { p.svc = null; p.heat = 0; p.ovh = false; p.loaded = { rk: p.ammo.rk > 0, bm: false }; G.fmTask = 'depart'; }   // 정비 끝: 출격 준비
 function hangarOpen() { return p.mode === 'lift' && !!p.el && p.el.st === 'pick'; }
@@ -3556,7 +3566,7 @@ function startMission(i) {
   G.loadout = 0;   // 시작 무장: 함대 공격은 어뢰, 나머지는 로켓
   ENE.length = 0; EB.length = 0; FLAK.length = 0; AAT.length = 0; FX.length = 0; PROJ.length = 0; SOLD.length = 0; SHELL.length = 0; ERK.length = 0; WSH.length = 0; WCOL.length = 0; BIGS.length = 0; G.litT = -9; WRECKS.length = 0; SCARS.length = 0; G.tick = []; G.fmx = undefined; G.depX = undefined; G.fmTask = undefined; G.fmDir = 1;
   ship.x = -500; G.t = 0;
-  G.goldT = undefined; G.snapFx = undefined; G.goalTip = null; G.shieldHitT = undefined; G.godT = undefined; G.godHitT = undefined; G.snapT = undefined; G.ehitT = undefined; G.gunFireT = undefined; G.faunaGT = undefined; G.faunaLT = undefined; G.shk = 0; G.combo = null; G.hurtT = undefined; G.hurtT0 = undefined; G.hurtA = 0; G.capPop = null;   // 작전 시간이 0부터 다시 가므로 지난 작전의 시각 기록을 지운다 (안 지우면 금빛 번쩍임이 화면을 덮는다)
+  G.svcDone = undefined; G.goldT = undefined; G.snapFx = undefined; G.goalTip = null; G.shieldHitT = undefined; G.godT = undefined; G.godHitT = undefined; G.snapT = undefined; G.ehitT = undefined; G.gunFireT = undefined; G.faunaGT = undefined; G.faunaLT = undefined; G.shk = 0; G.combo = null; G.hurtT = undefined; G.hurtT0 = undefined; G.hurtA = 0; G.capPop = null;   // 작전 시간이 0부터 다시 가므로 지난 작전의 시각 기록을 지운다 (안 지우면 금빛 번쩍임이 화면을 덮는다)
   // 섬은 1.5배 길게, 섬과 섬 사이 바다는 4.5배 넓게 (원래 배치 좌표를 새 좌표로 옮기는 구간별 직선)
   const SC = 1.5, GAP = 4.5, BP = [];
   const ISW = w => (w >= 2500 ? w : w >= 1500 ? BIG_W : SMALL_W);   // 2500 이상은 실제 길이(m)   // 섬 크기는 두 가지뿐
@@ -6661,7 +6671,10 @@ function autoDeck(D, dt, K) {   // 갑판 위
   if (p.mode === 'deck') { if (!p.landing) { const f = p.s > 0; K(kts() >= TAKEOFF_KT ? 1 : 0, !f, f); } return; }
   if (p.mode !== 'taxi' || p.flip > 0 || G.t < p.lock) return;
   D.rearm = false; if (G.m && G.m.obj) return; if (p.svc) { p.svc.rel = true; return; }   // 정비가 끝날 때까지, 임무를 마쳤으면 끝날 때까지 기다린다
-  if (autoNeedHome()) { svcStart(); return; }
+  if (svcNeed() && (D.go || !svcIn())) {
+    const dir = SVC_C >= p.xr ? 1 : -1; D.go = Math.abs(SVC_C - p.xr) > 12; if (!D.go) { p.vr = 0; return; } if (dir !== p.s) { p.vr = 0; startFlip(dir); return; }
+    p.vr = dir * TAXI_V; p.xr += p.vr * dt; p.x = ship.x + p.xr; return;
+  }
   let dir = autoGoalX() >= ship.x + DECK_L / 2 ? 1 : -1; const room = d => (d > 0 ? DECK_L - p.xr : p.xr); if (room(dir) < 215 && room(-dir) > room(dir)) dir = -dir;   // 목표 쪽으로 이륙. 달릴 갑판이 짧으면 긴 쪽으로
   if (dir !== p.s) { startFlip(dir); return; }
   K(0, dir < 0, dir > 0);
@@ -7018,7 +7031,7 @@ const HELP = [   // [영문 제목, 한글 제목, 영문, 한글, (터치 영�
   ["","","Hands off holds your path. Too slow, too steep (over 60°) or too high stalls: dive to recover.","손을 떼면 그대로 날아갑니다. 너무 느리거나, 너무 가파르거나(60° 넘게), 너무 높으면 실속: 기수를 내려 속도를 붙이세요."],
   ["LOOP","공중제비","At 250 km/h+ hold ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll out","250km/h 이상에서 ▲를 계속 누르면 공중제비. 꼭대기에서 갈 쪽 화살표(또는 ▼)를 누르면 바로 섭니다."],
   ["DECK","갑판","Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.","◀ 또는 ▶를 누르고 있으면 달려서 이륙합니다. 반대 화살표는 브레이크, 멈춘 뒤에는 방향을 돌립니다."],
-  ["","","After you land and stop, the deck crew repairs, refuels and rearms the plane. You can take off any time.","착륙해서 멈추면 갑판 사람들이 수리하고 연료와 탄약을 채워 줍니다. 다 끝나기 전에도 언제든 이륙할 수 있습니다."],
+  ["","","After landing, roll to the green area in the middle of the deck and stop: the crew repairs, refuels and rearms the plane. You can take off any time.","착륙한 뒤 갑판 가운데 초록 구역까지 굴러가 멈추면 수리하고 연료와 탄약을 채워 줍니다. 끝나기 전에도 이륙할 수 있습니다."],
   ["LAND","착함","Come in slow and level and touch down on the yellow zone.","천천히 수평으로 내려와 노란 구역에 닿으세요."],
   ["GUN","기관총","Space or Z — machine gun. Ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","Space 또는 Z — 기관총. 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다.","Gun button — ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","기관총 버튼 — 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다."],
   ["ROCKETS","로켓","C — fire a rocket. Hold it to keep firing","C — 로켓 쏘기. 누르고 있으면 이어서 나갑니다.","Rocket button above the gun button. Hold it to keep firing","기관총 버튼 위의 로켓 버튼. 누르고 있으면 이어서 나갑니다."],
@@ -7858,7 +7871,10 @@ function cvPaint(g, xa, xb) {
   for (let r = 1; r < 5; r++) rect(da, D - 1.6 + r * 0.32, DW, 0.035, 'rgba(4,8,16,0.5)'); each(4, x => { if (x > da && x < db) { rect(x, D - 1.6, 0.2, 1.6, 'rgba(120,134,158,0.5)'); rect(x + 0.2, D - 1.6, 0.07, 1.6, 'rgba(0,0,0,0.4)'); } }); each(13, (x, i) => { const w = 1 + H(i) * 4, X = x + H(i + 3) * 8, y = D - 1.4 + H(i + 7) * 0.9; g.fillStyle = 'rgba(4,6,10,' + (0.2 + H(i + 1) * 0.3) + ')'; g.beginPath(); g.ellipse(X, y, w, 0.14 + H(i + 2) * 0.16, 0, 0, 7); g.fill(); });
   if (xb > ZONE_A && xa < ZONE_B) {   // 어레스팅 구역: 노란 바탕에 검은 줄무늬 (칠이 바퀴에 닳았다)
     const a = Math.max(ZONE_A, xa), w = Math.min(ZONE_B, xb) - a; g.save(); g.beginPath(); g.rect(a, D - 1.6, w, 1.6); g.clip(); rect(a, D - 1.6, w, 1.6, '#efb40a'); for (let x = ZONE_A; x + 3.2 <= ZONE_B; x += 4) if (x < xb + 4 && x > xa - 4) poly([[x, D - 1.6], [x + 2, D - 1.6], [x + 3.2, D], [x + 1.2, D]], '#1b1b1b'); each(2.3, (x, i) => { g.fillStyle = H(i) < 0.6 ? 'rgba(20,16,12,' + (0.12 + H(i + 4) * 0.25) + ')' : 'rgba(255,240,190,0.16)'; g.beginPath(); g.ellipse(x, D - 1.5 + H(i + 8) * 1.3, 0.8 + H(i + 2) * 3, 0.08 + H(i + 6) * 0.13, 0, 0, 7); g.fill(); }); g.restore(); }
-  each(12, x => { const X = x + 4; if (X > DECK_L - 4 || X < 4 || (X + 6 > ZONE_A && X < ZONE_B)) return; rect(X, D - 0.62, 6, 0.32, '#e4e8ec'); rect(X + 1.2, D - 0.62, 0.7, 0.32, 'rgba(40,52,76,0.4)'); });
+  if (xb > SVC_A && xa < SVC_B) {   // 정비 구역: 초록 바탕에 흰 줄무늬
+    const a = Math.max(SVC_A, xa), w = Math.min(SVC_B, xb) - a; g.save(); g.beginPath(); g.rect(a, D - 1.6, w, 1.6); g.clip(); rect(a, D - 1.6, w, 1.6, '#1f9d57'); for (let x = SVC_A; x < SVC_B; x += 4) if (x < xb + 4 && x > xa - 4) poly([[x, D - 1.6], [x + 1.3, D - 1.6], [x + 2.9, D], [x + 1.6, D]], '#eef5ef'); rect(a, D - 1.6, w, 0.16, 'rgba(0,0,0,0.3)'); g.restore();
+  }
+  each(12, x => { const X = x + 4; if (X > DECK_L - 4 || X < 4 || (X + 6 > ZONE_A && X < ZONE_B) || (X + 6 > SVC_A && X < SVC_B)) return; rect(X, D - 0.62, 6, 0.32, '#e4e8ec'); rect(X + 1.2, D - 0.62, 0.7, 0.32, 'rgba(40,52,76,0.4)'); });
   rect(da, D - 0.16, DW, 0.16, '#8493aa'); rect(da, D - 0.06, DW, 0.06, 'rgba(255,255,255,0.45)'); rect(da, D - 1.72, DW, 0.14, 'rgba(4,8,16,0.8)'); g.restore();
 }
 function cvDrop(i) { const k = cvKey(i); if (!MIPS[k]) for (const o in MIPS) if (o.startsWith('cv' + i + '_')) delete MIPS[o]; return k; }   // 기체를 바꾸면 격납고 안의 비행기도 새로 그린다
@@ -8028,7 +8044,7 @@ function crewInit() {
 function crewPhase() {
   const near = Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 300; if (sinkProg() > 0.02) return 'alarm';
   if (near && (p.off || p.mode === 'dslide' || p.mode === 'down' || p.mode === 'fall' || p.mode === 'slide')) return 'alarm';
-  if (p.mode === 'deck') return p.landing ? (p.eng && Math.abs(p.vr || 0) < 45 ? (G.m && G.m.obj ? 'cheer' : 'svc') : 'recv') : p.go && Math.abs(p.vr || 0) > 1.5 ? 'launch' : 'prep'; if (p.mode === 'taxi') return p.svc ? (G.m && G.m.obj ? 'cheer' : 'svc') : 'prep'; if (p.mode === 'lift') return 'lift';
+  if (p.mode === 'deck') return p.landing ? (p.eng && Math.abs(p.vr || 0) < 45 ? (G.m && G.m.obj ? 'cheer' : 'clear') : 'recv') : svcNeed() && !svcIn() ? 'clear' : p.go && Math.abs(p.vr || 0) > 1.5 ? 'launch' : 'prep'; if (p.mode === 'taxi') return G.m && G.m.obj && p.tookOff ? 'cheer' : p.svc ? 'svc' : svcNeed() ? 'clear' : 'prep'; if (p.mode === 'lift') return 'lift';
   if (p.liftT !== undefined && G.t - p.liftT < 5) return 'cheer'; const xr = p.x - ship.x, cl = (xr < DECK_L / 2 ? 1 : -1) * (p.vx - ship.v) > 0; if (p.mode === 'air' && p.gear && p.y - DECK_Y < 150 && xr > -900 && xr < DECK_L + 900 && (cl || Math.abs(xr - DECK_L / 2) < DECK_L / 2 + 60)) return 'clear';
   return 'work';
 }
@@ -8042,7 +8058,7 @@ function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면�
     return [G1(id === 'hook1' ? 162 : id === 'hook2' ? 95 : slot, { run: 1 }), A(pick(['watch', 'idle', 'point']), R(4, 7), { face: toP })];
   }
   if (ph === 'cheer') return [A(pick(['cheer', 'wave', 'cheer', 'point']), R(2, 4), { face: toP }), A('idle', 2, { face: toP })];
-  if (ph === 'clear') { const x = /fuel|ord|mech|cap|chk/.test(id) ? 246 + (m.i % 9) * 1.9 : id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
+  if (ph === 'clear') { const x = /fuel|ord|mech|cap|chk/.test(id) ? SVC_C + (m.i % 2 ? 1 : -1) * (15 + (m.i % 5) * 2.4) : id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
   // 평소: 세워 둔 비행기와 갑판을 돌보며 오간다
   const sd = Math.random() < 0.5 ? 1 : -1, W = [];
   if (/chk/.test(id)) W.push([G1(pk + sd * 4, { up: 'carry', prop: 'chock' }), A('chock', R(3, 5), { prop: 'chock', face: () => -sd }), A('idle', 2)], [G1(R(264, 290)), A('chat', R(4, 7), { face: () => sd })], [G1(R(120, 200), { run: 1 }), A('hammer', R(3, 5), { prop: 'hammer' })]);
@@ -8108,7 +8124,7 @@ function lsoSmall(c) {
 //  방향이 반대: 깃발을 머리 위로 크게 휘둘러 "돌아서라" · 엘리베이터 가까이: 손바닥을 누르듯 "천천히" · 출격 준비: 깃발을 머리 위에서 돌려 "엔진 올려"
 //  발진: 한쪽 무릎을 꿇고 깃발로 앞쪽을 가리킨다 · 갑판에서 떨어짐: 두 팔을 머리 위로 크게 흔드는 비상 신호
 function deckSig() {   // 신호수는 신호할 자리로 옮겨 다닌다 (사용자 요청)
-  const s = deckSig0(); if (s.k !== 'launch') s.face = p.xr >= s.tx ? 1 : -1; return s;
+  const s = deckSig0(); if (s.k !== 'launch') s.face = p.xr >= (G.fmx === undefined ? s.tx : G.fmx) ? 1 : -1; return s;
 }
 function deckSig0() {
   const t = G.t, PI = Math.PI, cl = x => clamp(x, 10, DECK_L - 10), at = (x) => G.fmx === undefined ? FM_X : G.fmx;
@@ -8119,6 +8135,13 @@ function deckSig0() {
   const stop = (tx) => { const x = tx === undefined ? here : tx; return S('stop', x, faceP(x), PI * 0.63 + Math.sin(t * 4) * 0.04, PI * 0.37 - Math.sin(t * 4) * 0.04, 0); };   // 두 팔을 머리 위로 엇갈린다
   const nearShip = Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 300;
   if (p.off || p.mode === 'dslide' || (nearShip && (p.mode === 'down' || p.mode === 'fall' || p.mode === 'slide'))) return S('emergency', here, faceP(here), PI / 2 + Math.sin(t * 10) * 0.6, PI / 2 - Math.sin(t * 10) * 0.6, 0);   // 비상(갑판에서 떨어짐·갑판 위 사고·배 근처 추락): 두 팔을 머리 위로 크게 흔든다
+  const guide = () => {   // 정비 구역 너머에 서서 비행기를 불러들인다: 돌아서라 → 이리 오라 → 천천히 → 정지 (사용자 요청)
+    const dist = SVC_C - p.xr, sg = dist >= 0 ? 1 : -1, x = SVC_C + sg * 22, face = -sg; if (svcIn()) return stop(x);
+    if (p.flip > 0 || p.s !== sg) return S('turn', x, face, PI / 2 + Math.sin(t * 4) * 0.9, 0.05, 0);
+    if (Math.abs(dist) < 62 && Math.abs(p.vr) > 6) return S('slow', x, face, -0.35 + Math.sin(t * 6) * 0.25, -0.45 + Math.sin(t * 6) * 0.25, 0.15);
+    return S('come', x, face, 0.85 + Math.sin(t * 6) * 0.55, 0.75 + Math.sin(t * 6) * 0.55, 0);
+  };
+  if (p.mode === 'deck' && !p.landing && svcNeed() && Math.abs(p.vr) < 60 && ((SVC_C - p.xr) * p.s > 0 || svcIn())) return guide();
   if (p.mode === 'deck' && p.landing) {   // 착함 직후: 와이어에 걸리면 "정지", 걸리기 전에는 몸을 낮추고 지켜본다
     if (p.eng) return stop();
     return S('watch', here, faceP(here), -0.6, -1.6, 0.55);
@@ -8128,6 +8151,7 @@ function deckSig0() {
   }
   if (p.mode === 'lift') return rest('wait', p.xr + 16);
   if (p.mode === 'taxi') {
+    if (!p.svc && svcNeed()) return G.t < p.lock ? stop() : guide();
     if (p.svc) return G.t < p.lock ? stop() : rest('wait', p.xr + (p.s >= 0 ? 1 : -1) * 18);   // 막 멈췄다: "정지", 정비하는 동안은 앞에서 기다린다
     // 출격 준비: 비행기 앞쪽에 서서 깃발을 머리 위에서 돌린다 → ▶ 를 누르면 발진 신호
     const x = p.xr + (p.s >= 0 ? 1 : -1) * 16;
@@ -8402,12 +8426,28 @@ function drawMiniBoss(c) {   // 미니맵의 보스: 고동치는 자주색 마�
 }
 const KMH = kt => Math.round(kt * 1.852);   // 화면에 보이는 속도: 노트 → km/h
 const HUD_ALPHA = 0.5;   // 화면 표시(UI)의 불투명도
+function drawSvcMark(c) {   // 정비받을 것이 있는데 정비 구역 밖에 있으면, 구역 위에 표시를 띄운다
+  if (G.scene !== 'play' || G.paused || p.svc || !(p.mode === 'taxi' || (p.mode === 'deck' && Math.abs(p.vr || 0) < 60)) || !svcNeed() || svcIn()) return;
+  const t = LANG === 'ko' ? '🔧 정비 구역' : '🔧 Service area', X0 = sx(ship.x + SVC_C), X = clamp(X0, -OX + 90, W + OX - 90), Y = clamp(sy(DECK_Y + 15), 110, 330) + Math.sin(performance.now() / 220) * 4, w = 132, off = X0 - X;
+  c.save(); c.fillStyle = 'rgba(20,120,68,0.94)'; c.strokeStyle = '#b8f5cd'; c.lineWidth = 2; c.beginPath(); c.roundRect(X - w / 2, Y - 34, w, 32, 9); c.fill(); c.stroke(); c.fillStyle = '#b8f5cd'; c.beginPath(); if (Math.abs(off) < 4) { c.moveTo(X - 11, Y + 2); c.lineTo(X + 11, Y + 2); c.lineTo(X, Y + 16); } else { const q = Math.sign(off); c.moveTo(X + q * (w / 2 + 5), Y - 29); c.lineTo(X + q * (w / 2 + 5), Y - 7); c.lineTo(X + q * (w / 2 + 19), Y - 18); } c.fill();
+  c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(t, X, Y - 12); c.restore();
+}
+function drawSvcBar(c) {   // 갑판 정비 진행바: 비행기 바로 위에 또렷하게 (전체 진행 + 수리·급유·장전). 끝나면 잠깐 "완료"를 보여 준다
+  const e = p.svc, fin = !e && G.svcDone !== undefined && G.t >= G.svcDone && G.t - G.svcDone < 1.4; if (G.scene !== 'play' || G.paused || p.mode !== 'taxi' || (G.m && G.m.obj) || (!e && !fin)) return;
+  const ko = LANG === 'ko', k = fin ? 1 : clamp((e.f + e.h + e.a - e.s0) / (3 - e.s0), 0, 1), w = 316, h = 92, x = clamp(sx(p.x) - w / 2, -OX + 150, W + OX - w - 150), y = clamp(sy(p.y) - 52 - h, 76, 300), F = (b, px) => b + ' ' + px + 'px system-ui,sans-serif', bar = (X, Y, B, H2, v, col) => { c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.roundRect(X, Y, B, H2, H2 / 2); c.fill(); if (v > 0.02) { c.save(); c.beginPath(); c.roundRect(X, Y, B, H2, H2 / 2); c.clip(); c.fillStyle = col; c.fillRect(X, Y, B * v, H2); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(X, Y, B * v, H2 * 0.4); c.restore(); } };
+  c.save(); c.globalAlpha = fin ? clamp((1.4 - (G.t - G.svcDone)) / 0.4, 0, 1) : 1; c.fillStyle = 'rgba(10,20,34,0.86)'; c.beginPath(); c.roundRect(x, y, w, h, 12); c.fill(); c.strokeStyle = fin ? '#6fe08a' : '#ffd23f'; c.lineWidth = 2; c.stroke();
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = F(800, 17); c.fillText(fin ? (ko ? '수리·보급 완료' : 'Ready to fly') : (ko ? '수리·보급 중' : 'Repair and resupply'), x + 14, y + 24); c.textAlign = 'right'; c.fillStyle = fin ? '#8df0a8' : '#ffd23f'; c.font = F(900, 19); c.fillText(Math.floor(k * 100) + '%', x + w - 14, y + 25);
+  bar(x + 14, y + 33, w - 28, 14, k, fin ? '#59d37a' : '#ffc83d');
+  [[ko ? '수리' : 'Repair', fin ? 1 : e.h, '#6fe08a'], [ko ? '급유' : 'Fuel', fin ? 1 : e.f, '#6cc4ff'], [ko ? '장전' : 'Rearm', fin ? 1 : e.a, '#ff9a4a']].forEach(([t, v, col], i) => { const X = x + 14 + i * 98; v = clamp(v, 0, 1); c.textAlign = 'left'; c.fillStyle = v >= 0.999 ? col : '#d5dfea'; c.font = F(800, 15); c.fillText(t + (v >= 0.999 ? ' ✓' : ''), X, y + 69); bar(X, y + 76, 90, 7, v, col); });
+  c.restore();
+}
 function drawHudFaded() {   // HUD를 따로 그린 뒤 3분의 1 불투명도로 겹친다
   if (!hudCv || hudCv.width !== cv.width || hudCv.height !== cv.height) { hudCv = document.createElement('canvas'); hudCv.width = cv.width; hudCv.height = cv.height; hudCx = koWrap(hudCv.getContext('2d')); }
   const m = ctx0.getTransform(); hudCx.setTransform(1, 0, 0, 1, 0, 0); hudCx.clearRect(0, 0, hudCv.width, hudCv.height); hudCx.setTransform(m);
   ctx = hudCx; try { drawHUD(); } finally { ctx = ctx0; }
   ctx0.save(); ctx0.setTransform(1, 0, 0, 1, 0, 0); ctx0.globalAlpha = HUD_ALPHA; ctx0.drawImage(hudCv, 0, 0); ctx0.restore();
   if (G.scene === 'play' && TARGETS.some(t => t.boss && t.alive && !t.gone)) { ctx0.save(); ctx0.setTransform(m); try { drawMiniBoss(ctx0); drawBossHp(ctx0); } finally { ctx0.restore(); } }   // 보스 표시와 머리 위 체력바는 흐리지 않게
+  try { ctx0.save(); ctx0.setTransform(m); drawSvcMark(ctx0); drawSvcBar(ctx0); } catch (e) {} finally { ctx0.restore(); }
   try { drawFwdView(m); } catch (e) { ctx = ctx0; }
   try { if (G.scene === 'play') chatCollect(); CHAT.length = 0; } catch (e) {}
   try { if (G.scene === 'play') { ctx0.save(); ctx0.setTransform(m); drawLogBox(ctx0); ctx0.restore(); } } catch (e) {}
@@ -8550,10 +8590,6 @@ function drawHUD() {
     hudBox(c, b.x, b.y, b.w, b.h, 9, 0.8); if (b.id === 'auto' && G.auto) { c.fillStyle = 'rgba(255,200,61,0.6)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 9); c.fill(); } c.fillStyle = HUD_C.amber; c.fillRect(b.x + 2, b.y + 10, 2.5, b.h - 20);
     c.fillStyle = HUD_C.text; c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center';
     { const lb = b.id === 'snd' ? (sound.muted ? 'Effects off' : 'Effects on') : b.id === 'mus' ? (sound.musOff ? 'Music off' : 'Music on') : b.id === 'wing' ? (G.camWing ? 'My plane' : 'Wingman') : b.id === 'auto' ? (G.auto ? 'Auto ON' : 'Auto') : b.label; fitFont(c, lb, 13, '800', b.w - 14); c.fillText(lb, b.x + b.w / 2 + 2, b.y + b.h / 2 + 5); }
-  }
-  if (!wv && p.svc && p.mode === 'taxi' && !(G.m && G.m.obj)) {   // 갑판 정비 진행: 수리·급유·장전
-    const e = p.svc, ko = LANG === 'ko', B = [[ko ? '수리' : 'Repair', e.h, '#6fe08a'], [ko ? '급유' : 'Fuel', e.f, '#ffd24a'], [ko ? '장전' : 'Rearm', e.a, '#ff9a4a']], x = 318, y = 462, w = 324; hudBox(c, x, y, w, 50, 10, 0.8); c.textAlign = 'center';
-    B.forEach(([t, v, col], i) => { const X = x + 12 + i * 102, k = clamp(v, 0, 1), ok = k >= 0.999; c.fillStyle = ok ? col : '#e8eff7'; c.font = '800 15px system-ui,sans-serif'; c.fillText(t + (ok ? ' ✓' : ''), X + 48, y + 21); c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.roundRect(X, y + 30, 96, 9, 4.5); c.fill(); if (k > 0.03) { c.fillStyle = col; c.beginPath(); c.roundRect(X, y + 30, 96 * k, 9, Math.min(4.5, 48 * k)); c.fill(); } });
   }
   // 알림·속보·아이템·안내는 drawChat 이 아래쪽 채팅창에 그린다
   if (!wv && (p.mode === 'air' || onDeckArm())) fireBtns().forEach(b => {   // 발사 버튼 (갑판 위에서도 보인다: 기관총·로켓은 기수가 수평 이상일 때만, 폭탄·어뢰는 날 때만)

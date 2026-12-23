@@ -1,6 +1,6 @@
 // 오프라인 실행용 서비스 워커: 한 번 열어 두면 인터넷이 없어도 게임이 열린다
 // 아이콘이나 manifest 를 바꾸면 CACHE 이름의 숫자를 올린다
-const CACHE = 'blue-wings-v4';
+const CACHE = 'blue-wings-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,6 +18,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).searchParams.has('ver')) return;   // 새 판이 있는지 묻는 요청은 저장해 둔 파일로 답하지 않고 늘 서버에 보낸다
 
   // 게임 페이지: 인터넷이 되면 항상 서버에 새 판이 있는지 확인해서 받고, 안 되면 저장해 둔 판을 쓴다
   if (req.mode === 'navigate') {

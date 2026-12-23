@@ -1122,6 +1122,15 @@ function fireLoop() {   // 불타는 소리 한 바퀴(3.5초): 낮게 일렁이
   const a = sound.ctx, sr = 22050, N = Math.floor(sr * 3.5), b = a.createBuffer(1, N, sr), D = b.getChannelData(0); let lo = 0, lo2 = 0, hi = 0; for (let i = 0; i < N; i++) { const t = i / N * 6.2832, w = Math.random() * 2 - 1, fl = 0.55 + 0.2 * Math.sin(t * 9) + 0.15 * Math.sin(t * 23 + 1) + 0.12 * Math.sin(t * 41 + 2); lo += (w - lo) * 0.06; lo2 += (lo - lo2) * 0.12; hi += (w - hi) * 0.4; D[i] = lo2 * 3.4 * fl + (w - hi) * 0.035 * fl; }
   for (let k = 0; k < 90; k++) { const p0 = Math.floor(Math.random() * (N - 900)), v = 0.12 + Math.pow(Math.random(), 4) * 0.75, d = 25 + Math.random() * 160, f = 0.25 + Math.random() * 0.7; for (let i = 0; i < d * 5 && p0 + i < N; i++) D[p0 + i] += v * Math.exp(-i / d) * (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(i * f)); } return b;
 }
+function raidSiren(t) {   // 공습 경보: 섬에 처음 다가갈 때 손으로 돌리는 사이렌이 길게 오르내린다 (멀수록 작고 둔하게)
+  const m = G.m; let d = 1e9, sx0 = 0; for (const s of ISLANDS) { if (s.cleared) continue; const e = p.x < s.a ? s.a - p.x : p.x > s.b ? p.x - s.b : 0; if (e < d) { d = e; sx0 = clamp(p.x, s.a + 60, s.b - 60); } }
+  if (m && !m.sirT && p.mode === 'air' && d < 1500 && TARGETS.some(q => q.alive)) {
+    m.sirT = t; const a = sound.ctx, g = a.createGain(), f = a.createBiquadFilter(), e = a.createGain(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.8; g.gain.value = 0; e.gain.setValueAtTime(0.0001, t);
+    for (const [ty, det, v] of [['sawtooth', 1, 0.5], ['sawtooth', 1.007, 0.4], ['square', 0.5, 0.22], ['sine', 2.01, 0.16]]) { const o = a.createOscillator(), k = a.createGain(); o.type = ty; k.gain.value = v; o.frequency.setValueAtTime(110 * det, t); for (let i = 0; i < 4; i++) { const u = t + i * 3.4; o.frequency.setTargetAtTime(430 * det, u, 0.62); o.frequency.setTargetAtTime(235 * det, u + 1.9, 0.55); } o.frequency.setTargetAtTime(90 * det, t + 13.2, 1.1); o.connect(k); k.connect(e); o.start(t); o.stop(t + 17); if (ty === 'sine') o.onended = () => { try { g.disconnect(); } catch (_) {} if (sound.sirG === g) sound.sirG = null; }; }
+    e.gain.setTargetAtTime(1, t, 0.8); e.gain.setTargetAtTime(0.0001, t + 13.4, 0.9); e.connect(f); f.connect(g); if (a.createStereoPanner) { const q = sound.sirP = a.createStereoPanner(); g.connect(q); q.connect(sound.master); } else g.connect(sound.master); sound.sirG = g; sound.sirF = f;
+  }
+  if (sound.sirG) { const k = clamp(1 - d / 1700, 0, 1), alt = clamp(1 - (p.y - 100) / 900, 0.35, 1); sound.sirG.gain.setTargetAtTime(0.12 * (0.12 + 0.88 * k * k) * alt, t, 0.25); sound.sirF.frequency.setTargetAtTime(500 + 1500 * k, t, 0.3); if (sound.sirP) sound.sirP.pan.setTargetAtTime(clamp((sx0 - cam.x) / 900, -0.7, 0.7), t, 0.3); }
+}
 function fireAmb(t, quiet) {   // 가까운 불길일수록 크게
   let v = 0, x = p.x; const add = (fx, fy, s) => { const q = s * Math.pow(Math.max(0, 1 - Math.hypot(fx - p.x, fy - p.y) / 260), 1.6); if (q > v) { v = q; x = fx; } };
   for (const q of TARGETS) if (!q.alive && G.t - q.deadT < 45 && Math.abs(q.x - p.x) < 260) add(q.x, q.y, 1 - (G.t - q.deadT) / 45 * 0.7); for (const w of WRECKS) if (G.t - w.t0 < 16) add(w.x, w.y, 0.9 * (1 - (G.t - w.t0) / 16)); if ((p.mode === 'air' || p.mode === 'fall') && p.hp < 30) { const q = p.mode === 'fall' ? 1.2 : 0.45 + (30 - p.hp) / 30 * 0.5; if (q > v) { v = q; x = p.x; } }
@@ -1129,7 +1138,7 @@ function fireAmb(t, quiet) {   // 가까운 불길일수록 크게
   if (sound.fireG) { sound.fireG.gain.setTargetAtTime(0.34 * v * quiet, t, 0.15); if (sound.fireP) sound.fireP.pan.setTargetAtTime(clamp((x - p.x) / 200, -0.7, 0.7), t, 0.15); }
 }
 function battleAmb(dt, t) {   // 싸움터의 배경: 멀리서 구르는 포성과 기관총 소리, 항모 위에서는 파도와 망치·렌치·호루라기
-  if (sound.muted || G.paused || sound.ctx.state !== 'running' || (G.scene !== 'play' && G.scene !== 'title')) { for (const g of [sound.seaG, sound.rainG, sound.fireG]) if (g) g.gain.setTargetAtTime(0, t, 0.15); return; } const quiet = G.scene === 'title' ? 0.55 : 1;
+  if (sound.muted || G.paused || sound.ctx.state !== 'running' || (G.scene !== 'play' && G.scene !== 'title')) { for (const g of [sound.seaG, sound.rainG, sound.fireG, sound.sirG]) if (g) g.gain.setTargetAtTime(0, t, 0.15); return; } const quiet = G.scene === 'title' ? 0.55 : 1;
   const amb = (k, v, pan, o) => { const a = sound.ctx, g = a.createGain(); g.gain.value = v * quiet; let e = g; if (a.createStereoPanner) { const q = a.createStereoPanner(); q.pan.value = pan; g.connect(q); e = q; } e.connect(sound.master); sound.vk = 1; sbPlay(k, { ...o, out: g }); };
   let d = 1e9, sd = 1; for (const q of ISLANDS) if (!q.cleared) { const m = clamp(p.x, q.a, q.b), w = Math.abs(p.x - m); if (w < d) { d = w; sd = Math.sign((q.a + q.b) / 2 - p.x) || 1; } }
   if (d < 6000) { const near = 1 - d / 6000; sound.bfT = (sound.bfT === undefined ? 1 : sound.bfT) - dt; if (sound.bfT <= 0) { sound.bfT = (0.9 + Math.random() * 3.2) / (0.4 + near); const pan = clamp((d > 0 ? sd * 0.6 : 0) + (Math.random() - 0.5) * 1.1, -0.9, 0.9); if (Math.random() < 0.62) amb('far', (0.1 + 0.2 * near) * (0.5 + Math.random() * 0.7), pan, { r: 0.75 + Math.random() * 0.5 }); else amb('fmg', (0.04 + 0.09 * near) * (0.5 + Math.random() * 0.6), pan, { r: 0.8 + Math.random() * 0.4 }); } }
@@ -1138,7 +1147,7 @@ function battleAmb(dt, t) {   // 싸움터의 배경: 멀리서 구르는 포성
   if (!sound.seaG) { const a = sound.ctx, s = a.createBufferSource(), f = a.createBiquadFilter(), g = sound.seaG = a.createGain(), l = a.createOscillator(), lg = a.createGain(); s.buffer = sound.noise; s.loop = true; s.playbackRate.value = 0.7; f.type = 'lowpass'; f.frequency.value = 520; g.gain.value = 0; l.frequency.value = 0.13; lg.gain.value = 260; l.connect(lg); lg.connect(f.frequency); s.connect(f); f.connect(g); g.connect(sound.master); s.start(); l.start(); }
   sound.seaG.gain.setTargetAtTime(quiet * 0.05 * clamp(1 - (p.y - 20) / 160, 0, 1), t, 0.6);   // 낮게 날거나 배 위에 있으면 파도 소리
   { const rn = isStorm() && G.scene === 'play'; if (rn && !sound.rainG) { const a = sound.ctx, g = sound.rainG = a.createGain(); g.gain.value = 0; for (const [ty, fq, q, v, r] of [['highpass', 2600, 0.5, 0.5, 1], ['bandpass', 900, 0.6, 0.45, 0.8]]) { const s = a.createBufferSource(), f = a.createBiquadFilter(), k = a.createGain(); s.buffer = sound.noise; s.loop = true; s.playbackRate.value = r; f.type = ty; f.frequency.value = fq; f.Q.value = q; k.gain.value = v; s.connect(f); f.connect(k); k.connect(g); s.start(); } g.connect(sound.master); } if (sound.rainG) sound.rainG.gain.setTargetAtTime(rn ? quiet * 0.045 : 0, t, 0.8); }   // 폭풍우의 빗소리
-  if (G.scene === 'play') fireAmb(t, quiet);
+  if (G.scene === 'play') { fireAmb(t, quiet); raidSiren(t); }
   for (const e of ENE) if (!e.dead) { const dx = Math.hypot(e.x - p.x, e.y - p.y), cl = (e.pdx || dx) - dx; if (dx < 130 && cl > 0 && !(G.t - (e.flyT || -9) < 4)) { e.flyT = G.t; amb('fly', 0.32, clamp((e.x - p.x) / 130, -0.8, 0.8), { r: 0.9 + Math.random() * 0.25 }); } e.pdx = dx; }   // 적기가 바로 옆을 스쳐 갈 때
 }
 const SFX_UI = { siren: 1, loot: 1, click: 1, green: 1, flag: 1, stall: 1, lift: 1, clunk: 1, cut: 1, waveoff: 1 };   // 화면 위치와 상관없는 조종실·안내 소리
@@ -1345,7 +1354,7 @@ function updateSound(dt) {
   sound.wg.gain.setTargetAtTime(p.mode === 'air' && !IS_PHONE && !sound.muted ? Math.min(0.06, V * V * 0.000007) : 0, t, 0.2);
   if (G.lso !== sound.lastSig) { if (G.lso === 'CUT') sfx('cut'); if (G.lso === 'WAVEOFF') sfx('waveoff'); sound.lastSig = G.lso; }
   try { musicStep(t); } catch (_) {}
-  if (!sound.muted) { sbBuild(); try { battleAmb(dt, t); } catch (_) {} } else { if (sound.seaG) sound.seaG.gain.setTargetAtTime(0, t, 0.1); for (const g of [sound.rainG, sound.fireG]) if (g) g.gain.setTargetAtTime(0, t, 0.1); }
+  if (!sound.muted) { sbBuild(); try { battleAmb(dt, t); } catch (_) {} } else { if (sound.seaG) sound.seaG.gain.setTargetAtTime(0, t, 0.1); for (const g of [sound.rainG, sound.fireG, sound.sirG]) if (g) g.gain.setTargetAtTime(0, t, 0.1); }
   sound.stallT -= dt;
   if (p.mode === 'air' && p.turn <= 0 && kts() < stallKt() * 1.04 && sound.stallT <= 0) { sfx('stall'); sound.stallT = 0.28; }
 }

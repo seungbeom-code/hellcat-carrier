@@ -4384,7 +4384,7 @@ function rktStep(dt) {
   }
   for (let i = ERK.length - 1; i >= 0; i--) {
     const q = ERK[i]; q.life -= dt; q.vy -= 4 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-    if (Math.random() < dt * 28) FX.push({ k: 'smoke', x: q.x, y: q.y, vx: 0, vy: 0.5, life: 0.9, t: 0, s: 0.9 + Math.random() * 0.7 });
+    { if (q.lx === undefined) { q.lx = q.x; q.ly = q.y; } const L = Math.hypot(q.x - q.lx, q.y - q.ly); if (L > (IS_PHONE ? 16 : 11)) { FX.push({ k: 'strk', x: (q.x + q.lx) / 2, y: (q.y + q.ly) / 2, vx: 0, vy: 0.4, a: Math.atan2(q.y - q.ly, q.x - q.lx), L, life: 1.1 + Math.random() * 0.3, t: 0, s: 1.05, c: 'gray' }); q.lx = q.x; q.ly = q.y; } }
     if (p.mode === 'air' && Math.hypot(p.x - q.x, p.y - q.y) < 9) { FX.push({ k: 'flak', x: q.x, y: q.y, vx: 0, vy: 1, life: 0.8, t: 0 }); hurt(6, 'Shot down by a rocket battery.'); ERK.splice(i, 1); continue; }
     if (q.life <= 0 || q.y <= Math.max(0, gh(q.x)) || (q.x0 !== undefined && Math.hypot(q.x - q.x0, q.y - q.y0) > ENEMY_R)) { FX.push({ k: 'flak', x: q.x, y: Math.max(q.y, gh(q.x)), vx: 0, vy: 1, life: 0.9, t: 0 }); ERK.splice(i, 1); }
   }
@@ -5295,7 +5295,13 @@ const RW_T = 48;
 const rwTile = dead => mipSprite('rw' + (dead ? 'd' : ''), 0, -2.4, RW_T, 0.3, 11, g => { const K = facKit(g, 61), { R, rect, line } = K; const l = g.createLinearGradient(0, 0.05, 0, -2.3); l.addColorStop(0, dead ? '#6c6862' : '#a9a69c'); l.addColorStop(0.14, dead ? '#45433f' : '#6d6d6b'); l.addColorStop(1, dead ? '#201f1f' : '#383b40'); g.fillStyle = l; g.fillRect(0, -2.3, RW_T, 2.3); for (let x = 0; x < RW_T; x += 6) { rect(x, -2.3, 0.12, 2.25, 'rgba(12,12,14,0.65)'); rect(x + 0.12, -2.3, 0.07, 2.25, 'rgba(255,255,255,0.1)'); rect(x, -2.3, 6, 2.3, 'rgba(' + (R() < 0.5 ? '0,0,0,' : '255,255,255,') + R() * 0.12 + ')'); } for (let k = 0; k < 12; k++) { let x = R() * 46, y = -0.1; g.strokeStyle = 'rgba(8,8,10,0.6)'; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x, y); while (y > -2.2) { x += (R() - 0.5) * 0.9; y -= 0.2 + R() * 0.4; g.lineTo(x, y); } g.stroke(); } for (let k = 0; k < 9; k++) { const x = 1 + R() * 40; rect(x, -0.9 - R() * 0.9, 3 + R() * 9, 0.13, 'rgba(8,8,10,0.4)'); } for (let k = 0; k < 4; k++) { const x = 3 + R() * 40, y = -0.8 - R() * 1; g.fillStyle = 'rgba(10,9,8,0.45)'; g.beginPath(); g.ellipse(x, y, 1 + R() * 1.6, 0.22, 0, 0, 7); g.fill(); } if (!dead) for (const x of [4, 28]) { g.fillStyle = 'rgba(240,238,226,0.86)'; g.beginPath(); g.moveTo(x, -1.3); g.lineTo(x + 14, -1.3); g.lineTo(x + 14, -0.86); g.lineTo(x, -0.86); g.fill(); for (let k = 0; k < 26; k++) rect(x + R() * 13.6, -1.3 + R() * 0.4, 0.1 + R() * 0.5, 0.06, '#5a5a58'); } g.lineCap = 'round'; for (let k = 0; k < 60; k++) { const x = R() * RW_T; if (R() < 0.6) line(x, 0, x + (R() - 0.5) * 0.3, 0.08 + R() * 0.2, 'rgba(96,120,58,0.9)', 0.05); } wth(g, 0, -2.4, RW_T, 0.3, { gy: -5, drip: 0, lit: 0, dark: 0 }); });
 function drawRunwayBed(c, H2, dead) { const half = VW / cam.z / 2 + 4, m = c.getTransform(), k0 = Math.floor(-H2 / RW_T); for (let x = -H2; x < H2 - 1; x += RW_T) { const X = x + RW_T; const wx = cam.x; if (RWX.x + X < wx - half || RWX.x + x > wx + half) continue; c.save(); c.beginPath(); c.rect(x, -2.5, Math.min(RW_T, H2 - x) + 0.05, 3); c.clip(); c.translate(x, 0); mipDraw(c, rwTile(dead)); c.restore(); } }
 const RWX = { x: 0 };
-const apronSp = () => mipSprite('apron', 0, -1.6, 24, 0.2, 10, g => { const p2 = g.createPattern(texOf('soil'), 'repeat'); p2.setTransform(new DOMMatrix().scale(1 / 8, 1 / 8)); g.fillStyle = p2; g.fillRect(0, -1.6, 24, 1.6); const K = facKit(g, 71); for (let k = 0; k < 50; k++) { g.fillStyle = K.R() < 0.5 ? 'rgba(220,206,176,0.7)' : 'rgba(40,30,18,0.6)'; g.beginPath(); g.ellipse(K.R() * 24, -K.R() * 1.5, 0.14, 0.08, 0, 0, 7); g.fill(); } K.rect(0, -0.12, 24, 0.12, 'rgba(255,244,214,0.3)'); });
+const tentSp = () => mipSprite('tent', 37, -0.3, 48.5, 6, 20, g => {   // 군용 천막: 늘어진 천의 주름, 걷어 올린 입구, 안쪽 등불, 당김줄과 말뚝
+  const K = facKit(g, 95), { R, line, poly } = K; let l = g.createLinearGradient(38, 0, 47, 0); l.addColorStop(0, '#a29a6c'); l.addColorStop(0.48, '#8a8258'); l.addColorStop(0.52, '#6a6442'); l.addColorStop(1, '#474329'); g.fillStyle = l; g.beginPath(); g.moveTo(38, 0); g.quadraticCurveTo(40.8, 2.4, 42.5, 5.2); g.quadraticCurveTo(44.2, 2.4, 47, 0); g.closePath(); g.fill(); g.save(); g.clip(); for (let i = 0; i < 26; i++) { const x = 38 + R() * 9; g.strokeStyle = i % 2 ? 'rgba(30,26,10,0.22)' : 'rgba(255,248,210,0.16)'; g.lineWidth = 0.1 + R() * 0.14; g.beginPath(); g.moveTo(42.5 + (x - 42.5) * 0.08, 5.1); g.quadraticCurveTo(42.5 + (x - 42.5) * 0.55, 2.2, x, 0); g.stroke(); } for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(58,66,34,0.3)'; g.beginPath(); g.ellipse(38.5 + R() * 8, R() * 3.4, 0.4 + R() * 0.7, 0.2 + R() * 0.3, R(), 0, 7); g.fill(); } g.restore();
+  g.fillStyle = '#17140c'; g.beginPath(); g.moveTo(41.3, 0); g.lineTo(42.5, 3.5); g.lineTo(43.7, 0); g.fill(); l = g.createRadialGradient(42.5, 1.9, 0, 42.5, 1.9, 1.6); l.addColorStop(0, 'rgba(255,206,120,0.95)'); l.addColorStop(0.2, 'rgba(255,180,90,0.45)'); l.addColorStop(1, 'rgba(255,160,70,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(41.3, 0); g.lineTo(42.5, 3.5); g.lineTo(43.7, 0); g.fill(); poly([[41.3, 0], [42.45, 3.5], [40.9, 1.5]], '#b3ab7c'); poly([[43.7, 0], [42.55, 3.5], [44.1, 1.5]], '#565131');
+  line(42.5, 0, 42.5, 5.6, '#4a3a22', 0.14); line(42.5, 5.1, 37.3, 0, 'rgba(214,204,168,0.8)', 0.05); line(42.5, 5.1, 47.9, 0, 'rgba(214,204,168,0.8)', 0.05); for (const x of [37.3, 47.9]) line(x - 0.05, -0.05, x + 0.08, 0.5, '#6b5236', 0.12); wth(g, 37, -0.3, 48.5, 6, { lit: 0.06, dark: 0.14, dh: 0.7, grit: 0.4 });
+});
+const lampSp = on => mipSprite('rlmp' + on, -0.6, -0.1, 0.6, 1.3, 20, g => { const K = facKit(g, 96); K.rect(-0.45, 0, 0.9, 0.28, '#3c4146'); K.rect(-0.3, 0.28, 0.6, 0.1, '#8a929a'); const l = g.createRadialGradient(-0.1, 0.75, 0, 0, 0.65, 0.5); l.addColorStop(0, on ? '#fffbe0' : '#c9b46a'); l.addColorStop(0.6, on ? '#ffd24a' : '#8a7430'); l.addColorStop(1, on ? '#c98a10' : '#4c3f18'); g.fillStyle = l; g.beginPath(); g.arc(0, 0.62, 0.38, 0, 7); g.fill(); K.line(-0.38, 0.62, 0.38, 0.62, 'rgba(20,20,20,0.6)', 0.05); K.line(0, 0.24, 0, 1, 'rgba(20,20,20,0.6)', 0.05); });
+const apronSp = () => mipSprite('apron', 0, -1.6, 24, 0.2, 10, g => { const p2 = g.createPattern(texOf('soil'), 'repeat'); p2.setTransform(new DOMMatrix().scale(1 / 8, 1 / 8)); g.fillStyle = p2; g.fillRect(0, -1.6, 24, 1.6); const K = facKit(g, 71); for (let k = 0; k < 50; k++) { g.fillStyle = K.R() < 0.5 ? 'rgba(220,206,176,0.7)' : 'rgba(40,30,18,0.6)'; g.beginPath(); g.ellipse(K.R() * 24, -K.R() * 1.5, 0.14, 0.08, 0, 0, 7); g.fill(); } K.rect(0, -0.12, 24, 0.12, 'rgba(255,244,214,0.3)');  { g.globalCompositeOperation = 'destination-out'; const R9 = rngOf(909); for (let y = -4; y < 1.2; y += 0.22) { const e = 24 - 3 - R9() * 7, l = g.createLinearGradient(e - 4.5, 0, e, 0); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = l; g.fillRect(e - 4.5, y, 24 - e + 6, 0.24); } g.globalCompositeOperation = 'source-over'; } });
 const howSp = () => mipSprite('howb', -8, -0.4, 8, 3.6, 20, g => { const K = facKit(g, 81), { bag, crate, rect, R } = K; for (let r = 0; r < 3; r++) for (const sd of [-1, 1]) for (let k = 0; k < 4 - r; k++) bag(sd * (3.3 + k * 1.15 + r * 0.5) - 0.4, 0.2 + r * 0.55, 1.3, (R() - 0.5) * 0.12); crate(4.6, -0.1, 1.7, 1.1, '#6d6a42'); crate(4.9, 1, 1.5, 0.8, '#6d6a42'); for (let k = 0; k < 4; k++) { g.fillStyle = '#b08a3a'; g.beginPath(); g.roundRect(6.6 + k * 0.28, 0, 0.2, 0.95, 0.09); g.fill(); rect(6.6 + k * 0.28, 0.7, 0.2, 0.08, '#6a4c14'); } wth(g, -8, -0.4, 8, 3.6, { dh: 0.8, drip: 0.3 }); });
 const HOWZ = { b: () => mipSprite('howz_b', -3.6, -0.6, 3.6, 3.2, 24, g => { const K = facKit(g, 82), { line, rect, poly } = K; g.lineCap = 'round'; line(-0.4, 1, -3.3, -0.2, '#2f3626', 0.42); line(-0.4, 1.06, -3.2, -0.1, '#7a8660', 0.12); g.lineCap = 'butt'; const l = g.createLinearGradient(0, 2.9, 0, 0.3); l.addColorStop(0, '#93a072'); l.addColorStop(0.4, '#5f6b46'); l.addColorStop(1, '#2c3322'); poly([[0.55, 0.3], [0.95, 0.3], [1.25, 2.9], [0.85, 2.9]], '#2c3322'); g.fillStyle = l; g.beginPath(); g.moveTo(-0.75, 0.55); g.lineTo(0.8, 0.55); g.lineTo(0.55, 1.75); g.lineTo(-0.5, 1.75); g.closePath(); g.fill(); for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(220,226,196,0.55)'; g.beginPath(); g.arc(0.95 + k * 0.06, 0.7 + k * 0.55, 0.05, 0, 7); g.fill(); } g.save(); g.translate(0.1, 0.5); g.scale(0.82, 0.82); mipDraw(g, wheelSp()); g.restore(); wth(g, -3.6, -0.6, 3.6, 3.2, { gy: -0.5, dh: 0.9 }); }), t: () => mipSprite('howz_t', -1.6, -0.6, 5.4, 0.7, 26, g => { const tube = (x, w, r, k) => { const l = g.createLinearGradient(0, r, 0, -r); l.addColorStop(0, '#9aa67c'); l.addColorStop(0.3, '#6c7852'); l.addColorStop(1, '#20261a'); g.fillStyle = l; g.fillRect(x, (k || 0) - r, w, r * 2); }; tube(-1.3, 0.9, 0.42); tube(-0.5, 2.3, 0.2, -0.34); tube(-0.5, 2.7, 0.3); tube(2.1, 2.5, 0.22); tube(4.5, 0.55, 0.31); for (const x of [-0.4, 1.3, 2.2, 4.5]) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x, -0.42, 0.07, 0.8); } g.fillStyle = '#0a0c08'; g.fillRect(4.68, -0.12, 0.2, 0.24); wth(g, -1.6, -0.6, 5.4, 0.7, { gy: -3 }); }) };
 const quadSp = () => mipSprite('quadb', -2.6, 3, 2.6, 6.6, 22, g => { const K = facKit(g, 91), l = g.createRadialGradient(-0.5, 5.3, 0.2, 0, 4.7, 1.7); l.addColorStop(0, '#a3ad84'); l.addColorStop(0.5, '#5f6a48'); l.addColorStop(1, '#23291a'); K.poly([[-2, 3.2], [2, 3.2], [1.4, 4.5], [-1.4, 4.5]], '#3c452e'); g.fillStyle = l; g.beginPath(); g.arc(0, 4.7, 1.45, 0, 7); g.fill(); g.strokeStyle = 'rgba(14,18,8,0.7)'; g.lineWidth = 0.08; g.stroke(); for (let k = 0; k < 10; k++) { const a = k * 0.628; g.fillStyle = 'rgba(16,20,10,0.7)'; g.beginPath(); g.arc(Math.cos(a) * 1.15, 4.7 + Math.sin(a) * 1.15, 0.08, 0, 7); g.fill(); } wth(g, -2.6, 3, 2.6, 6.6, { gy: 1 }); });
@@ -5353,6 +5359,25 @@ const campProps = () => mipSprite('camp', -50, -0.4, 57, 7, IS_PHONE ? 10 : 16, 
   planks(52, 0, 3.4, 3.7, '#7d6a48', 0.42, 1); rect(52.95, 0.1, 1.5, 2.85, '#241a10'); planks(53.05, 0.15, 1.3, 2.7, '#5a462c', 0.33, 1); rect(54.05, 1.4, 0.12, 0.3, '#c9b27a'); g.fillStyle = '#1a120a'; g.beginPath(); g.arc(53.7, 2.45, 0.16, 0, 7); g.fill(); poly([[51.5, 3.65], [55.9, 3.65], [55.6, 4.3], [51.8, 4.05]], '#6d6f68'); for (let x = 51.7; x < 55.8; x += 0.3) rect(x, 3.7, 0.1, 0.45, 'rgba(0,0,0,0.3)');
   wth(g, -50, -0.4, 57, 7, { lit: 0.05, dark: 0.12, dh: 0.8, grit: 0.4, drip: 0.3 });
 });
+function gunCrew(c, t, o) {   // 포병: 지휘관은 쌍안경으로 살피다 손을 내려 발사 신호, 조준수는 손잡이를 돌리고, 장전수는 포탄을 날라 와 밀어 넣는다. 쏠 때는 모두 웅크려 귀를 막는다
+  const T = G.t + t.x * 0.13, sf = G.t - (o.fire || -99), ears = sf < 1.1, S = 4, air = p.mode === 'air' && Math.abs(p.x - t.x) < 1500, od = air ? (p.x < t.x + o.off ? -1 : 1) : Math.sin(T * 0.23) > 0 ? 1 : -1;
+  const duck = r => POSE(1.12, -0.1, 0.5, 0.25, KN1, [-0.6, 0], cH(0.14, 0.4), cH(0.1, 0.42), Math.sin(T * 21 + r) * 0.02 * Math.max(0, 1 - sf));
+  for (let i = 0; i < 2; i++) { c.save(); c.translate(o.pile - 1.6 + i * 1.1, i ? 1.85 : 0); mipDraw(c, crateSp()); c.restore(); }   // 탄약 상자
+  const shell = (x, y, a) => { c.save(); c.translate(x, y); c.rotate(a); if (o.rk) { c.fillStyle = '#5b6a45'; c.fillRect(-1.7, -0.2, 3, 0.4); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(-1.7, 0.06, 3, 0.09); c.fillStyle = '#b5352a'; c.beginPath(); c.moveTo(1.3, -0.2); c.lineTo(2, 0); c.lineTo(1.3, 0.2); c.fill(); } else { c.fillStyle = '#b98c34'; c.fillRect(-0.9, -0.24, 1.1, 0.48); c.fillStyle = '#ffe3a0'; c.fillRect(-0.9, 0.06, 1.1, 0.1); c.fillStyle = '#4b5348'; c.beginPath(); c.moveTo(0.2, -0.24); c.quadraticCurveTo(0.9, -0.2, 1.1, 0); c.quadraticCurveTo(0.9, 0.2, 0.2, 0.24); c.fill(); } c.restore(); };
+  // 지휘관
+  { let P = CACT.idle(T * 0.7, 2.2), gl = false; if (ears) P = sf < 0.4 ? POSE(1.52, 0, 0.12, 0, [0.36, 0], [-0.3, 0], cH(0.9, -0.35 + 0.8 * Math.max(0, 0.25 - sf) * 4), [-0.5, 1.7]) : duck(1); else if (air) { P = POSE(1.52, 0, -0.06, -0.3 + 0.04 * Math.sin(T * 0.8), F1, F2, cH(0.44, 0.5), cH(0.48, 0.46)); gl = true; } trp(c, o.off, 0, S, od, P, null, { cap: true, k: 2 }); if (gl) { c.fillStyle = '#17181a'; c.fillRect(o.off + od * 1.35 - 0.4, 6.32, 0.8, 0.42); } }
+  // 조준수
+  if (o.gun !== undefined) { const u = T * 3.2 * (air ? 1 : 0.2); trp(c, o.gun, 0, S, 1, ears ? duck(3) : POSE(1.02, -0.06, 0.24, -0.08, KN1, KN2, cH(0.72 + 0.1 * Math.cos(u), 0.12 + 0.12 * Math.sin(u)), cH(0.7, -0.2)), null, { bare: true }); }
+  // 장전수: 6.4초마다 상자에서 하나 집어 와서 밀어 넣는다
+  const D = Math.abs(o.brk - o.pile), w = 1.5, u = ears ? -1 : sf < 60 || air ? (T % 6.4) : -2, dr = Math.sign(o.brk - o.pile) || 1; let x = o.brk, dir = dr, P, carry = 0, sy = 0;
+  if (u === -1) P = duck(5); else if (u === -2) { x = o.pile + dr * 2.6; P = CACT.idle(T * 0.6, 4.1); dir = -dr; }
+  else if (u < w) { x = o.brk - dr * D * 0.86 * u / w; dir = -dr; P = crewGait({ gp: (D * 0.86 * u / w / 7.4) % 1 }, 4.4)[0]; }
+  else if (u < w + 0.9) { const k = Math.sin((u - w) / 0.9 * Math.PI); x = o.brk - dr * D * 0.86; dir = -dr; P = POSE(1.52 - 0.42 * k, -0.1 * k, 0.06 + 0.85 * k, 0.1 * k, [0.36, 0], [-0.34, 0], cH(0.7, -0.45 - 0.2 * k), cH(0.6, -0.5 - 0.2 * k)); if (u > w + 0.45) { carry = 1; sy = -1.6 * k; } }
+  else if (u < w * 2.2 + 0.9) { const k = (u - w - 0.9) / (w * 1.2); x = o.brk - dr * D * 0.86 * (1 - k); P = crewGait({ gp: (D * 0.86 * k / 7.4) % 1 }, 3.6)[0]; P[2] = 0.02; P[10] = 0.75; P[11] = 0.95; P[12] = 0.6; P[13] = 1.0; carry = 1; }
+  else if (u < w * 2.2 + 1.9) { const k = cS(0, 0.7, u - w * 2.2 - 0.9); P = POSE(1.5, 0.06 * k, 0.1 + 0.22 * k, -0.1, [0.42, 0], [-0.36, 0], cH(0.6 + 0.4 * k, 0.05 + 0.12 * k), cH(0.55 + 0.3 * k, -0.05)); if (k < 0.85) { carry = 1; sy = 0.5 * k; x += 0; } }
+  else P = POSE(1.52, 0, 0.04, -0.15, F1, F2, cH(0.3, -0.45), cH(0.32, -0.5), 0.05 * Math.sin(T * 3));
+  trp(c, x, 0, S, dir, P, null, { bare: true, k: 1 }); if (carry) shell(x + dir * 2.3, 4.1 + sy, dir > 0 ? 0.12 : Math.PI - 0.12);
+}
 function drawLife(c, t) {
   const T = G.t + t.x * 0.13 + 5000, R = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
   const guard = (x, dir, ph) => {   // 소총을 든 보초 (가끔 고개를 돌린다)
@@ -5360,13 +5385,15 @@ function drawLife(c, t) {
   };
   const crates = (x, n) => { for (let i = 0; i < n; i++) { const cx = x + (i % 2) * 2.4 + (i > 1 ? 1.2 : 0), cy = i > 1 ? 1.9 : 0; c.save(); c.translate(cx, cy); mipDraw(c, crateSp()); c.restore(); } };
   const drum = (x, col) => { R(x, 0, 1.6, 2.4, col || '#4a5a3a'); R(x, 0.75, 1.6, 0.15, 'rgba(0,0,0,0.3)'); R(x, 1.6, 1.6, 0.15, 'rgba(0,0,0,0.3)'); };
-  const smoke = (x, y, n, sz) => { for (let i = 0; i < n; i++) { const k = ((T * 0.35 + i / n) % 1); c.fillStyle = 'rgba(200,200,195,' + (0.55 * (1 - k)) + ')'; c.beginPath(); c.arc(x + k * 5 + Math.sin(T + i) * 0.4, y + k * 9, sz * (0.5 + k * 1.3), 0, 7); c.fill(); } };
+  const smoke = (x, y, n, sz) => { n = Math.round(n * (IS_PHONE ? 1.6 : 2.6)); for (let i = 0; i < n; i++) { const k = ((T * 0.22 + i / n) % 1); const r = sz * (0.9 + k * 3.2); c.save(); c.globalAlpha *= 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.1)) * (1 - k * 0.5); c.translate(x + k * 5 + Math.sin(T + i) * 0.4, y + k * 9); c.rotate(i * 2.1 + T * 0.25); c.drawImage(puff('white', i % 3), -r, -r, r * 2, r * 2); c.restore(); } };
   const fire = (x) => {   // 취사 불과 솥
     c.strokeStyle = '#3a2e20'; c.lineWidth = 0.25; c.beginPath(); c.moveTo(x - 1.4, 0); c.lineTo(x, 3); c.lineTo(x + 1.4, 0); c.stroke();
     flame(c, x, 0.1, 1.8, 1.7, 1);
     R(x - 0.9, 1.3, 1.8, 1.1, '#2a2a2a'); smoke(x, 2.6, 4, 0.7);
   };
-  if (t.type === 'barracks') {
+  if (t.type === 'how') gunCrew(c, t, { off: 10.6, gun: -4.2, brk: -6.6, pile: -14.5, fire: t.shotT });
+  else if (t.type === 'rkt') gunCrew(c, t, { off: 11.5, brk: -9.6, pile: -17, fire: t.fireT, rk: 1 });
+  else if (t.type === 'barracks') {
     if (!t.bv) { R(11, 6.2, 1.3, 3.6, '#5a4a3a'); R(10.8, 9.6, 1.7, 0.4, '#3a2e22'); smoke(11.65, 10.2, 6, 1.1);   // 굴뚝
       R(-10.2, 1.9, 2.2, 1.5, 'rgba(240,200,110,' + (0.55 + Math.sin(T * 3) * 0.1) + ')'); }   // 불 켜진 창
     if (t.bv === 1) smoke(8.7, 9.6, 5, 0.9);
@@ -5399,11 +5426,11 @@ function drawLife(c, t) {
   } else if (t.type === 'pill') {   // 콘크리트 벙커 주변: 아무것도 두지 않는다
   } else if (t.type === 'runway') {
     c.save(); c.translate(-rwPk(t).f * 215, 0);
-    R(34, 0, 0.25, 7, '#d8d8d0');   // 바람자루
-    const sw = Math.sin(T * 1.7) * 0.25; [0, 1, 2, 3].forEach(i => { c.fillStyle = i % 2 ? '#f2f2ea' : '#e2571e'; c.beginPath(); c.moveTo(34.25 + i * 1.1, 6.9 - i * 0.06 + sw * i * 0.3); c.lineTo(35.35 + i * 1.1, 6.85 - (i + 1) * 0.06 + sw * (i + 1) * 0.3); c.lineTo(35.35 + i * 1.1, 6.1 + (i + 1) * 0.08 + sw * (i + 1) * 0.3); c.lineTo(34.25 + i * 1.1, 6.0 + i * 0.08 + sw * i * 0.3); c.fill(); });
+    R(34, 0, 0.28, 7.2, '#8e8e86'); R(34, 0, 0.1, 7.2, '#eeeee4'); R(33.7, 0, 0.9, 0.5, '#6d6d64');   // 바람자루
+    const sw = Math.sin(T * 1.7) * 0.25; [0, 1, 2, 3].forEach(i => { const wg = c.createLinearGradient(0, 7, 0, 5.9); wg.addColorStop(0, i % 2 ? '#ffffff' : '#ff7a3a'); wg.addColorStop(1, i % 2 ? '#b4b4aa' : '#a8390c'); c.fillStyle = wg; c.beginPath(); c.moveTo(34.25 + i * 1.1, 6.9 - i * 0.06 + sw * i * 0.3); c.lineTo(35.35 + i * 1.1, 6.85 - (i + 1) * 0.06 + sw * (i + 1) * 0.3); c.lineTo(35.35 + i * 1.1, 6.1 + (i + 1) * 0.08 + sw * (i + 1) * 0.3); c.lineTo(34.25 + i * 1.1, 6.0 + i * 0.08 + sw * i * 0.3); c.fill(); });
     drum(-36, '#55605a'); drum(-34.2, '#55605a'); drum(-35.1, '#55605a'); crates(-41, 2);
     // 천막
-    c.fillStyle = '#7a7450'; c.beginPath(); c.moveTo(38, 0); c.lineTo(42.5, 5); c.lineTo(47, 0); c.closePath(); c.fill(); R(41.8, 0, 1.4, 2.6, '#3a3624');
+    mipDraw(c, tentSp()); fire(51.5); c.save(); c.translate(54.4, 0); mipDraw(c, crateSp()); c.restore(); guard(49, 1, 1); trp(c, 54.6, 0, 4, -1, POSE(1.0, -0.3, 0.3, -0.1, KN1, [0.6, 0], cH(0.7 + 0.05 * Math.sin(T * 2), -0.3), cH(0.6, -0.35)), null, { cap: true, k: 1 });   // 천막 앞 모닥불가의 정비병
     c.restore();
   }
 }
@@ -5488,7 +5515,7 @@ function drawRuin0(c, t) {
       rubble(-5, 5, 4, ['#2a2d22', '#3f4535']);
       break;
     case 'runway': {   // 활주로: 폭탄 구덩이가 파이고 대기하던 비행기가 불에 탔다
-      const H = RUNWAY_L / 2; for (const x0 of [-H - 24, H]) { c.save(); c.translate(x0, 0); mipDraw(c, apronSp()); c.restore(); } RWX.x = t.x; drawRunwayBed(c, H, true);
+      const H = RUNWAY_L / 2; for (const x0 of [-1, 1]) { c.save(); c.scale(x0, 1); c.translate(H, 0); mipDraw(c, apronSp()); c.restore(); } RWX.x = t.x; drawRunwayBed(c, H, true);
 
       [[-220, 3.4], [-140, 2.8], [-60, 3.6], [20, 3.0], [100, 3.4], [180, 2.8], [235, 3.2]].forEach(([x, w]) => { c.fillStyle = '#1b1c1f'; c.beginPath(); c.ellipse(x, 0.9, w, 0.55, 0, Math.PI, 0); c.fill(); rubble(x - w - 1, x + w + 1, 3, ['#5c6068', '#44474d'], 0.5); });
       drawParked(c, t, true);
@@ -5764,10 +5791,10 @@ function drawTarget(c, t, dead) {
     }
     case 'runway': {   // 비행장: 평평하게 고른 땅 위의 밝은 콘크리트 활주로, 흰 중앙선·가장자리 등, 양 끝 표지, 대기 중인 제로센
       const H = RUNWAY_L / 2, pf = rwPk(t).f;
-      for (const x0 of [-H - 24, H]) { c.save(); c.translate(x0, 0); mipDraw(c, apronSp()); c.restore(); } RWX.x = t.x; drawRunwayBed(c, H, false);
+      for (const x0 of [-1, 1]) { c.save(); c.scale(x0, 1); c.translate(H, 0); mipDraw(c, apronSp()); c.restore(); } RWX.x = t.x; drawRunwayBed(c, H, false);
       [-H, H - 22].forEach(x0 => { for (let k = 0; k < 5; k++) rect(x0 + 2 + k * 4, -1.9, 2.2, 1.3, 'rgba(240,238,226,0.86)'); });   // 양 끝의 흰 띠
       [-H - 3, H + 3].forEach(x0 => { rect(x0 - 0.3, 0, 0.6, 5, '#d8d8d0'); rect(x0 - 0.3, 3.2, 0.6, 0.9, '#c8402a'); rect(x0 - 0.3, 4.9, 0.6, 0.9, '#c8402a'); });   // 끝 표지 기둥
-      for (let x = -H + 8; x <= H - 4; x += 32) { const on = (Math.floor(G.t * 1.4 + x * 0.01) % 2) === 0; c.fillStyle = on ? '#ffe070' : '#a88a30'; c.fillRect(x, 0, 1, 0.9); }   // 가장자리 등 (땅 위에 낮게)
+      for (let x = -H + 8; x <= H - 4; x += 32) { const on = (Math.floor(G.t * 1.4 + x * 0.01) % 2) === 0; c.save(); c.translate(x + 0.5, 0); mipDraw(c, lampSp(on ? 1 : 0)); if (on) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(glowTex('glO', '255,150,60'), -2.4, -1.8, 4.8, 4.8); } c.restore(); }   // 가장자리 등 (땅 위에 낮게)
       drawParked(c, t, false);
       break;
     }

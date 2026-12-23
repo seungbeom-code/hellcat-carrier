@@ -2897,7 +2897,7 @@ function wsInit(t) {   // 배 한 척: 뱃머리 방향, 대공포, 주포, 갑�
   const S = WS[t.type], L = (G.cur && G.cur.lvl) || 1, h = S.L / 2; t.dir = t.x > G.HC ? -1 : 1; t.hp = t.hp0 = S.hp * (1.05 + L * 0.04) * (S.c === 'dd' ? 1 : ((LEVEL_PLAN[L] || {}).hk) || 1); t.y = 0; t.ship = 1; t.wh = [];
   t.guns = S.aa.slice(0, S.c === 'dd' ? 3 + Math.floor(L / 20) : ((LEVEL_PLAN[L] || {}).hk || 1) < 0.9 ? (LEVEL_PLAN[L].hk < 0.55 ? 3 : 4) : clamp(4 + Math.floor(L / 6), 4, Math.min(8, S.aa.length))).map(q => ({ lx: q[0], y: q[1], hp: 2, alive: true, cd: 2 + Math.random() * 6, n: 0, tt: 0, aim: 1 }));
   t.tur = (S.tur || []).map(q => ({ x: q[0], y: wsDeckY(S, q[0]) + q[1], k: q[2], f: q[3], az: q[3], el: 0.12, hp: q[2] === 's3' ? 1 : 2, alive: true, rc: 0 })); t.mcd = 3 + Math.random() * 3;
-  const cvN = S.c === 'cv', n = !S.pl ? 0 : cvN ? Math.min(Math.floor(S.pl * 1.5), 4 + Math.floor(L / 3), ((LEVEL_PLAN[L] || {}).hk || 1) < 0.9 ? (LEVEL_PLAN[L].hk < 0.55 ? 5 : 7) : 99) : Math.min(S.pl, 2 + Math.floor(L / 5)); t.pls = []; t.grp = 0;   // 항공모함: 갑판에 여러 대를 줄지어 세워 두고 편대로 내보낸다 (사용자 요청)
+  const cvN = S.c === 'cv', n = !S.pl ? 0 : cvN ? Math.min(Math.floor(S.pl * 1.5), 4 + Math.floor(L / 3), ((LEVEL_PLAN[L] || {}).hk || 1) < 0.9 ? (LEVEL_PLAN[L].hk < 0.55 ? 4 : 7) : 99) : Math.min(S.pl, 2 + Math.floor(L / 5)); t.pls = []; t.grp = 0;   // 항공모함: 갑판에 여러 대를 줄지어 세워 두고 편대로 내보낸다 (사용자 요청)
   for (let i = 0; i < n; i++) t.pls.push({ x: S.fd ? S.fd[1] - 24 - i * 24 : -h + 36 + i * 15.5 + (S.isl && S.isl.x < 0 ? 4 : 0), y: S.fd ? S.fd[2] : S.D, st: 'park', v: 0, hp: 3 }); t.lcd = 4;
 }
 // ── 그림 ──
@@ -3121,7 +3121,7 @@ function wsStep(dt) {
       else { t.mcd -= dt; if (t.mcd <= 0 && air) { const c = t.tur.filter(u => u.alive && Math.abs(u.az) > 0.8 && Math.hypot(p.x - t.x - u.x * dr, p.y - u.y) < 1100 && Math.hypot(p.x - t.x - u.x * dr, p.y - u.y) > 220 && Math.atan2(p.y - u.y, Math.abs(p.x - t.x - u.x * dr)) < 0.85); if (c.length) { const u = c[Math.floor(Math.random() * c.length)]; u.ch = 0.9; t.mcd = (5 + Math.random() * 3) * (S.c === 'dd' ? 1.8 : 1); } else t.mcd = 0.5; } } }
     if (t.pls.length) { const h = S.L / 2, end = S.fd ? S.fd[1] - 4 : h - 6; t.lcd -= dt; if (t.lcd <= 0 && !S.fd && air && D0 < 2400) {   // 뱃머리 쪽 비행기부터 3~4대가 연달아 발진한다. 하늘에 적기가 너무 많으면 다음 편대는 기다린다
         const q = t.pls.filter(o => o.st === 'park').sort((a, b) => b.x - a.x)[0], up = ENE.filter(e => !e.dead).length + t.pls.filter(o => o.st === 'roll').length, L9 = opL((G.cur && G.cur.lvl) || 1);
-        if (q && !(t.grp > 0) && up < (tightOp() ? 1 : 2)) t.grp = L9 >= 10 && !tightOp() ? 4 : 3;
+        if (q && !(t.grp > 0) && up < (tightOp() ? 1 : 2)) t.grp = tightOp() ? 2 : L9 >= 10 ? 4 : 3;
         if (q && t.grp > 0) { q.st = 'roll'; t.grp--; t.lcd = t.grp > 0 && t.pls.some(o => o.st === 'park') ? 1.3 + Math.random() * 0.5 : 14 + Math.random() * 5; if (t.lcd > 5) t.grp = 0; } else t.lcd = 1; }
       for (const q of t.pls) if (q.st === 'roll') { q.v += (4 + q.v * 0.2) * dt * 3; q.x += q.v * dt; if (q.x > end) { q.st = 'gone'; spawnEnemy(wsPl(), t.x + q.x * dr, q.y + 3); const e = ENE[ENE.length - 1]; { const cl = 0.08 + (t.pls.indexOf(q) % 3) * 0.07; e.h = dr > 0 ? cl : Math.PI - cl; } e.v = Math.max(55, q.v); e.tm = 0; } } }
   }
@@ -3453,7 +3453,7 @@ const LEVEL_PLAN = [null,
   { w: 3000 }, { w: 3300 }, { sh: ['kongo'] }, { w: 3600 }, { sh: ['ryujo'], hk: 1.4 }, { w: 3800 }, { w: 2800, sh: ['fuso'] }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn' }, { w: 4200 },
   { sh: ['nagato'], es: ['yukikaze'], t: 'dusk' }, { w: 3200, sh: ['ryujo'] }, { w: 4400 }, { sh: ['kongo', 'fuso'], es: ['yukikaze'] }, { w: 4700, r: 1 }, { sh: ['shokaku'], es: ['yukikaze', 'akizuki'] }, { w: 3400, sh: ['ise'] }, { w: 4900, t: 'dusk' },
   { sh: ['hiryu', 'nagato'], es: ['akizuki'], t: 'dusk' }, { w: 5100 }, { sh: ['junyo'], es: ['yukikaze', 'akizuki'], r: 1 }, { w: 3600, sh: ['nagato'] }, { sh: ['ise', 'kongo'], es: ['akizuki'], t: 'dawn' }, { w: 5400 }, { w: 2700, sh: ['shokaku', 'fuso'], hk: 0.7 }, { sh: ['taiho'], es: ['yukikaze', 'akizuki'], t: 'dusk' },
-  { w: 5800 }, { sh: ['junyo', 'nagato'], es: ['akizuki'] }, { w: 3800, sh: ['ise'], r: 1, hk: 0.8 }, { w: 6000 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.7 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.6 }, { sh: ['shokaku', 'nagato', 'hiryu'], es: ['akizuki'], t: 'dusk', hk: 0.65 }, { w: 2700, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.5 }
+  { w: 5800 }, { sh: ['junyo', 'nagato'], es: ['akizuki'] }, { w: 3800, sh: ['ise'], r: 1, hk: 0.8 }, { w: 6000 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.7 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.6 }, { sh: ['shokaku', 'nagato', 'hiryu'], es: ['akizuki'], t: 'dusk', hk: 0.65 }, { w: 2700, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.38 }
 ];
 const wsCount = (L, ko) => { const o = {}; for (const k of L) { const q = WS[k].c; if (q === 'dd') continue; o[q] = (o[q] || 0) + 1; } return Object.entries(o).map(([q, n]) => ko ? (q === 'bb' ? '적 전함 ' : '적 항공모함 ') + n + '척' : n + (q === 'bb' ? ' enemy battleship' : ' enemy carrier') + (n > 1 ? 's' : '')).join(ko ? ', ' : ' and '); };
 function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무작위로 구성한다 (스커미시)
@@ -3471,7 +3471,7 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
   }
   { const nt = ['n1k', 'j2m', 'j1n'].find(k => unitLv(k) === OP); if (nt && M.waves.length && !M.waves.some(w => w.l.includes(nt))) { M.waves.forEach((w, i) => { if (i < 2) w.l[0] = nt; }); } }   // 새 적기가 처음 나오는 작전에는 앞 두 무리에 꼭 넣는다
   // 섬
-  if (P0.w) M.islands.push([6000, P0.w, 20]); M.afN = afPlanes(OP); if (P0.w && P0.hk < 0.7) M.afN = Math.ceil(M.afN * 0.6);   // 섬이 있는 작전은 섬 하나
+  if (P0.w) M.islands.push([6000, P0.w, 20]); M.afN = afPlanes(OP); if (P0.w && P0.hk < 0.7) M.afN = Math.ceil(M.afN * 0.5);   // 섬이 있는 작전은 섬 하나
   const extra = [];
   M.tw = rnd ? [] : (MTWIST[OP] || []).slice();
   if (M.tw.includes('ammo')) for (let j = 0, n = 2 + Math.floor(OP / 6); j < n; j++) extra.push(['fuel', 0, 0.15 + R() * 0.7]);   // 탄약고 섬: 저장고를 더 놓는다
@@ -4702,7 +4702,7 @@ function ebStep(dt) {
     const b = EB[i]; if (b.own === undefined) { b.own = ebOwner(b); b.x0 = b.x; b.y0 = b.y; } b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.sp) { stepSpecialEB(b, dt); if (b.life <= 0 && b.fuse) { EB.splice(i, 1); continue; } }
     if (!b.sn && p.mode === 'air' && Math.abs(b.x - p.x) < 16 && Math.abs(b.y - p.y) < 12) { b.sn = 1; if (G.t - (G.snapT || 0) > 0.06) { G.snapT = G.t; sfx('snap', { x: p.x }); } }   // 스쳐 가는 총알 소리
-    if (p.mode === 'air' && Math.abs(b.x - p.x) < 6 && Math.abs(b.y - p.y) < 2.6) { hurt(b.dmg || 3, b.why || 'Shot down by enemy fighters.'); EB.splice(i, 1); continue; }
+    if (p.mode === 'air' && Math.abs(b.x - p.x) < 6 && Math.abs(b.y - p.y) < 2.6) { hurt((b.dmg || 3) * (!b.why && tightOp() ? 0.5 : 1), b.why || 'Shot down by enemy fighters.'); EB.splice(i, 1); continue; }
     if (b.life > 0 && ebVsUnits(b)) { EB.splice(i, 1); continue; }
     if (b.aa && Math.hypot(b.x - b.x0, b.y - b.y0) > ENEMY_R) { EB.splice(i, 1); continue; }   // 지상·함선 화기의 탄은 유효사거리를 넘으면 사라진다
     if (b.life <= 0 || b.y <= gh(b.x)) { if (b.sp && b.kind !== 'orb' && b.y <= Math.max(0, gh(b.x)) + 1) explode(b.x, Math.max(0, b.y), 8, 'none', gh(b.x) <= 0); EB.splice(i, 1); }
@@ -5330,10 +5330,9 @@ function stepProj(dt) {
       PROJ.splice(i, 1); continue;
     }
     if ((q.k === 'b' || q.k === 'r') && !q.wg && wingAir() && Math.abs(q.x - WG.x) < 6 && Math.abs(q.y - WG.y) < 2.6) { wingHurt(q.k === 'b' ? 3 : 25); if (q.k === 'r') rocketBoom(q, q.x, q.y, false); PROJ.splice(i, 1); continue; }   // 동료기도 내 탄에 맞는다
-    const en = (q.k === 'b' || q.k === 'r') ? ENE.find(e => !e.dead && Math.abs(q.x - e.x) < 12 && Math.abs(q.y - e.y) < 6) : null;
-    if (en) {
-      if (q.k === 'b') { en.hp -= 0.5 * gunK() * dmgBuf() * (q.dm || 1); if (q.w === 'inc') en.burnT = G.t + 4; if (G.t - (G.ehitT || 0) > 0.07) { G.ehitT = G.t; sfx('ehit', { x: q.x }); } for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (en.hp <= 0) killEnemy(en); }
-      else { if (Math.random() < 0.7 && !en.dead) killEnemy(en); rocketBoom(q, q.x, q.y, false); }   // 로켓이 적기에 직격하면 일정 확률(70%)로 즉시 파괴
+    const en = q.k === 'b' ? ENE.find(e => !e.dead && Math.abs(q.x - e.x) < 12 && Math.abs(q.y - e.y) < 6) : null;
+    if (en) {   // 기관총만 맞는다: 로켓은 날고 있는 적기를 그냥 지나간다 (사용자 요청)
+      en.hp -= 0.5 * gunK() * dmgBuf() * (q.dm || 1); if (q.w === 'inc') en.burnT = G.t + 4; if (G.t - (G.ehitT || 0) > 0.07) { G.ehitT = G.t; sfx('ehit', { x: q.x }); } for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (en.hp <= 0) killEnemy(en);
       PROJ.splice(i, 1); continue;
     }
     if (q.k === 'b') { const sd = SOLD.find(o => o.alive && o.st !== 'enter' && Math.abs(q.x - o.x) < 4.5 && q.y >= o.y - 0.5 && q.y <= o.y + 8); if (sd) { killSoldier(sd); PROJ.splice(i, 1); continue; } }
@@ -6855,7 +6854,7 @@ function aiScore(t, dist) {
 }
 const BOTF = () => !!G.auto || G.scene === 'title';   // 자동 조종 또는 첫 화면 데모가 비행기를 몰고 있다
 // ───────── 에이스 조종사: 섬을 공격하는 작전의 자동 조종 (자동 버튼과 첫 화면 데모가 함께 쓴다) ─────────
-// 1) 지금 쏘면 로켓이 어디에 떨어질지 미리 날려 보고, 맞을 때만 쏜다  2) 적 화기 사거리(800m) 밖에서 여러 목표를 연달아 부수고 돌아선다  3) 대기 중인 적기는 뜨기 전에 먼저  4) 적기에게도 로켓을 쏜다  5) 날아오는 탄을 보고 비켜난다
+// 1) 지금 쏘면 로켓이 어디에 떨어질지 미리 날려 보고, 맞을 때만 쏜다  2) 적 화기 사거리(800m) 밖에서 여러 목표를 연달아 부수고 돌아선다  3) 대기 중인 적기는 뜨기 전에 먼저  4) 날고 있는 적기는 기관총으로만 (로켓은 안 맞는다)  5) 날아오는 탄을 보고 비켜난다
 const ACE = { far: 1950, brk: 930, out: 1350, alt: 330, gunOut: 700, jink: 1, tol: 1 };
 const ACE_ARMED = { ...Object.fromEntries(Object.keys(WS).map(k => [k, 0.16])), pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
 function aceTree(im) {   // 떨어지기 직전 길에 나무가 있는가 (나무에 걸리면 절반은 거기서 터진다)
@@ -6934,10 +6933,6 @@ function acePilot(D, dt, K, auto) {
     else { want = Math.atan2(en.y - p.y, en.x - p.x); u = steerTo(rel(want), lowLim); }
   }
   let shot = false;
-  if (rk > 0 && im && G.t >= p.rkT && !(p.turn > 0)) {
-    for (const e of ENE) { if (e.dead || shot || G.t < (e._rkT || 0)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d > 900 || d < 60 || ahead(e.x) < 0) continue;   // 적기에 로켓: 날아가는 동안 적기가 움직일 자리와 겹치면 쏜다
-      const w = e.rv ? 0 : (e.wh || 0); for (let i = 0, t = 0.05, ex = e.x, ey = e.y, h = e.h; i < ACE_PATH.length && t < 1.7; i += 2, t += 0.05) { h += w * 0.05; ex += Math.cos(h) * e.v * 0.05; ey += Math.sin(h) * e.v * 0.05; if (Math.abs(ACE_PATH[i] - ex) < 14 && Math.abs(ACE_PATH[i + 1] - ey) < 4.5 - t) { shot = true; e._rkT = G.t + 0.45; break; } } }
-  }
   if (!busy) {
     const canRk = q => ahead(q.x) < ACE.far && ahead(q.x) > 160 && (p.y - q.y) / Math.max(1, ahead(q.x)) < 0.75;
     let best = 1e9; const bore = im ? rel(Math.atan2(im.y - p.y, im.x - p.x)) : lp;

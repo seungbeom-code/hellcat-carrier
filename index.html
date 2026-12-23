@@ -5416,8 +5416,17 @@ function drawVapor(c) {   // 날개 끝 비행운: 지나온 자리를 한 줄�
   c.restore();
 }
 function windTex() { if (TEX.wind) return TEX.wind; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 16; const g = cv.getContext('2d'); let l = g.createLinearGradient(0, 0, 256, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.7, 'rgba(255,255,255,0.9)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 16); g.globalCompositeOperation = 'destination-in'; l = g.createLinearGradient(0, 0, 0, 16); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.5, 'rgba(0,0,0,1)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 16); return (TEX.wind = cv); }
+const SKIM = [];   // 수면을 스치듯 날 때 뒤로 이어지는 물보라 장막
+function skimAdd(k) { const s = Math.sign(p.vx) || 1, x = p.x - s * 5, L = SKIM[SKIM.length - 1]; if (L && Math.abs(L.x - x) < 2.5 && G.t - L.t < 0.3) return; SKIM.push({ x: x - s * Math.random(), t: G.t, k, v: Math.floor(Math.random() * 3), r: Math.random() }); if (SKIM.length > 90) SKIM.shift(); }
+function drawSkim(c) {
+  while (SKIM.length && (G.t - SKIM[0].t > 1.5 || SKIM[0].t > G.t)) SKIM.shift();
+  if (p.mode === 'air' && p.y < 75 && sy(0) < H + OY && gh(p.x) <= 0 && !(p.x > ship.x - 20 && p.x < ship.x + DECK_L + 20)) { const a = 0.34 * Math.pow(1 - p.y / 75, 0.8); c.save(); c.beginPath(); c.rect(-OX, sy(0), VW, H + OY - sy(0)); c.clip(); world(p.x + Math.sin(G.t * 5) * 0.2, -p.y * 0.5 - 0.5, () => { c.globalAlpha = a; c.scale(1, -0.55); c.rotate(p.th); if (p.s < 0 || Math.cos(p.th) < 0) c.scale(1, p.s || 1); if (!(p.turn > 0)) drawPlane({ gear: p.gear, flaps: 0, hook: 0, thr: 0, pal: myPal(), rk: p.ammo.rk }); }); c.restore(); }   // 물에 비친 내 비행기
+  if (!SKIM.length) return; const z = cam.z, hs = VW / z / 2 + 12; c.save();
+  for (const q of SKIM) { if (Math.abs(q.x - cam.x) > hs) continue; const a = (G.t - q.t) / 1.5, h = q.k * (5 + 6 * q.r) * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, a + 0.03), 0.5)), 0.8) * z, w = (4.4 + 5 * a) * z; if (h < 1) continue; c.globalAlpha = Math.min(1, (1 - a) * 1.5) * (0.45 + 0.4 * q.k); c.drawImage(plumeTex(q.v), sx(q.x) - w / 2, sy(0) - h + 1, w, h); const m = (3 + 7 * a) * z; c.globalAlpha = 0.34 * q.k * (1 - a) * (1 - a); c.drawImage(puff('white', q.v), sx(q.x) - m / 2, sy(0) - m * 0.5, m, m * 0.62); }
+  c.restore();
+}
 function lowFlight(dt) {   // 낮게 날면 바다에서는 물보라가, 땅에서는 먼지와 풀잎이 일어난다
-  if (p.mode !== 'air') return; const V = Math.abs(p.vx), g = gh(p.x), sea = g <= 0, h = p.y - Math.max(0, g); if (h > 26 || V < 45 || Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 20) return; const k = (1 - h / 26) * Math.min(1, V / 110), s = Math.sign(p.vx), R = Math.random;
+  if (p.mode !== 'air') return; const V = Math.abs(p.vx), g = gh(p.x), sea = g <= 0, h = p.y - Math.max(0, g); if (h > 26 || V < 45 || Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 20) return; const k = (1 - h / 26) * Math.min(1, V / 110), s = Math.sign(p.vx), R = Math.random; if (sea && h < 22) skimAdd(Math.pow(1 - h / 22, 0.7) * Math.min(1, V / 110));
   if (R() < dt * 46 * k * FXQ()) { const x = p.x - s * (4 + R() * 12), y = Math.max(0, gh(x)); if (sea) { FX.push({ k: 'trail', x, y: 0.4 + R(), vx: p.vx * 0.12, vy: 2 + R() * 6 * k, life: 0.6 + R() * 0.5, t: 0, s: 0.8 + R() * 1.1 * k }); if (R() < 0.6) FX.push({ k: 'drop', x, y: 0.5, vx: p.vx * 0.2 + (R() - 0.5) * 12, vy: 7 + R() * 14 * k, life: 0.7 + R() * 0.4, t: 0, s: 0.14 + R() * 0.16 }); if (R() < 0.18) FX.push({ k: 'rip', x, y: 0, vx: 0, vy: 0, life: 1.1, t: 0, s: 7 + R() * 5 }); }
     else { FX.push({ k: 'dust', x, y: y + 0.8, vx: p.vx * 0.15, vy: 2 + R() * 5 * k, life: 0.7 + R() * 0.6, t: 0, s: 0.5 + R() * 0.5 }); if (R() < 0.5) FX.push({ k: 'dirt', x, y: y + 1, vx: p.vx * 0.25 + (R() - 0.5) * 10, vy: 6 + R() * 12, life: 0.8, t: 0, s: 0.45 + R() * 0.3, c: ['#4e8a34', '#6da848', '#3b6b2a'][Math.floor(R() * 3)] }); } }
 }
@@ -7854,7 +7863,7 @@ function drawWorld() {
     c.lineCap = 'butt';
   }
   drawIsland(c); drawLightBeams(c); drawDepots(c); drawTargets(c); drawRecon(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c);
-  drawFlares(c); drawVapor(c); drawShip();
+  drawFlares(c); drawSkim(c); drawVapor(c); drawShip();
   drawWrecks(c);
   // 플레이어 기체
   if (p.mode !== 'down' || G.result.kind === 'ditch' || (G.result.kind === 'wreck' && G.result.deck)) {

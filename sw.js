@@ -21,14 +21,17 @@ self.addEventListener('fetch', (event) => {
 
   // 게임 페이지: 인터넷이 되면 항상 서버에 새 판이 있는지 확인해서 받고, 안 되면 저장해 둔 판을 쓴다
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req.url, { cache: 'no-cache' })
-        .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((cache) => cache.put('./index.html', copy)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html')),
-    );
+    const net = fetch(req.url, { cache: 'no-cache' }).then((res) => {
+      if (!res.ok) throw new Error(String(res.status));
+      const copy = res.clone();
+      caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+      return res;
+    });
+    event.waitUntil(net.catch(() => {}));
+    // 인터넷이 6초 넘게 답하지 않으면 빈 화면으로 기다리지 않고 저장해 둔 판을 연다
+    event.respondWith(caches.match('./index.html').then((old) => (old
+      ? Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 6000))])
+      : net)));
     return;
   }
 

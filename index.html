@@ -8227,7 +8227,7 @@ function updateCam(dt) {
     cam.x = lerp(cam.x, tx, Math.min(1, dt * 5)); cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.4 * H / cam.z, w.y - 0.3 * H / cam.z)); return;
   }
   const xr = p.x - ship.x, near = Math.abs(xr - DECK_L / 2) < APP_R + 400 && p.y < 260;
-  let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6;
+  let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6 + 0.35 * clamp((190 - p.y) / 130, 0, 1);   // 낮게 파고들면 조금 다가간다
   if (p.mode === 'taxi' || (p.mode === 'lift' && !(p.el && p.el.st === 'pick')) || (p.mode === 'deck' && Math.abs(p.vr || 0) < (p.landing ? 7 : 2))) zt = 4.9;   // 갑판에 서 있을 때는 가까이 다가가 승무원들이 일하는 모습을 보여 준다
   zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40))) * VIEWK;   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
   const wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';

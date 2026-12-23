@@ -5589,7 +5589,9 @@ function gunCrew(c, t, o) {   // 포병: 지휘관은 쌍안경으로 살피다 
 }
 function drawLife(c, t) {
   const T = G.t + t.x * 0.13 + 5000, R = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+  const isl = ISLANDS[t.isl], al = t.alive && p.mode === 'air' && Math.abs(p.x - t.x) < 900 && p.y < 650 && !(isl && isl.cleared); if (t.al !== al) { if (t.al === undefined) t.alT = -99; else t.alT = G.t; t.al = al; } const ael = G.t - t.alT;   // 비행기가 다가오면: 보초는 총을 겨누고, 나머지는 하던 일을 놓고 달려가 엎드린다
   const guard = (x, dir, ph) => {   // 소총을 든 보초 (가끔 고개를 돌린다)
+    if (al && ael > 0.25 + ph * 0.15) { const dx = p.x - t.x - x, a = clamp(Math.atan2(p.y - t.y - 6, Math.abs(dx)), 0.08, 1.45), kn = ph > 1; trp(c, x, 0, 4, dx < 0 ? -1 : 1, kn ? POSE(0.95, -0.05, -0.08, -0.25, KN1, KN2, [0, 0], [0, 0]) : POSE(1.5, 0, -0.06, -0.25, [0.34, 0], [-0.32, 0], [0, 0], [0, 0]), 'aim', { k: ph }, a); return; }
     trp(c, x, 0, 4, dir, CACT.idle(T * 0.6, 3.2 + ph * 0.1), 'rest', { k: ph, hf: Math.sin(T * 0.5 + ph) > 0.7 ? -1 : 1 });
   };
   const crates = (x, n) => { for (let i = 0; i < n; i++) { const cx = x + (i % 2) * 2.4 + (i > 1 ? 1.2 : 0), cy = i > 1 ? 1.9 : 0; c.save(); c.translate(cx, cy); mipDraw(c, crateSp()); c.restore(); } };
@@ -5615,6 +5617,7 @@ function drawLife(c, t) {
     guard(3, -1, 0); guard(-6.5, 1, 2);
     // ── 생활시설과 병사들의 일상: 취사병, 식사하는 병사, 우물에서 씻는 병사, 일장기, 화장실
     const person = (x, dir, pose, ph) => {
+      const od = x < 0 ? -1 : 1, dl = 0.15 + ph * 0.18, D = 9 + ph * 2.5, k = al ? clamp((ael - dl) / 1.5, 0, 1) : clamp(1 - (ael - 1 - dl) / 3.2, 0, 1); if (k > 0) { const mv = k < 1, X = x + od * D * k; trp(c, X, 0, 4, al ? od : mv ? -od : od, mv ? crewGait({ gp: (D * k / 9) % 1 + (k < 0 ? 1 : 0) }, al ? 10 : 3.4)[0] : POSE(0.7, -0.12, 0.85, 0.3, KN1, [-0.6, 0], cH(0.14, 0.42), cH(0.1, 0.44), Math.sin(T * 15 + ph) * 0.02), null, { cap: true, light: true, k: Math.round(ph * 2), bare: true }); return; }
       const cyc = Math.sin(T * 2.4 + ph), up = Math.max(0, Math.sin(T * 1.3 + ph)); let P;
       if (pose === 'stir') P = POSE(1.48, 0, 0.22, 0.16, F1, F2, cH(0.72 + 0.16 * cyc, -0.42 + 0.06 * Math.cos(T * 2.4 + ph)), cH(0.6 + 0.16 * cyc, -0.2));
       else if (pose === 'eat') P = POSE(1.0, 0, 0.12 + 0.05 * (1 - up), 0.2 - 0.25 * up, [0.92, 0], [0.8, 0], cH(0.42 - 0.12 * up, -0.35 + 0.62 * up), cH(0.6, -0.42));

@@ -5100,7 +5100,7 @@ function drawFleet(c) {   // 항공모함 뒤편 먼바다의 호위 함대, 하
 }
 const FLK = () => APL.f6f || APL.us || Object.values(APL).find(k => k.kind === 'us'), drawPropBlur = c => { c.save(); c.translate(9.4, 0.1); c.fillStyle = 'rgba(215,228,240,0.35)'; c.beginPath(); c.ellipse(0, 0, 0.35, 3.4, 0, 0, 7); c.fill(); c.restore(); };
 function drawIsland(c) {
-  const span = VW / cam.z; G.fno = (G.fno || 0) + 1; world(0, 0, () => { drawFarClouds(c); drawFarHills(c); drawFleet(c); });
+  const span = VW / cam.z; G.fno = (G.fno || 0) + 1; world(0, 0, () => { drawFarHills(c); drawFleet(c); });
   for (const s of ISLANDS) {
     if (cam.x + span / 2 < s.a - 60 || cam.x - span / 2 > s.b + 60) continue;
     world(0, 0, () => {
@@ -5375,8 +5375,8 @@ function seaStrip() {   // 바다 결 여덟 줄: 여러 방향 너울의 높이
   g.putImageData(I, 0, b * hh); return cv;   // 한 번 부를 때 한 줄씩 (화면이 멈추지 않게)
 }
 function drawSeaWaves(c, seaY, sunX) {
-  const bot = H + OY; if (seaY >= bot) return; const tex = seaStrip(), t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, L = -OX, Rr = -OX + VW; let y = seaY, h = 2.4, k = 0; c.save(); c.beginPath(); c.rect(L, seaY, VW, bot - seaY); c.clip();
-  while (y < bot && k < 30) { if (y + h * 2 > -OY) { const w = 512 * h / 9, off = cam.x * cam.z * (1 + k * 0.05) + G.t * (k % 2 ? -1 : 1) * (2 + h * 0.45) + k * 137; let X = L - (((off % w) + w) % w); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 60, 1024, 60, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; h = Math.min(26, h * 1.17); k++; }
+  const bot = H + OY; if (seaY >= bot) return; const tex = seaStrip(), t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, L = -OX, Rr = -OX + VW; const z = cam.z; let y = seaY, m = 0.8, k = 0; c.save(); c.beginPath(); c.rect(L, seaY, VW, bot - seaY); c.clip();   // m: 물결 한 줄의 높이(미터)
+  while (y < bot && k < 60) { const h = m * z; if (y + h * 2 > -OY) { const wm = m * 57 * (m < 2 ? 2 : 1), w = wm * z, o = fhs(k * 3.7) * wm + Math.sin(G.t * (0.5 + 0.13 * (k % 3)) + k * 1.9) * m * 0.5; let X = sx(Math.floor((cam.x - (W / 2 + OX) / z - o) / wm) * wm + o); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 60, 1024, 60, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; m = Math.min(8.7, m * 1.17); k++; }   // 물결은 섬과 같은 땅에 붙어 있고, 제자리에서만 살짝 일렁인다
   c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(sunX - 130, 0, sunX + 130, 0); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(0.5, 'rgba(' + S[2] + ',' + (S[4] ? 0.34 : 0.16) + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); const hh = Math.min(bot - seaY, 170), n = 12; c.fillStyle = g; for (let i = 0; i < n; i++) { c.globalAlpha = 1 - i / n; c.fillRect(sunX - 130, seaY + hh * i / n, 260, hh / n + 0.4); } c.globalAlpha = 1;
   const dep = Math.min(bot - seaY, 240), ng = isStorm() ? 0 : IS_TOUCH ? 90 : 150; for (let j = 0; j < 3; j++) { c.fillStyle = 'rgba(' + (j ? S[2] : '255,255,255') + ',' + (S[4] ? 0.8 : 0.62) * (j === 2 ? 0.45 : 1) + ')'; c.beginPath(); for (let i = j; i < ng; i += 3) { const ph = G.t * (1.3 + fhs(i * 2.3) * 1.6) + i * 0.37, m = Math.floor(ph), a = Math.sin((ph - m) * Math.PI), u = fhs(i * 9.1 + m * 3.7), v = u * u, q = fhs(i * 5.3 + m * 1.7) + fhs(i * 3.9 + m * 2.3) - 1, w = (0.8 + v * 7) * a, X = sunX + q * (26 + v * 150), Y = seaY + 1.5 + v * dep, h = 0.35 + v * 0.8; c.moveTo(X - w, Y); c.quadraticCurveTo(X, Y - h * 1.6, X + w, Y); c.quadraticCurveTo(X, Y + h, X - w, Y); } c.fill(); }   // 윤슬: 잘게 부서지는 햇빛
   c.restore();
@@ -5424,16 +5424,8 @@ function hillPaint(g, W2, HH, N, base, sky, t, sd, X0, X1) {   // 먼 산: 골�
   for (const [x, y0, y1, w] of falls) { if (x < X0 - 12 || x > X1 + 12) continue; const l = h.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, 'rgba(240,248,252,0.35)'); l.addColorStop(0.2, 'rgba(244,250,254,0.8)'); l.addColorStop(1, 'rgba(236,246,252,0.35)'); h.strokeStyle = l; for (const [o, ww] of [[0, w], [w * 0.5, w * 0.4], [-w * 0.4, w * 0.3]]) { h.lineWidth = ww; h.beginPath(); h.moveTo(x + o, y0); h.quadraticCurveTo(x + o + 0.4, (y0 + y1) / 2, x + o * 1.7, y1); h.stroke(); } const m = h.createRadialGradient(x, y1, 0, x, y1, 7); m.addColorStop(0, 'rgba(240,248,252,0.6)'); m.addColorStop(1, 'rgba(240,248,252,0)'); h.fillStyle = m; h.fillRect(x - 7, y1 - 5, 14, 12); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
 }
-const FCL = [];
-function farShapes() { if (!FCL.length) for (let i = 0; i < 5; i++) { const R = rngOf(6100 + i * 37), w = 150 + R() * 130, h = w * (0.26 + R() * 0.14), n = 7 + Math.floor(R() * 4), puffs = []; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; puffs.push({ dx: u * w * 0.44 + (R() - 0.5) * w * 0.08, dy: (1 - u * u) * h * 0.4 * (0.5 + R()), r: h * (0.4 + R() * 0.35) * (1 - 0.4 * Math.abs(u)) }); } FCL.push({ x: 700 + i * 211, w, h, puffs, cv: null, s: 0.42 + R() * 0.3, y: 34 + R() * 34 }); } }
-function warmFar(M) {   // 먼 산과 구름은 보급 화면에 있는 동안 미리 만든다
-  const c = document.createElement('canvas').getContext('2d'), ok = () => G.cur === M; for (const l of [0, 1]) for (let j = 0; j < HILL_N; j++) WARM.push(() => { if (ok()) drawFarHills(c, l, j); }); for (let i = 0; i < 5; i++) WARM.push(() => { if (ok()) { farShapes(); cloudSprite(FCL[i], cloudTint()); } }); for (let k = 0; k < 3; k++) WARM.push(() => { if (ok()) escSp(k, G.m ? G.cur.tint : 'day'); });
-}
-function drawFarClouds(c) {   // 수평선 위 먼 뭉게구름 띠: 아주 멀어서 천천히 흐르고 하늘빛이 섞인다
-  const tint = cloudTint(), span = VW / cam.z, q = 0.1; farShapes();
-  const gap = 170, P = gap * 10, off = cam.x * (1 - q) + G.t * 0.7, i0 = Math.floor((cam.x - span / 2 - 150 - off) / gap), i1 = Math.ceil((cam.x + span / 2 + 150 - off) / gap); c.save(); c.globalAlpha = tint === 'night' ? 0.4 : 0.86;
-  for (let i = i0; i <= i1; i++) { const h = fhs(i * 7.31 + 3), cl = FCL[Math.floor(h * 4.99)], cv = cloudSprite(cl, tint), k = cl.s * (0.75 + 0.6 * fhs(i * 3.1)) / cl.PX, x = i * gap + off + (h - 0.5) * 90, y = cl.y + fhs(i * 5.7) * 30; c.save(); c.translate(x, y); c.scale(k, -k); c.drawImage(cv, -cv.width / 2, -cv.height / 2); c.restore(); }
-  c.restore();
+function warmFar(M) {   // 먼 산은 보급 화면에 있는 동안 미리 만든다
+  const c = document.createElement('canvas').getContext('2d'), ok = () => G.cur === M; for (const l of [0, 1]) for (let j = 0; j < HILL_N; j++) WARM.push(() => { if (ok()) drawFarHills(c, l, j); }); for (let k = 0; k < 3; k++) WARM.push(() => { if (ok()) escSp(k, G.m ? G.cur.tint : 'day'); });
 }
 const HILL_N = 12;   // 산 하나를 옆으로 나눈 조각 수
 function drawFarHills(c, only, part) {   // only, part: 미리 만들 때 층 번호 (0, 1)와 조각 번호
@@ -7830,29 +7822,14 @@ function crewPhase() {
 function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면서 하는 동작, act 도착해서 하는 동작, t 몇 초, face 보는 쪽
   const s = p.s >= 0 ? 1 : -1, PX = () => p.xr, R = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], slot = 263 + (m.i % 13) * 2.05, np = Math.min(2, Math.max(0, G.lives - 1)), pk = np ? 224 - Math.floor(Math.random() * np) * 15 : 274, toP = () => (p.xr >= m.x ? 1 : -1), id = m.id;
   const G1 = (go, o) => ({ go, ...o }), A = (act, t, o) => ({ act, t, ...o });
-  if (ph === 'alarm') { const on = p.y < DECK_Y + 25 && p.xr > -5 && p.xr < DECK_L + 5; if (id === 'fire' && on) return [G1(() => p.xr - s * 9, { run: 1, up: 'hold', prop: 'ext' }), A('spray', 9, { prop: 'ext', face: toP })]; if (/hook|chk/.test(id) && on) return [G1(() => p.xr - (m.i % 2 ? 11 : -11), { run: 1 }), A(pick(['wave', 'point']), 3, { face: toP })]; return [G1(slot, { run: 1 }), A(pick(['watch', 'point', 'brace']), R(2, 4), { face: toP })]; }
-  if (ph === 'prep') {
-    if (id === 'chk1' || id === 'chk2') return [G1(() => p.xr + s * (id === 'chk1' ? 5.1 : 5.6), { run: 1, up: 'carry', prop: 'chock' }), A('chock', 60, { prop: 'chock', face: () => -s })];
-    if (id === 'ord1') return [G1(() => p.xr - s * 2.6, { run: 1, up: 'push', prop: 'cart' }), A('load', 3.6 * 3, { prop: 'load', face: () => s }), A('thumb', 1.6, { face: () => s }), G1(() => p.xr - s * 17, { up: 'push', prop: 'cart' }), A('idle', 6, { face: toP })];
-    if (id === 'ord2') return [G1(() => p.xr + s * 0.2, { run: 1, up: 'shoulder', prop: 'rocket' }), A('high', 4, { face: () => -s }), G1(() => p.xr - s * 15, { run: 1 }), A('idle', 5, { face: toP })];
-    if (id === 'fuel') return [G1(() => p.xr - s * 4.6, { run: 1, up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', 7, { prop: 'nozzle', hose: 1, face: () => s }), G1(282, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 5, { face: toP })];
-    if (id === 'mech') return [G1(() => p.xr - s * 6.4, { run: 1 }), A('panel', 5, { prop: 'wrench', face: () => s }), A('thumb', 1.8, { face: () => s }), G1(() => p.xr - s * 20, { run: 1 }), A('idle', 7, { face: toP })];
-    if (id === 'cap') return [G1(() => p.xr - s * 1.6, { run: 1 }), A('wipe', 5, { prop: 'rag', face: () => s }), A('salute', 1.9, { face: () => s }), G1(() => p.xr - s * 13, { run: 1 }), A('wave', 3, { face: toP }), A('idle', 6, { face: toP })];
-  }
-  if (ph === 'launch') { if (/chk|ord|fuel|mech$|cap/.test(id)) return [G1(slot + 2, { run: 1, up: id[0] === 'c' && id !== 'cap' ? 'carry' : '', prop: /chk/.test(id) ? 'chock' : '' }), A('brace', 20, { face: toP, prop: /chk/.test(id) ? '' : '' })]; return [A('brace', 20, { face: toP })]; }
+  if (ph === 'alarm') return [A(pick(['watch', 'point', 'brace']), R(2, 4), { face: toP })];   // 사고가 나도 그 자리에서 지켜본다
   if (ph === 'cheer') return [A(pick(['cheer', 'wave', 'cheer', 'point']), R(2, 4), { face: toP }), A('idle', 2, { face: toP })];
   if (ph === 'clear') { const x = id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
-  if (ph === 'recv') {
-    if ((id === 'hook1' || id === 'hook2') && !m.unh) { m.unh = 1; return [G1(() => p.xr - s * (id === 'hook1' ? 8.6 : 10.2), { run: 1, fast: 1 }), A('unhook', 1.7, { face: () => s }), A('thumb', 1.5, { face: () => s }), G1(() => p.xr - s * 15, { run: 1 })]; }
-    if (id === 'chk1' || id === 'chk2' || id === 'cap') { const o = id === 'chk1' ? 8 : id === 'chk2' ? -11 : -13; return [G1(() => p.xr + o * s, { run: 1, prop: id === 'cap' ? '' : 'chock', up: id === 'cap' ? '' : 'carry' }), A(id === 'cap' ? 'wave' : 'idle', 1.2, { face: toP, prop: id === 'cap' ? '' : '' })]; }
-    if (id === 'fire') return [G1(() => p.xr - s * 15, { run: 1, up: 'hold', prop: 'ext' }), A('watch', 2.5, { face: toP })];
-  }
-  if (ph === 'lift') { if (id === 'chk1' || id === 'chk2' || id === 'cap') return [G1(id === 'chk1' ? ELEV_A - 4 : id === 'chk2' ? ELEV_A + ELEV_W + 4 : ELEV_A - 7.5), A(pick(['watch', 'idle', 'chat']), R(3, 6), { face: () => (ELEV_C >= m.x ? 1 : -1) })]; }
   // 평소: 세워 둔 비행기와 갑판을 돌보며 오간다
   const sd = Math.random() < 0.5 ? 1 : -1, W = [];
   if (/chk/.test(id)) W.push([G1(pk + sd * 4, { up: 'carry', prop: 'chock' }), A('chock', R(3, 5), { prop: 'chock', face: () => -sd }), A('idle', 2)], [G1(R(264, 290)), A('chat', R(4, 7), { face: () => sd })], [G1(R(120, 200), { run: 1 }), A('hammer', R(3, 5), { prop: 'hammer' })]);
-  else if (/ord/.test(id)) W.push([G1(284, {}), A('idle', 1), G1(pk - 5, { up: 'push', prop: 'cart' }), A('load', 3.6 * 2, { prop: 'load', face: () => 1 }), G1(286, { up: 'push', prop: 'cart' })], [G1(288, { run: 1 }), G1(pk + 4.5, { up: 'shoulder', prop: 'rocket' }), A('high', 4, { face: () => -1 })], [G1(R(264, 288)), A('chat', R(3, 6), { face: () => sd })]);
-  else if (id === 'fuel') W.push([G1(pk + 6, { up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', R(5, 8), { prop: 'nozzle', hose: 1, face: () => -1 }), G1(280, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 3)]);
+  else if (/ord/.test(id)) W.push([G1(284, {}), A('idle', 1), G1(pk - 5, { up: 'push', prop: 'cart' }), A('load', 3.6 * 2, { prop: 'load', face: () => 1 }), G1(286, { up: 'push', prop: 'cart' })], [G1(288, { run: 1 }), G1(pk + 4.5, { up: 'shoulder', prop: 'rocket' }), A('high', 4, { face: () => -1 })], [G1(R(264, 288)), A('chat', R(3, 6), { face: () => sd })], [G1(R(298, 330), { up: 'push', prop: 'cart' }), A('idle', R(2, 4)), G1(R(270, 284), { up: 'push', prop: 'cart' }), A('chat', R(3, 5), { face: () => sd })]);
+  else if (id === 'fuel') W.push([G1(R(276, 281)), A('wrench', R(4, 7), { prop: 'wrench', face: () => 1 }), A('idle', 2)], [G1(R(296, 322), { up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', R(4, 6), { prop: 'nozzle', hose: 1, face: () => 1 }), G1(282, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 3)], [G1(pk + 6, { up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', R(5, 8), { prop: 'nozzle', hose: 1, face: () => -1 }), G1(280, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 3)]);
   else if (/mech/.test(id)) W.push([G1(pk + sd * 5, {}), A('panel', R(3, 6), { prop: 'wrench', face: () => -sd })], [G1(pk + sd * 4.6, {}), A('wrench', R(5, 9), { prop: 'wrench', face: () => -sd })], [G1(R(292, 304)), A('weld', R(6, 10), { prop: 'torch', face: () => sd })], [G1(pk + sd * 4.2, {}), A('high', R(3, 5), { prop: 'wrench', face: () => -sd })]);
   else if (id === 'cap') W.push([G1(pk + sd * 3.8, {}), A('wipe', R(4, 7), { prop: 'rag', face: () => -sd })], [G1(R(262, 292)), A('chat', R(3, 6), { face: () => -sd })], [G1(R(300, DECK_L - 14)), A('idle', R(3, 6), { face: () => 1 })]);
   else if (/hook/.test(id)) W.push([G1(pick(WIRES) + sd * 1.6, { run: Math.random() < 0.4 }), A(pick(['wrench', 'hammer']), R(4, 7), { prop: 'wrench', face: () => -sd })], [G1(R(100, 235)), A('idle', R(2, 4))], [G1(R(262, 284)), A('chat', 4, { face: () => sd })]);
@@ -7860,18 +7837,19 @@ function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면�
   else if (id === 'off') W.push([G1(R(180, DECK_L - 20), { up: 'clip', prop2: 'clip' }), A('clip', R(3, 6), { prop2: 'clip' }), A('point', 2, { prop2: 'clip' })], [G1(FM_X - 7, { up: 'clip', prop2: 'clip' }), A('salute', 1.9, { face: () => 1 }), A('chat', 4, { face: () => 1 })]);
   else if (id === 'swab') W.push([G1(R(196, DECK_L - 14), { up: 'sweep', prop: 'broom', slow: 1 }), A('sweep', R(3, 6), { prop: 'broom' })], [A('idle', 2, { prop: '' }), A('salute', 1.9)]);
   else if (id === 'mule') W.push([G1(pick([204, 232, 296, DECK_L - 26]), { ride: 1 }), A('sit', R(3, 8), { ride: 1 })]);
-  return pick(W.length ? W : [[G1(R(262, 290)), A('idle', 4)]]);
+  const ok = W.filter(L => L.every(q => typeof q.go !== 'number' || (Math.abs(q.go - p.xr) > 16 && (!/nozzle|cart|rocket/.test(q.prop || '') || (q.go > p.xr) === (m.x > p.xr))))); if (p.mode === 'air') return pick(W.length ? W : [[G1(R(262, 290)), A('idle', 4)]]); if (ok.length) return pick(ok);   // 갑판에 내 비행기가 있으면 그 둘레는 피해서 일한다
+  return p.xr > 246 ? [G1(R(150, 215)), A('idle', R(3, 6))] : [G1(R(266, 296)), A(pick(['idle', 'chat']), R(3, 6), { face: () => sd })];
 }
 function crewStep() {
   if (!CREW.length) crewInit(); const dt = clamp(G.t - CRS.t, 0, 0.05); CRS.t = G.t; if (G.t < 0.2) { crewInit(); }
-  let ph = crewPhase(); if (p.mode === 'lift' && p.el && (p.el.st === 'svc' || p.el.st === 'pick')) ph = 'lift'; const chg = ph !== CRS.ph; if (chg) { CRS.ph = ph; }
+  let ph = crewPhase(); if (/prep|launch|recv|lift/.test(ph)) ph = 'work'; const chg = ph !== CRS.ph; if (chg) { CRS.ph = ph; }
   const wash = (p.mode === 'deck' || p.mode === 'taxi') ? clamp(p.thr || 0, 0, 1) : 0;
   for (const m of CREW) {
     if (m.id === 'dir') { crewDir(m, dt); continue; }
-    if (chg && !(ph === 'work' || (ph === 'lift' && !/chk|cap/.test(m.id)) || (ph === 'prep' && /hook|fire|off|swab|mule|mech2/.test(m.id)))) { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; if (ph !== 'recv') m.unh = 0; }
+    if (chg && ph !== 'work') { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; }
     if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
     const q = m.st; let tv = 0;
-    if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work' && ph !== 'lift'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 20 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
+    if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 20 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
     else if (q && G.t >= m.until) m.st = null;
     m.v += clamp(tv - m.v, -(m.ride ? 5 : 22) * dt, (m.ride ? 5 : 22) * dt); m.x += m.v * dt;
     if (q && q.go !== undefined && Math.abs(m.v) > 0.3) m.dir = m.v >= 0 ? 1 : -1; else if (q && q.face && Math.abs(m.v) < 0.6) m.dir = q.face() || 1;
@@ -7912,7 +7890,7 @@ function lsoSmall(c) {
 //  방향이 반대: 깃발을 머리 위로 크게 휘둘러 "돌아서라" · 엘리베이터 가까이: 손바닥을 누르듯 "천천히" · 출격 준비: 깃발을 머리 위에서 돌려 "엔진 올려"
 //  발진: 한쪽 무릎을 꿇고 깃발로 앞쪽을 가리킨다 · 갑판에서 떨어짐: 두 팔을 머리 위로 크게 흔드는 비상 신호
 function deckSig() {   // 신호수는 신호할 자리로 옮겨 다닌다 (사용자 요청)
-  const s = deckSig0(); if (s.k !== 'launch') s.face = p.xr >= s.tx ? 1 : -1; if (s.k === 'launch') s.tx = clamp(p.xr + (p.s >= 0 ? 1 : -1) * 4, s.tx - 6, s.tx + 6); return s;
+  const s = deckSig0(); if (s.k !== 'launch') s.face = p.xr >= s.tx ? 1 : -1; return s;
 }
 function deckSig0() {
   const t = G.t, PI = Math.PI, cl = x => clamp(x, 10, DECK_L - 10), at = (x) => G.fmx === undefined ? FM_X : G.fmx;

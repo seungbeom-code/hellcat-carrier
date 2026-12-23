@@ -323,7 +323,7 @@ function airStep(dt) {
     p.gA = (p.gA || 0) + ((p.gTg || 0) - (p.gA || 0)) * Math.min(1, dt * 1.6); vy += p.gA * dt;
   } else p.gA = 0;
   p.gLoad = aL / GRAV;   // 지금 당기는 g (비행운·화면 표현에 쓴다)
-  if (p.gLoad > 2.2 && V > 80) { const x = p.x - s * Math.cos(gam) * 1.5, y = p.y - Math.sin(gam) * 1.5, L = Math.hypot(x - (p.vpx === undefined ? x : p.vpx), y - (p.vpy === undefined ? y : p.vpy)); if (p.vpx === undefined || L > 30) { p.vpx = x; p.vpy = y; } else if (L > 4) { const k = Math.min(1, (p.gLoad - 2.2) / 1.6); for (const w of [-0.75, 0.6]) FX.push({ k: 'vapor', x: (x + p.vpx) / 2, y: (y + p.vpy) / 2 + w, vx: 0, vy: 0, a: Math.atan2(y - p.vpy, x - p.vpx), L, life: 0.5 + 0.5 * k, t: 0, s: 0.3 + 0.2 * k }); p.vpx = x; p.vpy = y; } } else p.vpx = undefined;   // 급하게 당기면 날개 끝에서 하얀 비행운
+  while (VAP.length && (G.t - VAP[0].t > 1.15 || VAP[0].t > G.t)) VAP.shift(); if (p.gLoad > 2.2 && V > 80) { const x = p.x - s * Math.cos(gam) * 1.2, y = p.y - Math.sin(gam) * 1.2, q = VAP[VAP.length - 1], L = q && !p.vapOff ? Math.hypot(x - q.x, y - q.y) : 99; if (L > 3) VAP.push({ x, y, t: G.t, k: Math.min(1, (p.gLoad - 2.2) / 1.6), cut: L > 40 }); p.vapOff = false; } else p.vapOff = true;   // 급하게 당기면 날개 끝에서 하얀 비행운
   if (p.y > MAX_ALT - 80 && vy > 0) { vy = Math.min(vy, Math.max(0, MAX_ALT - p.y) * 0.4); }   // 최고 고도 가까이 가면 부드럽게 멈춘다
   if (p.y > 250 && kts() < stallKt() * 1.08 && (!G.toast || G.toast.until < G.t)) G.toast = { text: p.y > 700 ? 'Air too thin, stalling! Lower the nose and build speed' : 'Stalling! Lower the nose and build speed', grade: 'yellow', until: G.t + 2.5 };   // 고도 제한 대신 실속
   const thF = Math.atan2(vy, vf) + al;
@@ -704,6 +704,7 @@ function drawWrecks(c) {
 }
 
 // ───────── 전투 효과: 뭉게연기·화염구·충격파·불티·흙기둥·물기둥 (모양은 한 번만 계산해 두고 찍어 낸다) ─────────
+const VAP = [];
 const FXQ = () => IS_PHONE ? 0.6 : 1, PUFB = [], PTONE = { dark: [[22, 20, 20], [96, 91, 88]], gray: [[62, 62, 66], [158, 156, 154]], white: [[164, 178, 194], [255, 255, 255]], dust: [[84, 66, 42], [196, 170, 126]], snow: [[150, 168, 190], [246, 250, 255]], black: [[10, 10, 12], [62, 60, 62]] };
 function pufBase(v) {   // 연기 한 덩이의 두께와 빛: 가장자리는 잡음으로 울퉁불퉁하다
   if (PUFB[v]) return PUFB[v]; const N = 88, A = new Float32Array(N * N), L = new Float32Array(N * N), a = nzLat(71 + v), b = nzLat(81 + v), F = (x, y) => nz2(a, x * 4, y * 4, 64) * 0.5 + nz2(b, x * 9, y * 9, 64) * 0.3 + nz2(a, x * 19 + 7, y * 19, 64) * 0.2, H2 = new Float32Array(N * N);
@@ -5351,6 +5352,12 @@ function deckFx(dt) {   // 착함: 바퀴가 닿는 순간 하얀 고무 연기,
   const age = G.t - (p.tdT === undefined ? -9 : p.tdT); if (age < 2.5 && sp > 10) { if (R() < dt * 34) FX.push({ k: 'spark', x: p.x - s * 7.4, y: gy + 0.1, vx: s * sp * 0.35 - s * (2 + R() * 16), vy: 3 + R() * 10, life: 0.18 + R() * 0.24, t: 0, s: 0.07 }); if (R() < dt * 24 * FXQ()) FX.push({ k: 'trail', x: gx, y: gy + R() * 0.4, vx: s * sp * 0.3, vy: 1 + R() * 2, life: 0.5 + R() * 0.4, t: 0, s: 0.5 + R() * 0.5 }); }
   else if (sp > 8 && (p.thr || 0) > 0.5 && R() < dt * 26 * FXQ()) FX.push({ k: 'trail', x: p.x - s * (5 + R() * 6), y: gy + R() * 0.5, vx: -s * (10 + R() * 18), vy: 0.6 + R() * 2, life: 0.4 + R() * 0.35, t: 0, s: 0.35 + R() * 0.45 });
 }
+function drawVapor(c) {   // 날개 끝 비행운: 지나온 자리를 한 줄로 이어 그린다 (오래된 쪽일수록 넓고 흐리다)
+  const n = VAP.length; if (n < 2) return; c.save(); c.lineCap = 'butt'; c.lineJoin = 'round'; const z = cam.z, B = 7, age = i => clamp((G.t - VAP[i].t) / (0.55 + 0.6 * VAP[i].k), 0, 1);
+  for (const w of [-0.75, 0.6]) for (let i = 1; i < n;) { if (VAP[i].cut) { i++; continue; } const bk = Math.floor(age(i) * B); let j = i; c.beginPath(); c.moveTo(sx(VAP[i - 1].x), sy(VAP[i - 1].y + w)); while (j < n && !VAP[j].cut && Math.floor(age(j) * B) === bk) { c.lineTo(sx(VAP[j].x), sy(VAP[j].y + w)); j++; } if (j === n && !p.vapOff && p.mode === 'air') c.lineTo(sx(p.x), sy(p.y + w)); const k = (bk + 0.5) / B; if (k < 1) for (const [ww, a] of [[0.8 + k * 2, 0.16], [0.34 + k * 0.9, 0.36]]) { c.strokeStyle = 'rgba(248,251,255,' + (a * (1 - k)).toFixed(3) + ')'; c.lineWidth = Math.max(0.8, ww * z); c.stroke(); } i = j; }
+  c.restore();
+}
+function windTex() { if (TEX.wind) return TEX.wind; const cv = document.createElement('canvas'); cv.width = 256; cv.height = 16; const g = cv.getContext('2d'); let l = g.createLinearGradient(0, 0, 256, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.7, 'rgba(255,255,255,0.9)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 16); g.globalCompositeOperation = 'destination-in'; l = g.createLinearGradient(0, 0, 0, 16); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.5, 'rgba(0,0,0,1)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 16); return (TEX.wind = cv); }
 function lowFlight(dt) {   // 낮게 날면 바다에서는 물보라가, 땅에서는 먼지와 풀잎이 일어난다
   if (p.mode !== 'air') return; const V = Math.abs(p.vx), g = gh(p.x), sea = g <= 0, h = p.y - Math.max(0, g); if (h > 26 || V < 45 || Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 20) return; const k = (1 - h / 26) * Math.min(1, V / 110), s = Math.sign(p.vx), R = Math.random;
   if (R() < dt * 46 * k * FXQ()) { const x = p.x - s * (4 + R() * 12), y = Math.max(0, gh(x)); if (sea) { FX.push({ k: 'trail', x, y: 0.4 + R(), vx: p.vx * 0.12, vy: 2 + R() * 6 * k, life: 0.6 + R() * 0.5, t: 0, s: 0.8 + R() * 1.1 * k }); if (R() < 0.6) FX.push({ k: 'drop', x, y: 0.5, vx: p.vx * 0.2 + (R() - 0.5) * 12, vy: 7 + R() * 14 * k, life: 0.7 + R() * 0.4, t: 0, s: 0.14 + R() * 0.16 }); if (R() < 0.18) FX.push({ k: 'rip', x, y: 0, vx: 0, vy: 0, life: 1.1, t: 0, s: 7 + R() * 5 }); }
@@ -7787,7 +7794,7 @@ function drawClouds(c) {
   const d = G.pCloud || 0;
   if (d > 0.05 && p.mode === 'air') {   // 구름 속: 화면이 뿌옇게, 내 비행기는 흐리게 다시 그린다
     c.fillStyle = (tint === 'night' ? 'rgba(70,80,100,' : 'rgba(232,238,245,') + (0.42 * Math.min(1, d)) + ')'; c.fillRect(-OX, -OY, VW, VH);
-    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.6; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal(), dmg: clamp((75 - p.hp) / 45, 0, 1), rk: p.ammo.rk }); c.globalAlpha = 1; });
+    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.86; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal(), dmg: clamp((75 - p.hp) / 45, 0, 1), rk: p.ammo.rk }); c.globalAlpha = 1; });
   }
 }
 function drawWorld() {
@@ -7804,18 +7811,15 @@ function drawWorld() {
   const span = VW / cam.z;
   const sp = kts();
   if (p.mode === 'air' && sp > 110) {   // 빨라질수록 선명해지는 바람줄
-    const ds = p.vx >= 0 ? 1 : -1, al = clamp((sp - 110) / 120, 0, 0.34), L = Math.hypot(p.vx, p.vy) * 0.14 * cam.z, spanY = H / cam.z, i0 = Math.floor((cam.x - span / 2) / 53);
-    c.strokeStyle = 'rgba(255,255,255,' + al + ')'; c.lineWidth = 2; c.lineCap = 'round';
+    const al = clamp((sp - 110) / 160, 0, 0.42), L0 = Math.hypot(p.vx, p.vy) * 0.2 * cam.z, spanY = H / cam.z, i0 = Math.floor((cam.x - span / 2) / 53), an = Math.atan2(-p.vy, p.vx), W2 = windTex();
     for (let i = i0; i < i0 + span / 53 + 3; i++) {
-      const hh = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1), wy = cam.y + (hh - 0.5) * spanY * 0.9;
-      if (wy < 8) continue;
-      const X = sx(i * 53 + hh * 40), Y = sy(wy);
-      c.beginPath(); c.moveTo(X, Y); c.lineTo(X + ds * L, Y); c.stroke();
+      const hh = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1), h2 = (hh * 7.13) % 1, wy = cam.y + (hh - 0.5) * spanY * 0.9; if (wy < 8) continue;
+      const L = L0 * (0.6 + h2 * 0.9), t = 2.2 + h2 * 3.4; c.save(); c.globalAlpha = al * (0.45 + 0.55 * h2); c.translate(sx(i * 53 + hh * 40), sy(wy)); c.rotate(an); c.drawImage(W2, -L, -t / 2, L, t); c.restore();
     }
     c.lineCap = 'butt';
   }
   drawIsland(c); drawLightBeams(c); drawDepots(c); drawTargets(c); drawRecon(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c); drawLanding(c);
-  drawShip();
+  drawVapor(c); drawShip();
   drawWrecks(c);
   // 플레이어 기체
   if (p.mode !== 'down' || G.result.kind === 'ditch' || (G.result.kind === 'wreck' && G.result.deck)) {

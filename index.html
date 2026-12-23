@@ -1520,10 +1520,10 @@ function shopTap(m) {
 function pickLoad(i) { shopGo(); }   // 예전 무장 고르기 이름 (지금은 상점에서 산 그대로 올라간다)
 // ───────── 무기고: 기관총 4종(정비창에서 사서 장착), 로켓 3종·폭탄 5종(격납고에서 종류를 골라 산다), 패시브 9종(정비창에서 사서 2칸에 장착) ─────────
 const GUNT = {   // 기관총: 12.7mm 2정에서 출발해 정 수를 늘리거나 20mm 기관포로 바꾼다. 한 번 쏠 때 모든 정이 함께 쏘므로 정 수가 많을수록 세고 탄약도 빨리 준다 (정마다 400발, 20mm는 200발)
-  m2: { n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '💥', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
-  m2x4: { n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '💥', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
-  c20x2: { n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 5000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'x2 to bunkers', dk: '작렬탄, 벙커에 2배' },
-  c20: { n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 8000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Strongest, x2 to bunkers', dk: '가장 강함, 벙커에 2배' }
+  m2: { ab: 'M2 ×2', n: '.50 cal M2 ×2', k: '12.7mm 기관총 ×2', ic: '💥', price: 0, buy: 0, rate: 13, dm: 0.38, spread: 0.018, max: 800, per: 2, d: 'Light but accurate', dk: '2정. 약하지만 잘 맞는다' },
+  m2x4: { ab: 'M2 ×4', n: '.50 cal M2 ×4', k: '12.7mm 기관총 ×4', ic: '💥', price: 0, buy: 3000, rate: 15, dm: 0.7, spread: 0.02, max: 1600, per: 4, d: 'Twice the firepower', dk: '4정. 화력이 약 2배' },
+  c20x2: { ab: '20mm ×2', n: '20mm Hispano ×2', k: '20mm 기관포 ×2', ic: '💥', price: 0, buy: 5000, rate: 9, dm: 1.5, hard: 2, spread: 0.022, max: 400, per: 2, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'x2 to bunkers', dk: '작렬탄, 벙커에 2배' },
+  c20: { ab: '20mm ×4', n: '20mm Hispano ×4', k: '20mm 기관포 ×4', ic: '💥', price: 0, buy: 8000, rate: 10, dm: 2.6, hard: 2, spread: 0.025, max: 800, per: 4, life: 1.1, boom: 1, tc: '#ffe066', snd: 'gun20', d: 'Strongest, x2 to bunkers', dk: '가장 강함, 벙커에 2배' }
 };
 const RKTS = {   // 로켓은 2인치에서 출발해 아이템으로 하나씩 풀며 강해진다
   r2: { n: '2-inch rocket', k: '2인치 로켓', s: '2"', sk: '2인치', price: 14, buy: 0, slot: 0.6, cd: 0.3, r: 9, mul: 0.25, d: 'Two hits per bunker', dk: '벙커·막사에 2발' },
@@ -3015,10 +3015,75 @@ function wsDrawGun(c, S, q) {   // 연장 기총: 받침과 방패, 겨누는 �
   c.save(); c.translate(q.lx, q.y); c.fillStyle = '#39434b'; c.fillRect(-1.5, 0, 3, 0.9); c.fillStyle = '#6d7a84'; c.fillRect(-1.1, 0.9, 2.2, 0.9); if (!q.alive) { c.fillStyle = '#22211f'; c.beginPath(); c.moveTo(-1.6, 0.8); c.lineTo(-0.8, 2.2); c.lineTo(0.1, 1.4); c.lineTo(1, 2.5); c.lineTo(1.7, 0.8); c.fill(); c.restore(); return; }
   c.translate(0, 2.5); c.rotate(q.aim); for (const o of [0.36, -0.36]) { c.fillStyle = '#20272c'; c.fillRect(0, o - 0.17, 6.2, 0.34); c.fillStyle = '#9aa7b1'; c.fillRect(0, o + 0.02, 6.2, 0.1); } c.fillStyle = '#56636d'; c.beginPath(); c.roundRect(-1.7, -1.05, 3, 2.1, 0.5); c.fill(); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(-1.4, 0.5, 2.4, 0.22); c.restore();
 }
+// ── 적 군함의 수병: 저마다 맡은 임무가 있고, 평소와 전투 때 할 일이 다르다 (사용자 요청) ──
+// gun 대공포 사수 · amm 대공포 탄약수 · how 곡사포 탄약수 · dc 소화반 · look 감시병 · off 장교 · sig 신호수 · mech 비행기 정비병
+const WSC_BB = ['look', 'gun', 'off', 'how', 'amm', 'dc', 'gun', 'sig', 'gun', 'amm', 'dc', 'how', 'gun', 'amm', 'mech', 'gun', 'look', 'gun', 'dc', 'gun'], WSC_CV = ['sig', 'mech', 'gun', 'off', 'mech', 'amm', 'dc', 'gun', 'look', 'mech', 'dc', 'gun', 'amm', 'mech', 'gun', 'dc', 'gun', 'amm', 'gun', 'mech', 'gun', 'gun'];
+function wsSegs(S) { const h = S.L / 2; if (S.c === 'cv') return [[-h + 8, h - 10]]; const a = S.house[0], b = S.house[1], o = [[a + 2, b - 2], [b + 3, h - 9]]; if (S.fd) o.push([S.fd[0] + 3, S.fd[1] - 3]); else o.push([-h + 9, a - 3]); return o; }
+function wsManY(S, x) { return S.c === 'cv' ? S.D : S.fd && x < S.fd[1] ? S.fd[2] : x > S.house[0] && x < S.house[1] ? 11 + S.house[2] : wsDeckY(S, x); }
+const wsSeg = (S, x) => { let b = null, d = 1e9; for (const q of wsSegs(S)) { const e = x < q[0] ? q[0] - x : x > q[1] ? x - q[1] : 0; if (e < d) { d = e; b = q; } } return b; };
+function wsCrewInit(t, S) {   // 자리 배치: 포마다 사수와 탄약수, 비행기마다 정비병, 나머지는 갑판에 고루
+  const cv = S.c === 'cv', h = S.L / 2, M = t.men = [], cnt = {}, max = Math.round((IS_PHONE ? 12 : 22) * (S.c === 'dd' ? 0.6 : 1)), hw = t.tur.findIndex(u => u.k === 'h4'), low = t.guns.map((g, i) => i).filter(i => Math.abs(t.guns[i].y - wsManY(S, t.guns[i].lx)) < 1.2);
+  for (const role of cv ? WSC_CV : WSC_BB) { if (M.length >= max) break; const n = cnt[role] = (cnt[role] === undefined ? -1 : cnt[role]) + 1, f = fhs(M.length * 3.7 + S.L), m = { role, n, S: TK * 4, r: f * 5, v: 0, gp: f, dir: f < 0.5 ? -1 : 1, act: 'idle', at: 0, ph: 0, pt: f * 4, k: M.length % 3 };
+    if (role === 'gun') { if (!t.guns[n]) continue; m.g = n; m.x = t.guns[n].lx; m.y0 = Math.abs(t.guns[n].y - wsManY(S, m.x)) < 1.2 ? undefined : t.guns[n].y; }
+    else if (role === 'amm') { if (low[n] === undefined) continue; m.g = low[n]; m.x = t.guns[m.g].lx - 6; }
+    else if (role === 'how') { if (hw < 0) continue; m.g = hw; m.x = t.tur[hw].x * 0.9; }
+    else if (role === 'mech') { if (!t.pls[n]) continue; m.q = n; m.x = t.pls[n].x + 3; }
+    else if (role === 'look') m.x = cv ? h * (n ? -0.8 : 0.9) : n ? h * 0.8 : S.pag.x + 13;
+    else if (role === 'off') m.x = cv ? (S.isl ? S.isl.x + S.isl.w / 2 + 6 : h * 0.3) : S.pag.x - 14;
+    else if (role === 'sig') m.x = cv ? t.pls.reduce((a, q) => Math.max(a, q.x), 0) + 13 : S.aft.x + 9;
+    else m.x = [-0.35, 0.45, 0.02, 0.7][n % 4] * h;
+    m.sg = m.y0 === undefined ? wsSeg(S, m.x) : [m.x - 3, m.x + 3]; m.x = clamp(m.x, m.sg[0], m.sg[1]); m.hx = m.tx = m.x; m.y = m.y0 === undefined ? wsManY(S, m.x) : m.y0; M.push(m); }
+}
+function wsAct(m, a) { if (m.act !== a) { m.act = a; m.at = G.t; } }
+function wsCrewDuty(t, S, m, hot, px, T, dt) {   // 이번 순간 할 일을 정한다: 갈 자리 tx, 달리는지 run, 동작 act, 든 물건 prop, 보는 쪽 fc
+  const go = (x, run) => { m.tx = clamp(x, m.sg[0], m.sg[1]); m.run = run; return Math.abs(m.x - m.tx) < 0.7; }, me = px > m.x ? 1 : -1; m.prop = null; m.arm = null; m.up = null; m.fc = 0; m.pt -= dt;
+  if (m.role === 'gun') { const g = t.guns[m.g]; if (!g.alive) { m.gone = 1; return; } if (hot) { const s = Math.cos(g.aim) >= 0 ? 1 : -1; go(g.lx - s * 2.1, true); m.fc = s; wsAct(m, 'nozzle'); if (g.n > 0) m.jit = 1; } else if (go(g.lx - 2.3, false)) { m.fc = 1; wsAct(m, (T * 0.09 + m.r) % 1 < 0.5 ? 'wipe' : 'idle'); } return; }
+  if (m.role === 'amm' || m.role === 'how') {   // 탄약 상자 ↔ 포: 전투 때는 쉬지 않고 나른다
+    const g = m.role === 'amm' ? t.guns[m.g] : t.tur[m.g]; if (!g.alive) { m.role = 'dc'; m.ph = 0; return; } const gx = m.role === 'amm' ? g.lx : g.x, s = gx - m.sg[0] > m.sg[1] - gx ? -1 : 1, box = clamp(gx + s * (m.role === 'amm' ? 11 : 19 + m.n * 6), m.sg[0], m.sg[1]), at = gx + s * (m.role === 'amm' ? 3.4 : 8 + m.n * 2.2); m.box = m.role === 'amm' ? box + s * 1.4 : undefined;
+    if (!hot && m.ph !== 1) { if (m.role === 'how') { if (go(at, false)) { m.fc = -s; wsAct(m, (T * 0.07 + m.r) % 1 < 0.6 ? 'wipe' : 'idle'); } } else if (go(box, false)) { m.fc = s; wsAct(m, 'clip'); m.prop = 'pad'; } return; }
+    if (m.ph === 0) { if (go(box, true)) { m.fc = s; wsAct(m, 'watch'); if (m.pt < -0.9) { m.ph = 1; } } else m.pt = 0; } else { m.up = 'carry'; m.prop = m.role === 'amm' ? 'mag' : 'shell'; if (go(at, true)) { m.fc = -s; wsAct(m, 'nozzle'); if (m.pt < -0.8) { m.ph = 0; m.pt = 0; } } else m.pt = 0; } return; }
+  if (m.role === 'mech') {   // 맡은 비행기: 바퀴 → 기체 닦기 → 로켓 달기. 발진하면 비켜나 엎드리고 다음 비행기로
+    const q = t.pls[m.q]; if (q && q.st === 'roll') { go(q.x - 13 > m.sg[0] && q.v > 6 ? m.x : m.hx - 7, true); wsAct(m, 'brace'); m.fc = 1; m.pt = 1.6; return; }
+    if (!q || q.st !== 'park') { if (m.pt > 0) { wsAct(m, 'brace'); return; } let b = -1; t.pls.forEach((o, i) => { if (o.st === 'park' && !t.men.some(k => k !== m && k.role === 'mech' && k.q === i) && (b < 0 || Math.abs(o.x - m.x) < Math.abs(t.pls[b].x - m.x))) b = i; }); if (b < 0) { m.role = 'dc'; return; } m.q = b; return; }
+    const j = Math.floor(T / 9 + m.r) % 3; m.hx = q.x + [3.2, -3.4, 0.6][j]; if (go(m.hx, hot)) { m.fc = j === 1 ? 1 : -1; wsAct(m, hot && j === 0 ? 'chock' : ['unhook', 'wipe', 'load'][j]); m.prop = j === 0 && !hot ? 'wrench' : null; } return; }
+  if (m.role === 'dc') {   // 불이 나면 가장 가까운 불로 달려가 물을 뿌리고, 없으면 갑판을 닦는다
+    let f = null, d = 90; for (let i = Math.max(0, t.wh.length - 8); i < t.wh.length; i++) { const q = t.wh[i], a = T - q.t; if (a > 40 || a < 0.5 || q.x < m.sg[0] - 4 || q.x > m.sg[1] + 4) continue; const e = Math.abs(q.x - m.x) + t.men.filter(k => k !== m && k.fire === q).length * 45; if (e < d) { d = e; f = q; } } m.fire = f;
+    if (f) { const s = m.n % 2 ? 1 : -1, w = f.x + s * (8 + f.r * 0.5), z = w > m.sg[0] && w < m.sg[1] ? s : -s; if (go(f.x + z * (8 + f.r * 0.5), true)) { m.fc = -z; wsAct(m, 'spray'); m.prop = 'jet'; } else { m.up = 'hold'; m.prop = 'hose'; } return; }
+    if (hot) { if (go(m.hx, true)) { wsAct(m, 'watch'); m.fc = me; m.prop = 'hose'; } return; } if (m.pt < 0) { m.pt = 7 + fhs(T + m.r) * 5; m.wx = m.hx + (fhs(T * 1.3 + m.r) - 0.5) * 34; } m.up = 'sweep'; m.prop = 'mop'; if (go(m.wx === undefined ? m.hx : m.wx, false)) wsAct(m, 'sweep'); return; }
+  if (m.role === 'look') { go(m.hx, true); const u = (T * 0.28 + m.r) % 1; if (hot) { m.fc = me; if (u < 0.4) { wsAct(m, 'point'); return; } } else m.fc = (T * 0.13 + m.r) % 2 < 1 ? 1 : -1; wsAct(m, 'idle'); m.arm = [...cH(0.3, 0.2), ...cH(0.32, 0.17)]; m.prop = 'bino'; return; }
+  if (m.role === 'off') { if (hot) { if (go(m.hx, true)) { m.fc = me; wsAct(m, (T * 0.23 + m.r) % 1 < 0.55 ? 'point' : 'wave'); } return; } if (m.pt < 0) { m.pt = 9; m.wx = m.hx + (m.wx > m.hx ? -12 : 12); } if (go(m.wx === undefined ? m.hx : m.wx, false)) { wsAct(m, 'clip'); m.prop = 'pad'; m.fc = m.wx > m.hx ? 1 : -1; } return; }
+  if (m.role === 'sig') {   // 항공모함: 깃발로 비행기를 내보낸다. 전함: 두 깃발로 신호를 보낸다
+    const cv = S.c === 'cv', rl = cv && t.pls.find(q => q.st === 'roll'); if (cv) { const q = t.pls.filter(o => o.st === 'park').reduce((a, o) => Math.max(a, o.x), -1e9); if (q > -1e8 && !rl) m.hx = q + 13; } go(m.hx, hot); m.prop = 'flags'; m.fc = rl ? 1 : cv ? -1 : 1; wsAct(m, 'idle'); const k = Math.floor(T / 0.85 + m.r) % 6, w = Math.sin(T * 6) * 0.2, A = rl ? [1.5 + w * 0.4, 0.05, 2.5 + w, 0.1] : cv && !hot ? [0.25, 0.2, -0.2, 0.2] : [[1.6, 0.05, -1.6, 0.05], [2.4, 0.05, -1.6, 0.05], [2.4, 0.05, -2.4, 0.05], [0.8, 0.05, -2.4, 0.05], [1.6, 0.05, -0.7, 0.05], [2.9, 0.05, -0.8, 0.05]][k]; m.sa = m.sa || A.slice(); for (let i = 0; i < 4; i++) m.sa[i] += (A[i] - m.sa[i]) * Math.min(1, dt * 9); m.arm = m.sa; }
+}
+function wsCrewStep(t, S, dt, hot) {
+  const T = G.t, px = (p.x - t.x) * wsDr(t), h = S.L / 2, el = t.alive ? 0 : T - t.deadT;
+  for (const m of t.men) { if (m.gone) continue; const nw = t.wh.length && t.wh[t.wh.length - 1];
+    if (nw && t.alive && T - nw.t < 0.12 && m.role !== 'dc' && Math.abs(nw.x - m.x) < nw.r * 0.8 + 1 && Math.abs(nw.y - m.y) < 6) { m.gone = 1; continue; }
+    if (!t.alive) {   // 배가 기울면 하던 일을 놓고 가까운 쪽 끝으로 달려가 바다로 뛰어내린다
+      m.prop = m.arm = m.up = null; const o = m.hx > 0 ? 1 : -1; if (el < 1.6 + fhs(m.r) * 1.2) { m.tx = m.x; m.fc = 0; wsAct(m, 'brace'); } else { m.sg = [-h - 30, h + 30]; m.tx = o * (h + 25); m.run = true; m.y0 = undefined; } }
+    else { if (m.role === 'dc' && !m.sg) m.sg = wsSeg(S, m.x); wsCrewDuty(t, S, m, hot, px, T, dt); if (m.gone) continue; }
+    const d = m.tx - m.x, top = m.run ? 9.5 + 2 * fhs(m.r) : 3.6 + 0.8 * fhs(m.r), w = Math.abs(d) < 0.25 ? 0 : Math.sign(d) * Math.min(top, Math.abs(d) * 3 + 0.6); m.v += clamp(w - m.v, -26 * dt, 26 * dt); if (w === 0 && Math.abs(m.v) < 0.5) m.v = 0; m.x += m.v * dt; if (Math.abs(m.v) > 0.7) m.dir = m.v < 0 ? -1 : 1; else if (m.fc) m.dir = m.fc;
+    const a = Math.abs(m.x) - h + 6; if (!t.alive && a > 0) { m.y = wsManY(S, Math.sign(m.x) * (h - 6)) - a * a * 0.12; if (a > 12) m.gone = 1; } else { const y = m.y0 === undefined ? wsManY(S, m.x) : m.y0; m.y += (y - m.y) * Math.min(1, dt * 14); }
+    crewPose(m, dt); }
+}
+function wsManProp(c, m, J) {   // 손에 든 물건 (사람 좌표: 오른쪽을 보고, 키가 1쯤)
+  const hx = J[16], hy = J[17], fx = J[20], fy = J[21], bar = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, ln = (f, w, ...P) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) c.lineTo(P[i], P[i + 1]); c.stroke(); }; c.lineCap = 'round';
+  if (m.prop === 'mag') { bar(hx - 0.16, hy - 0.05, 0.38, 0.3, '#2b3238'); bar(hx - 0.16, hy + 0.19, 0.38, 0.06, '#7d8a94'); bar(hx - 0.1, hy + 0.25, 0.26, 0.05, '#d3a53c'); }
+  else if (m.prop === 'shell') { const g = c.createLinearGradient(0, hy + 0.14, 0, hy - 0.12); g.addColorStop(0, '#f3cf72'); g.addColorStop(1, '#8a6220'); c.fillStyle = g; c.fillRect(hx - 0.42, hy - 0.12, 0.62, 0.26); c.fillStyle = '#59636b'; c.beginPath(); c.moveTo(hx + 0.2, hy + 0.14); c.quadraticCurveTo(hx + 0.46, hy + 0.12, hx + 0.56, hy + 0.01); c.quadraticCurveTo(hx + 0.46, hy - 0.1, hx + 0.2, hy - 0.12); c.fill(); }
+  else if (m.prop === 'bino') { const x = J[0] + 0.14, y = J[1] + 0.0; bar(x, y - 0.05, 0.22, 0.12, '#15191c'); bar(x + 0.2, y - 0.065, 0.05, 0.15, '#8fa7b5'); }
+  else if (m.prop === 'pad') { c.save(); c.translate(hx, hy); c.rotate(0.5); bar(-0.03, -0.02, 0.26, 0.05, '#6b5230'); bar(-0.02, 0.03, 0.24, 0.02, '#f1ecdc'); c.restore(); }
+  else if (m.prop === 'wrench') ln('#b9c4cc', 0.06, hx, hy, hx + 0.24, hy - 0.12);
+  else if (m.prop === 'mop') { const gx = hx + 0.34; ln('#a8804c', 0.05, fx - 0.1, fy + 0.5, gx, 0.08); ln('#e9e6da', 0.1, gx - 0.14, 0.05, gx + 0.16, 0.05); }
+  else if (m.prop === 'flags') { for (const [ex, ey, x, y, f] of [[J[14], J[15], hx, hy, '#d23a2e'], [J[18], J[19], fx, fy, '#f4f2ea']]) { const d = Math.hypot(x - ex, y - ey) || 1, ux = (x - ex) / d, uy = (y - ey) / d, w = Math.sin(G.t * 9 + x * 5) * 0.05; ln('#7a5a34', 0.035, x, y, x + ux * 0.52, y + uy * 0.52); c.fillStyle = f; c.beginPath(); c.moveTo(x + ux * 0.12, y + uy * 0.12); c.lineTo(x + ux * 0.52, y + uy * 0.52); c.lineTo(x + ux * 0.52 - uy * 0.36 + w, y + uy * 0.52 + ux * 0.36); c.lineTo(x + ux * 0.12 - uy * 0.36 + w, y + uy * 0.12 + ux * 0.36); c.closePath(); c.fill(); c.strokeStyle = 'rgba(20,20,20,0.35)'; c.lineWidth = 0.015; c.stroke(); } }
+  else if (m.prop === 'hose' || m.prop === 'jet') { c.strokeStyle = '#8d6a3c'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(hx - 0.5, hy - 0.5, -0.7, 0.06); c.quadraticCurveTo(-1.3, 0.02, -2.2, 0.05); c.stroke(); ln('#d9b24a', 0.07, hx, hy, hx + 0.24, hy + 0.05);
+    if (m.prop === 'jet') { const L = 1.9; for (let i = 0; i < 9; i++) { const u = ((G.t * 2.6 + i / 9) % 1), x = hx + 0.24 + u * L, y = hy + 0.05 + u * 0.75 - u * u * 1.35; c.fillStyle = 'rgba(214,238,250,' + (0.85 - 0.6 * u) + ')'; c.beginPath(); c.arc(x, y, 0.05 + 0.13 * u, 0, 7); c.fill(); } c.strokeStyle = 'rgba(225,244,255,0.75)'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(hx + 0.24, hy + 0.05); c.quadraticCurveTo(hx + 0.24 + L * 0.5, hy + 0.43, hx + 0.24 + L, hy - 0.55); c.stroke(); } }
+}
 function wsCrew(c, t, S) {
-  if (cam.z < 2.2) return; const cv = S.c === 'cv', h = S.L / 2, n = IS_PHONE ? 8 : 16, el = t.alive ? 0 : G.t - t.deadT, hot = !t.alive || t.hp < t.hp0 * 0.98 || p.mode === 'air' && Math.abs(p.x - t.x) < h + 900; if (el > 13) return; const half = VW / cam.z / 2 + 10;
-  for (let i = 0; i < n; i++) { const f0 = fhs(i * 3.7 + S.L), sp = hot ? 9 + 3 * f0 : 3.4 + f0, w = 26 + 40 * fhs(i * 5.1), x0 = -h * 0.8 + 1.6 * h * (i + 0.5) / n, u = (G.t * sp / w + f0 * 2) % 2, dir = u < 1 ? 1 : -1; let x = x0 + (u < 1 ? u : 2 - u) * w - w / 2, d = dir, y = 0; if (el > 1.8) { const o = x0 > 0 ? 1 : -1; d = o; x = x0 + o * Math.min(h - Math.abs(x0) + 6, (el - 1.8 - f0) * 13); if (el - 1.8 - f0 < 0) x = x0; } if (Math.abs(x) > h - 6) { const a = Math.abs(x) - h + 6; if (a > 12) continue; y = -a * a * 0.12; } const wx = t.x + x * wsDr(t); if (Math.abs(wx - cam.x) > half) continue;
-    if (!cv && S.tur.some(q => Math.abs(q[0] - x) < 13)) continue; const yy = (S.fd && x < S.fd[1] ? S.fd[2] : cv ? S.D : x > S.house[0] && x < S.house[1] ? 11 + S.house[2] : wsDeckY(S, x)) + y; trp(c, x, yy, 4, d, crewGait({ gp: (G.t * sp / (hot ? 10.5 : 6.6) + f0) % 1 }, sp)[0], null, { bare: true, light: true, cap: !hot, nosh: true, k: i % 3 === 0 ? 1 : 0 }); }
+  const dt = clamp(G.t - (t.mlt === undefined ? G.t : t.mlt), 0, 0.05); if (cam.z < 1.6) { t.mlt = G.t; return; } if (!t.men) wsCrewInit(t, S); const el = t.alive ? 0 : G.t - t.deadT; if (el > 13) return;
+  if (dt > 0 || t.mlt === undefined) { const hot = !wsCalm(t) && p.mode === 'air' && Math.abs(p.x - t.x) < S.L / 2 + 1000; wsCrewStep(t, S, dt, hot); t.hotc = hot; } t.mlt = G.t; if (cam.z < 2.2) return; const half = VW / cam.z / 2 + 10, dr = wsDr(t);
+  for (const m of t.men) { if (m.box !== undefined && t.alive && !m.gone && Math.abs(t.x + m.box * dr - cam.x) < half) { const y = wsManY(S, m.box); c.fillStyle = '#4c5a3a'; c.fillRect(m.box - 1.3, y, 2.6, 1.3); c.fillStyle = '#75865a'; c.fillRect(m.box - 1.3, y + 1.1, 2.6, 0.24); c.fillStyle = '#d8c46a'; c.fillRect(m.box - 0.8, y + 0.5, 1.6, 0.22); } }
+  for (const m of t.men) { if (m.gone || !m.P || wsOff(m.x, 6) || Math.abs(t.x + m.x * dr - cam.x) > half) continue; const P = m.jit && t.alive ? m.P.slice() : m.P; if (m.jit) { P[2] += Math.sin(G.t * 60 + m.r) * 0.03; m.jit = 0; }
+    trp(c, m.x, m.y, 4, m.dir, P, null, { bare: true, light: true, cap: m.role === 'off' || !t.hotc, nosh: true, k: m.k }); if (m.prop) { c.save(); c.translate(m.x, m.y); c.scale(4 * m.dir, 4); wsManProp(c, m, trpJ(P)); c.restore(); } }
 }
 function wsParts(c, t, S) {   // 움직이는 것까지 모두 (배 좌표)
   const n = S.L / 2 / WST; for (let i = -Math.ceil(n); i < Math.ceil(n); i++) { if (wsOff((i + 0.5) * WST, 40)) continue; const wx = t.x + (i + 0.5) * WST * wsDr(t); if (Math.abs(wx - cam.x) < VW / cam.z / 2 + WST) mipDraw(c, wsTile(t.type, i)); }
@@ -8774,7 +8839,7 @@ function drawHUD() {
     if (held) { c.globalAlpha = 0.85; c.fillStyle = acc; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.globalAlpha = 1; }
     c.fillStyle = live ? acc : 'rgba(150,160,175,0.6)'; c.beginPath(); c.roundRect(b.x + 6, b.y + 12, 5, b.h - 24, 2.5); c.fill();   // 무기 색 줄
     const tc = held ? '#1c1405' : live ? HUD_C.text : 'rgba(200,208,218,0.6)';
-    c.textAlign = 'left'; c.fillStyle = tc; fitFont(c, b.label, 17, '800', b.w - 34); c.fillText(b.label, b.x + 20, b.y + 30);
+    c.textAlign = 'left'; c.fillStyle = tc; { const lb = b.k === 'gun' ? GN().ab : b.label; fitFont(c, lb, 17, '800', b.w - 34); c.fillText(lb, b.x + 20, b.y + 30); }
     c.font = '600 11px system-ui,sans-serif'; c.fillStyle = held ? '#3a2a08' : HUD_C.sub; if (!IS_TOUCH) c.fillText(b.key, b.x + 20, b.y + b.h - 14);
     c.textAlign = 'right'; c.font = '800 24px system-ui,sans-serif'; c.fillStyle = tc; c.fillText(String(n), b.x + b.w - 14, b.y + b.h - 14);
     if (false) {   // 총열 온도 막대 (과열 없음: 사용자 요청으로 뺐다): 초록 → 노랑 → 빨강, 과열이면 깜빡이며 '과열'

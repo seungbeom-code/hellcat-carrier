@@ -597,7 +597,8 @@ function plowThrough(o, x, y, vx, hitSet) {   // 미끄러지는 기체가 지�
   for (const q of SOLD) if (q.alive && Math.abs(q.x - x) < 5) killSoldier(q, x - Math.sign(vx || 1) * 3);
   for (const t of TARGETS) {
     if (!t.alive || t.boss || SHIPS[t.type] || hitSet.has(t) || Math.abs(t.x - x) > BOX[t.type].w / 2 + 3 || y > t.y + BOX[t.type].h + 2) continue;
-    hitSet.add(t); if (t.type === 'runway') killParkedNear(t, x, y, 12); else applyDmg(t, 999); k *= t.type === 'runway' ? 0.9 : 0.45; sfx('hit');   // 추락한 비행기에 부딪힌 건물은 완전히 부서진다
+    if (t.type === 'runway') { killParkedNear(t, x, y, 12); continue; }
+    hitSet.add(t); applyDmg(t, 999); k *= 0.45; sfx('hit');   // 추락한 비행기에 부딪힌 건물은 완전히 부서진다
     FX.push({ k: 'flash', x, y: y + 1, vx: 0, vy: 0, life: 0.2, t: 0 });
   }
   return k;
@@ -3999,6 +4000,10 @@ function destroyParked(t, pl) {   // 지상의 적기가 폭발한다: 잔해가
   if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Enemy aircraft destroyed on the ground!', grade: 'green', until: G.t + 2.5 };
 }
 function killParkedNear(t, x, y, r) { for (const pl of rwPk(t)) if (pl.st === 'park' || pl.st === 'roll') { if (Math.hypot(t.x + pl.x - x, (t.y + 3 - y) * 0.7) <= r) destroyParked(t, pl); } }
+function rocketVsParked(q) {   // 로켓이 활주로에 서 있는 적기에 직접 맞는다
+  for (const t of TARGETS) if (t.type === 'runway' && Math.abs(q.x - t.x) < RUNWAY_L / 2 + 12) for (const pl of rwPk(t)) if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 7 && q.y > t.y - 1.5 && q.y < t.y + 6) { destroyParked(t, pl); return true; }
+  return false;
+}
 function bulletVsParked(q) {   // 기관총탄이 지상의 적기에 맞는다 (몇 발이면 부서진다)
   for (const t of TARGETS) if (t.type === 'runway' && Math.abs(q.x - t.x) < RUNWAY_L / 2 + 12) for (const pl of rwPk(t)) {
     if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - (q.far ? 0.7 : 1); for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
@@ -5036,8 +5041,8 @@ function flakStep(dt) {
 }
 const LOWERS = { barracks: 1, fuel: 1, radar: 1, bunker: 1 };   // 콘크리트 벙커는 높이가 줄지 않는다 (구멍과 균열로만 피해를 보여 준다)
 const hFac = t => LOWERS[t.type] && t.alive && t.hp0 ? 1 - 0.5 * clamp(1 - t.hp / t.hp0, 0, 1) : 1;   // 피해를 입을수록 건물이 무너져 낮아진다 (체력 0 에 가까우면 절반 높이)
-function hitTest(x, y, pad) {
-  for (const t of TARGETS) { if (!t.alive) continue; if (WS[t.type]) { if (y >= -pad && y <= wsTop(t, x) + pad) return t; if (t.pls.length && y < 40) { const lx = (x - t.x) * wsDr(t); if (t.pls.some(q => (q.st === 'park' || q.st === 'roll') && Math.abs(q.x - lx) < 8 && y > q.y - 1 && y < q.y + 6)) return t; } continue; } const b = BOX[t.type], hh = SHIPS[t.type] ? HULL_H[t.type] + 9 : b.h * hFac(t);   // 함정은 갑판과 함포 높이까지만 맞는다
+function hitTest(x, y, pad) {   // 비행장(활주로) 자체는 아무것과도 부딪히지 않는다 (사용자 요청): 그 위의 적기만 맞는다
+  for (const t of TARGETS) { if (!t.alive || t.type === 'runway') continue; if (WS[t.type]) { if (y >= -pad && y <= wsTop(t, x) + pad) return t; if (t.pls.length && y < 40) { const lx = (x - t.x) * wsDr(t); if (t.pls.some(q => (q.st === 'park' || q.st === 'roll') && Math.abs(q.x - lx) < 8 && y > q.y - 1 && y < q.y + 6)) return t; } continue; } const b = BOX[t.type], hh = SHIPS[t.type] ? HULL_H[t.type] + 9 : b.h * hFac(t);   // 함정은 갑판과 함포 높이까지만 맞는다
     if (Math.abs(x - t.x) <= b.w / 2 + pad && y >= t.y - pad && y <= t.y + hh + pad) return t; }
   return null;
 }
@@ -5326,6 +5331,7 @@ function stepProj(dt) {
       FX.push({ k: 'flash', x: q.x, y: q.y, vx: 0, vy: 0, life: 0.12, t: 0 }); sfx('clunk', { x: q.x }); PROJ.splice(i, 1); continue;
     }
     if (q.k === 'b' && bulletVsParked(q)) { PROJ.splice(i, 1); continue; }
+    if (q.k === 'r' && rocketVsParked(q)) { rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); PROJ.splice(i, 1); continue; }
     if ((q.k === 'b' || q.k === 'r' || q.k === 'm') && q.life > 0 && p.mode === 'air' && inCarrier(q.x, q.y)) {   // 내 총알·로켓이 우리 항모에 맞았다
       if (q.k === 'b') carrierChip(0.12, q.x, q.y); else { const big = q.k === 'm' ? bombT(q).dm : 1; explode(q.x, DECK_Y, q.k === 'm' ? bombT(q).R * 0.6 : 10, 'none', false); carrierChip((q.k === 'm' ? 6 : 3) * big, q.x, DECK_Y); }
       PROJ.splice(i, 1); continue;

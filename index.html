@@ -6981,8 +6981,8 @@ function drawTitle() {
   bot.addColorStop(0, 'rgba(6,14,26,0)'); bot.addColorStop(1, 'rgba(6,14,26,0.85)'); c.fillStyle = bot; c.fillRect(-OX, H - 110, VW, 110 + OY);
   c.textAlign = 'center'; c.lineJoin = 'round';
   goldText(c, 'Blue Wings', 480, 96, 66, performance.now() / 1000); wingBadge(c, 480, 132, 1.15);
-  c.strokeStyle = 'rgba(10,20,34,0.9)'; c.font = '800 16px system-ui,sans-serif'; c.lineWidth = 4; c.strokeText('1942', 480, 166); c.fillStyle = '#ffe9a8'; c.fillText('1942', 480, 166);
-  c.font = '600 15px system-ui,sans-serif'; c.strokeText('Fly from the carrier, retake the islands and sink the enemy fleet', 480, 188); c.fillStyle = '#e8eff7'; c.fillText('Fly from the carrier, retake the islands and sink the enemy fleet', 480, 188);
+  c.strokeStyle = 'rgba(10,20,34,0.9)'; c.lineWidth = 4;
+  c.font = '600 15px system-ui,sans-serif'; c.strokeText('Fly from the carrier, retake the islands and sink the enemy fleet', 480, 178); c.fillStyle = '#e8eff7'; c.fillText('Fly from the carrier, retake the islands and sink the enemy fleet', 480, 178);
   if (Math.sin(performance.now() / 260) > -0.4) { c.font = '800 20px system-ui,sans-serif'; c.lineWidth = 5; c.strokeText((IS_TOUCH ? 'Tap the screen to start' : 'Tap the screen or press any key to start'), 480, H - 46); c.fillStyle = '#fff'; c.fillText((IS_TOUCH ? 'Tap the screen to start' : 'Tap the screen or press any key to start'), 480, H - 46); }
   c.save(); c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.55)'; c.font = '600 11px system-ui,sans-serif'; c.fillText('Version ' + NEWS_VER, W + OX - 12, H + OY - 10); c.restore();   // 판 표시: 휴대폰이 새 판을 받았는지 확인용
   c.font = '600 12px system-ui,sans-serif'; c.fillStyle = '#9fb0c4'; c.fillText('Demo flight', 480, H - 18);

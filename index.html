@@ -1591,6 +1591,12 @@ function plate(c, r, fill, line, rad, sh) {   // 칠한 금속판처럼 위는 �
   c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,0.3)'; c.beginPath(); c.roundRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, Math.max(1, rad - 1.5)); c.stroke(); if (r.h > 40 && r.w > 120) for (const [x, y] of [[9, 9], [r.w - 9, 9], [9, r.h - 9], [r.w - 9, r.h - 9]]) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(r.x + x, r.y + y + 0.7, 2.1, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.arc(r.x + x, r.y + y, 1.6, 0, 7); c.fill(); }
   c.strokeStyle = line || 'rgba(6,12,20,0.6)'; c.lineWidth = line ? 2 : 1.2; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, rad); c.stroke(); c.restore();
 }
+function panelBox(c, x, y, w, h, col, rad) {   // 창 바탕: 위에서 빛을 받는 짙은 강철판, 테두리 빛, 모서리 나사
+  rad = rad || 16; c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 24; c.shadowOffsetY = 8; let g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2c4058'); g.addColorStop(0.16, '#1d2d41'); g.addColorStop(1, '#0f1926'); c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, rad); c.fill(); c.shadowColor = 'transparent';
+  c.save(); c.clip(); c.strokeStyle = 'rgba(255,255,255,0.022)'; c.lineWidth = 1; c.beginPath(); for (let i = y + 6; i < y + h; i += 5) { c.moveTo(x, i); c.lineTo(x + w, i); } c.stroke(); g = c.createRadialGradient(x + w / 2, y, 0, x + w / 2, y, w * 0.6); g.addColorStop(0, 'rgba(170,215,255,0.16)'); g.addColorStop(1, 'rgba(170,215,255,0)'); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore();
+  c.shadowColor = col; c.shadowBlur = 12; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, h, rad); c.stroke(); c.shadowColor = 'transparent'; c.shadowOffsetY = 0; c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1; c.beginPath(); c.roundRect(x + 4, y + 4, w - 8, h - 8, Math.max(2, rad - 4)); c.stroke();
+  for (const [a, b] of [[13, 13], [w - 13, 13], [13, h - 13], [w - 13, h - 13]]) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(x + a, y + b + 0.8, 3.1, 0, 7); c.fill(); c.fillStyle = '#93a2b2'; c.beginPath(); c.arc(x + a, y + b, 2.6, 0, 7); c.fill(); c.strokeStyle = '#37424f'; c.beginPath(); c.moveTo(x + a - 1.7, y + b - 1); c.lineTo(x + a + 1.7, y + b + 1); c.stroke(); } c.restore();
+}
 function wingBadge(c, x, y, s) {   // 조종사 휘장: 가운데 방패와 양쪽으로 펼친 금빛 깃
   c.save(); c.translate(x, y); c.scale(s, s); for (const sd of [-1, 1]) { c.save(); c.scale(sd, 1); for (let r = 0; r < 3; r++) for (let i = 0; i < 9 - r; i++) { const a = 13 + i * (10.5 - r * 1.2), len = (26 - i * 1.3) * (1 - r * 0.24), g = c.createLinearGradient(a, -8, a + len, 12); g.addColorStop(0, ['#fff1b8', '#ffe08a', '#ffd061'][r]); g.addColorStop(0.5, '#d99a24'); g.addColorStop(1, '#7a4c0c'); c.fillStyle = g; c.strokeStyle = 'rgba(50,28,4,0.75)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(a, -7 + r * 3 + i * 0.5); c.quadraticCurveTo(a + len * 0.75, -8 + r * 3 + i * 0.2, a + len, 1 + r * 1.5 - i * 0.6); c.quadraticCurveTo(a + len * 0.6, 5 - i * 0.3 + (2 - r) * 2.2, a, 3 + (2 - r) * 3 - i * 0.2); c.closePath(); c.fill(); c.stroke(); } c.restore(); }
   let g = c.createLinearGradient(-12, -14, 12, 14); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.5, '#dca02a'); g.addColorStop(1, '#74480a'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -17); c.quadraticCurveTo(8, -13, 14, -14); c.quadraticCurveTo(15, 6, 0, 17); c.quadraticCurveTo(-15, 6, -14, -14); c.quadraticCurveTo(-8, -13, 0, -17); c.fill(); c.strokeStyle = 'rgba(50,28,4,0.9)'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#20407e'; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(6, -10, 11, -10.6); c.quadraticCurveTo(11.5, 4, 0, 13); c.quadraticCurveTo(-11.5, 4, -11, -10.6); c.quadraticCurveTo(-6, -10, 0, -13); c.fill(); c.fillStyle = '#fff'; c.beginPath(); for (let k = 0; k < 10; k++) { const q = -Math.PI / 2 + k * Math.PI / 5, R2 = k % 2 ? 2.8 : 7; c.lineTo(Math.cos(q) * R2, -1 + Math.sin(q) * R2); } c.closePath(); c.fill(); c.restore();
@@ -1795,13 +1801,12 @@ function invItems() {
 const INV_CAT = { gun: ['기관총', 'Gun'], rk: ['로켓', 'Rocket'], af: ['기체', 'Airframe'], eng: ['엔진', 'Engine'] };
 function drawInv(c) {
   const ko = LANG === 'ko', L = invItems(), sel = G.invSel && L.find(o => o.bk === G.invSel.bk && o.id === G.invSel.id), now = performance.now();
-  c.fillStyle = 'rgba(22,34,50,0.99)'; c.beginPath(); c.roundRect(140, 56, 680, 432, 16); c.fill(); c.strokeStyle = '#8fd3ff'; c.lineWidth = 2; c.stroke();
+  panelBox(c, 140, 56, 680, 432, '#8fd3ff');
   c.textAlign = 'left'; c.fillStyle = '#8fd3ff'; c.font = '900 22px system-ui,sans-serif'; c.fillText(ko ? '🎒 내 물건' : '🎒 Inventory', 164, 92);
   c.fillStyle = '#9fb0c4'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '가진 물건 ' + L.length + '개 · 눌러서 고른 뒤 달거나 팔 수 있어요' : L.length + ' items · tap one to mount or sell it', 164, 112);
   c.textAlign = 'right'; c.fillStyle = '#ffe27a'; c.font = '900 20px system-ui,sans-serif'; c.fillText(fmt$(money()), 800, 92);
   L.forEach((o, i) => { const r = invCard(i), I = partInfo(o.bk, o.id), isSel = sel === o; if (!I || r.y > 400) return;
-    c.fillStyle = o.on ? 'rgba(52,84,60,0.95)' : 'rgba(40,56,76,0.92)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 9); c.fill();
-    if (isSel || o.on) { c.strokeStyle = isSel ? '#ffd23f' : '#5ee37a'; c.lineWidth = isSel ? 2.5 : 1.5; c.stroke(); }
+    plate(c, r, o.on ? '#2c5238' : '#273a50', isSel ? '#ffd23f' : o.on ? '#5ee37a' : null, 9);
     c.textAlign = 'left'; c.font = '24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(I.ic, r.x + 8, r.y + 42);
     c.fillStyle = '#fff'; fitFont(c, I.nm, 13, '800', 100); c.fillText(I.nm, r.x + 44, r.y + 24);
     const cat = (INV_CAT[o.bk] || ['', ''])[ko ? 0 : 1]; c.fillStyle = '#9fb3c8'; fitFont(c, cat, 11, '600', 100); c.fillText(cat, r.x + 44, r.y + 40);
@@ -1810,10 +1815,10 @@ function drawInv(c) {
   if (G.invMsg && now - G.invMsg.t < 2500) { c.fillStyle = G.invMsg.col; fitFont(c, G.invMsg.text, 13, '800', 300); c.textAlign = 'center'; c.fillText(G.invMsg.text, 650, 430 - 8); }
   if (!sel) { c.textAlign = 'left'; c.fillStyle = '#7f8ea0'; c.font = '600 12px system-ui,sans-serif'; c.fillText(ko ? '물건을 누르면 여기에 단추가 나옵니다' : 'Tap an item to see what you can do', 500, 462); return; }
   const canOff = PASS[sel.id] && sel.on, act = sel.on && !canOff ? null : canOff ? (ko ? '떼어서 보관' : 'Take off') : (ko ? '달기' : 'Mount');
-  if (act) { c.fillStyle = 'rgba(52,120,190,0.95)'; c.beginPath(); c.roundRect(INV_ACT.x, INV_ACT.y, INV_ACT.w, INV_ACT.h, 9); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.fillText(act, INV_ACT.x + INV_ACT.w / 2, INV_ACT.y + 24); }
+  if (act) { plate(c, INV_ACT, '#2f74ba', null, 9); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.fillText(act, INV_ACT.x + INV_ACT.w / 2, INV_ACT.y + 24); }
   else { c.fillStyle = '#8df0a8'; c.textAlign = 'center'; c.font = '700 12px system-ui,sans-serif'; c.fillText(ko ? '지금 달려 있어요' : 'Mounted now', INV_ACT.x + INV_ACT.w / 2, INV_ACT.y + 24); }
   if (sellable(sel.bk, sel.id)) { const arm = G.invSel.arm && now - G.invSel.arm < 4000, t = arm ? (ko ? '정말 팔까요?' : 'Sure?') : (ko ? '💰 팔기 ' : '💰 Sell ') + fmt$(sellVal(sel.bk, sel.id));
-    c.fillStyle = arm ? (Math.sin(now / 140) > 0 ? '#ff9a3c' : '#e0782a') : 'rgba(176,120,40,0.95)'; c.beginPath(); c.roundRect(INV_SELL.x, INV_SELL.y, INV_SELL.w, INV_SELL.h, 9); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; fitFont(c, t, 14, '800', INV_SELL.w - 10); c.fillText(t, INV_SELL.x + INV_SELL.w / 2, INV_SELL.y + 24); }
+    plate(c, INV_SELL, arm ? (Math.sin(now / 140) > 0 ? '#ff9a3c' : '#e0782a') : '#b07828', null, 9); c.fillStyle = '#fff'; c.textAlign = 'center'; fitFont(c, t, 14, '800', INV_SELL.w - 10); c.fillText(t, INV_SELL.x + INV_SELL.w / 2, INV_SELL.y + 24); }
   else { c.fillStyle = '#7f8ea0'; c.textAlign = 'center'; c.font = '600 11px system-ui,sans-serif'; c.fillText(ko ? '기본 장비는 팔 수 없어요' : 'Basic gear cannot be sold', INV_SELL.x + INV_SELL.w / 2, INV_SELL.y + 23); }
   c.textAlign = 'left';
 }
@@ -2486,10 +2491,10 @@ function chatWrap(c, text, maxW) {   // 긴 글은 낱말 단위로 여러 줄�
 function drawCheat(m) {
   if (G.scene !== 'play') return; const c = ctx0, ko = LANG === 'ko'; c.save(); c.setTransform(m);
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; 
-    { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = 'rgba(160,210,255,0.8)'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
-    for (const [b, on, nm] of [[PMUS_BTN, !sound.musOff, ko ? '🎵 배경음악' : '🎵 Music'], [PSFX_BTN, !sound.muted, ko ? '🔊 효과음' : '🔊 Effects']]) { c.fillStyle = on ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(nm + ': ' + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
-    if (IS_TOUCH) { const b = VIB_BTN; c.fillStyle = VIBE ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '진동: ' : 'Vibration: ') + (VIBE ? (ko ? '켜짐' : 'ON') : (ko ? '꺼짐' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const gl = c.createRadialGradient(480, 300, 0, 480, 300, 420); gl.addColorStop(0, 'rgba(6,14,26,0.62)'); gl.addColorStop(1, 'rgba(6,14,26,0)'); c.fillStyle = gl; c.fillRect(-OX, -OY, VW, VH); wingBadge(c, 480, 150, 1.25); goldText(c, ko ? '일시정지' : 'PAUSED', 480, 226, 44, performance.now() / 1000); c.fillStyle = '#dbe8f5'; c.font = '700 16px system-ui,sans-serif'; c.fillText(ko ? '화면을 누르거나 아무 키나 눌러 계속' : 'Tap the screen or press any key to continue', 480, 264); c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif';
+    { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); plate(c, b, '#22629e', 'rgba(160,210,255,0.8)'); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
+    for (const [b, on, nm] of [[PMUS_BTN, !sound.musOff, ko ? '🎵 배경음악' : '🎵 Music'], [PSFX_BTN, !sound.muted, ko ? '🔊 효과음' : '🔊 Effects']]) { plate(c, b, on ? '#34805a' : '#4a5668'); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(nm + ': ' + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
+    if (IS_TOUCH) { const b = VIB_BTN; plate(c, b, VIBE ? '#34805a' : '#4a5668'); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '진동: ' : 'Vibration: ') + (VIBE ? (ko ? '켜짐' : 'ON') : (ko ? '꺼짐' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
     for (const b of CHEAT_BTN) { const on = !b.act && CHEAT[b.k];
       c.fillStyle = on ? 'rgba(255,140,40,0.92)' : 'rgba(10,18,32,0.88)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = on ? '#ffe0b0' : 'rgba(255,170,90,0.7)'; c.lineWidth = 2; c.stroke();
       c.fillStyle = on ? '#2a1400' : '#fff'; c.font = '900 18px system-ui,sans-serif'; c.fillText((b.k === 'god' ? '🛡 ' : b.k === 'boss' ? '☠ ' : '♾ ') + CHEAT_NAME[b.k][ko ? 1 : 0], b.x + b.w / 2, b.y + 21);
@@ -3169,13 +3174,13 @@ const SET_ROWS = [0, 1, 2].map(i => ({ x: 320, y: 168 + i * 62, w: 320, h: 52 })
 const setOpts = () => [['🎵', LANG === 'ko' ? '배경음악' : 'Music', !sound.musOff, () => setMus(!sound.musOff)], ['🔊', LANG === 'ko' ? '효과음' : 'Sound effects', !sound.muted, () => setSfx(!sound.muted)], ['📳', LANG === 'ko' ? '진동 (휴대폰)' : 'Vibration (phone)', VIBE, () => { VIBE = !VIBE; try { localStorage.setItem('hellcat-vib', VIBE ? '1' : '0'); } catch (_) {} if (VIBE) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} } }]];
 function drawSettings(c) {   // 설정 창: 배경음악 · 효과음 · 진동
   const ko = LANG === 'ko'; c.fillStyle = 'rgba(4,10,20,0.7)'; c.fillRect(-OX, -OY, VW, VH);
-  c.fillStyle = 'rgba(22,34,50,0.98)'; c.beginPath(); c.roundRect(290, 100, 380, 330, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
+  panelBox(c, 290, 100, 380, 330, '#ffd23f');
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 24px system-ui,sans-serif'; c.fillText(ko ? '⚙ 설정' : '⚙ Settings', 480, 144);
-  setOpts().forEach(([ic, nm, on], i) => { const r = SET_ROWS[i]; c.fillStyle = 'rgba(40,56,76,0.92)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill();
+  setOpts().forEach(([ic, nm, on], i) => { const r = SET_ROWS[i]; plate(c, r, '#273a50', null, 10);
     c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.fillText(ic + '  ' + nm, r.x + 16, r.y + 33);
     const tx = r.x + r.w - 84, ty = r.y + 12; c.fillStyle = on ? '#3fae63' : 'rgba(90,100,114,0.95)'; c.beginPath(); c.roundRect(tx, ty, 70, 28, 14); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(on ? tx + 56 : tx + 14, ty + 14, 11, 0, 7); c.fill();
     c.fillStyle = on ? '#eafff0' : '#dfe5ea'; c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF'), on ? tx + 24 : tx + 46, ty + 18); });
-  const r = SET_CLOSE; c.fillStyle = 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 10); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', 480, r.y + 27); c.textAlign = 'left';
+  const r = SET_CLOSE; plate(c, r, '#4a586a', null, 10); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', 480, r.y + 27); c.textAlign = 'left';
 }
 function settingsTap(m) { const i = SET_ROWS.findIndex(r => inR(m, r)); if (i >= 0) { setOpts()[i][3](); sfx('click'); return; } if (inR(m, SET_CLOSE) || m.x < 290 || m.x > 670 || m.y < 100 || m.y > 430) G.settings = false; }
 const hasProg = () => snapHas() || !!(G.save && ((G.save.best || 0) > 0 || (G.save.lvl || 1) > 1 || (G.save.money || 0) > 0));   // 이어할 기록이 있나
@@ -3361,19 +3366,25 @@ function crateGive(win, boost) {
   C.t0 = performance.now(); return C;
 }
 const CRATE_COL = ['#fff', '#e8eef5', '#8df0a8', '#ffd84a'];
+function crateArt(lid) {   // 보급상자 그림: 0 = 몸통, 1 = 뚜껑 (판자 결, 강철 모서리, 별 도장)
+  const key = 'crt' + lid; if (TEX[key]) return TEX[key]; const k = 3, W2 = 96, H2 = lid ? 22 : 54, cv = document.createElement('canvas'); cv.width = W2 * k; cv.height = H2 * k; const g = cv.getContext('2d'); g.scale(k, k); const R = rngOf(77 + lid), x0 = lid ? 4 : 8, x1 = W2 - x0, y0 = 4, y1 = H2 - 4, n = lid ? 1 : 3, ph = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) { const y = y0 + i * ph, l = g.createLinearGradient(0, y, 0, y + ph), b = R() * 14; l.addColorStop(0, 'rgb(' + (176 + b) + ',' + (126 + b) + ',72)'); l.addColorStop(1, 'rgb(' + (120 + b) + ',' + (78 + b) + ',40)'); g.fillStyle = l; g.fillRect(x0, y, x1 - x0, ph - 0.8); for (let j = 0; j < 9; j++) { g.strokeStyle = 'rgba(70,40,14,' + (0.15 + R() * 0.25) + ')'; g.lineWidth = 0.35; const yy = y + 1 + R() * (ph - 3); g.beginPath(); g.moveTo(x0, yy); g.bezierCurveTo(x0 + 26, yy + R() * 2 - 1, x0 + 52, yy + R() * 2 - 1, x1, yy); g.stroke(); } g.fillStyle = 'rgba(30,16,4,0.7)'; g.fillRect(x0, y + ph - 0.8, x1 - x0, 0.8); }
+  for (const x of [x0, x1 - 9]) { const l = g.createLinearGradient(x, 0, x + 9, 0); l.addColorStop(0, '#e4e9ee'); l.addColorStop(0.5, '#9aa5b0'); l.addColorStop(1, '#5a6570'); g.fillStyle = l; g.fillRect(x, y0 - 0.5, 9, y1 - y0 + 1); for (let y = y0 + 4; y < y1 - 1; y += lid ? 7 : 12) { g.fillStyle = '#4a545e'; g.beginPath(); g.arc(x + 4.5, y + 0.4, 1.4, 0, 7); g.fill(); g.fillStyle = '#eef2f6'; g.beginPath(); g.arc(x + 4.2, y, 1, 0, 7); g.fill(); } }
+  if (!lid) { g.save(); g.translate(W2 / 2, 27); g.globalAlpha = 0.9; g.fillStyle = '#f3efe2'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 12.5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#f3efe2'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 15.5, 0, 7); g.stroke(); g.restore(); g.globalCompositeOperation = 'source-atop'; const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, 'rgba(0,0,0,0.34)'); l.addColorStop(0.2, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,0.3)'); g.fillStyle = l; g.fillRect(0, 0, W2, H2); }
+  return TEX[key] = cv;
+}
 function drawCrate(c, C) {   // 결과 창 오른쪽: 상자가 흔들리다 열리고 받은 것을 보여 준다
   if (!C) return; const ko = LANG === 'ko', age = (performance.now() - C.t0) / 1000, X = 860, Y = 262, open = age > 1.1;
   if (open && !C.snd) { C.snd = 1; sfx('loot', { r: C.k === 'part' ? 4 : C.tier + 1 }); buzz([30, 40, 60], 0); }
-  c.save(); c.fillStyle = 'rgba(30,44,62,0.96)'; c.beginPath(); c.roundRect(774, 140, 172, 236, 14); c.fill(); c.strokeStyle = open ? (C.k === 'part' ? '#c99cff' : CRATE_COL[C.tier]) : '#b08a52'; c.lineWidth = 2.5; c.stroke();
+  c.save(); panelBox(c, 774, 140, 172, 236, open ? (C.k === 'part' ? '#c99cff' : CRATE_COL[C.tier]) : '#b08a52', 14);
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 16px system-ui,sans-serif'; c.fillText(ko ? '📦 보급상자' : '📦 Supply crate', X, 166);
   if (open) { const g = Math.min(1, (age - 1.1) / 0.35), col = C.k === 'part' ? '#c99cff' : CRATE_COL[C.tier];   // 빛
     c.save(); c.translate(X, Y - 18); c.rotate(age * 0.6); c.globalAlpha = 0.35 * g; c.fillStyle = col; for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -62); c.lineTo(9, -62); c.closePath(); c.fill(); } c.restore(); }
   const sh = open ? 0 : Math.sin(age * 38) * Math.min(1, age / 0.9) * 3.5, bx = X - 40 + sh, by = Y + 2;   // 상자 몸통
-  c.fillStyle = '#8a5a2b'; c.fillRect(bx, by, 80, 46); c.fillStyle = '#6e4520'; for (let i = 0; i < 3; i++) c.fillRect(bx, by + 14 + i * 15, 80, 2);
-  c.fillStyle = '#c9c9c9'; c.fillRect(bx, by, 6, 46); c.fillRect(bx + 74, by, 6, 46); c.fillStyle = '#f1f1f1'; c.font = '900 18px system-ui,sans-serif'; c.fillText('★', bx + 40, by + 32);
-  if (!open) { c.fillStyle = '#9c6a36'; c.fillRect(bx - 4, by - 12, 88, 14); c.fillStyle = '#c9c9c9'; c.fillRect(bx - 4, by - 12, 8, 14); c.fillRect(bx + 76, by - 12, 8, 14);
+  if (open) c.drawImage(glowTex('glC', '255,220,130'), bx - 30, by - 60, 140, 110); c.drawImage(crateArt(0), bx - 8, by - 4, 96, 54);
+  if (!open) { c.drawImage(crateArt(1), bx - 8, by - 16, 96, 22);
     c.fillStyle = '#9fb3c8'; c.font = '700 12px system-ui,sans-serif'; c.fillText(ko ? '여는 중…' : 'Opening…', X, 344); }
-  else { const lt = Math.min(1, (age - 1.1) / 0.4); if (lt < 1) { c.save(); c.globalAlpha = 1 - lt; c.translate(bx + 40 + 26 * lt, by - 5 - 34 * lt); c.rotate(0.5 * lt); c.fillStyle = '#9c6a36'; c.fillRect(-44, -7, 88, 14); c.restore(); }   // 뚜껑이 젖혀진다
+  else { const lt = Math.min(1, (age - 1.1) / 0.4); if (lt < 1) { c.save(); c.globalAlpha = 1 - lt; c.translate(bx + 40 + 26 * lt, by - 5 - 34 * lt); c.rotate(0.5 * lt); c.drawImage(crateArt(1), -48, -11, 96, 22); c.restore(); }   // 뚜껑이 젖혀진다
     const up = Math.min(1, (age - 1.1) / 0.45), col = C.k === 'part' ? '#c99cff' : CRATE_COL[C.tier];
     c.globalAlpha = up; c.font = '34px system-ui,sans-serif'; c.fillText(C.ic, X, Y - 6 - 22 * up);
     c.fillStyle = col; fitFont(c, C.nm, C.k === 'money' ? 22 : 15, '900', 156); c.fillText(C.nm, X, 330);
@@ -6457,22 +6468,22 @@ const HELP = [   // [영문 제목, 한글 제목, 영문, 한글, (터치 영�
   ["","","Hands off holds your path. Too slow, too steep (over 60°) or too high stalls: dive to recover.","손을 떼면 그대로 날아갑니다. 너무 느리거나, 너무 가파르거나(60° 넘게), 너무 높으면 실속: 기수를 내려 속도를 붙이세요."],
   ["LOOP","공중제비","At 250 km/h+ hold ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll out","250km/h 이상에서 ▲를 계속 누르면 공중제비. 꼭대기에서 갈 쪽 화살표(또는 ▼)를 누르면 바로 섭니다."],
   ["DECK","갑판","Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.","◀ 또는 ▶를 누르고 있으면 달려서 이륙합니다. 반대 화살표는 브레이크, 멈춘 뒤에는 방향을 돌립니다."],
-  ["","","Stop on the elevator and press Space: refuel, repair and reload rockets and bombs in the hangar.","엘리베이터 위에 멈추고 Space: 격납고로 내려가 연료·수리·로켓/폭탄을 채웁니다.","Stop on the elevator and tap the elevator button: refuel, repair and reload rockets and bombs in the hangar.","엘리베이터 위에 멈추고 엘리베이터 버튼: 격납고로 내려가 연료·수리·로켓/폭탄을 채웁니다."],
+  ["","","Stop on the elevator and press Space: refuel, repair and load rockets in the hangar.","엘리베이터 위에 멈추고 Space: 격납고로 내려가 연료·수리·로켓을 채웁니다.","Stop on the elevator and tap the elevator button: refuel, repair and load rockets in the hangar.","엘리베이터 위에 멈추고 엘리베이터 버튼: 격납고로 내려가 연료·수리·로켓을 채웁니다."],
   ["LAND","착함","Come in slow and level and touch down on the yellow zone.","천천히 수평으로 내려와 노란 구역에 닿으세요."],
   ["GUN","기관총","Space or Z — machine gun. Ammo is refilled free on the carrier. Hurts planes, soldiers and most buildings","Space 또는 Z — 기관총. 총알은 항모에서 공짜로 채워집니다. 비행기·병사·대부분의 건물에 맞습니다.","Gun button — ammo is refilled free on the carrier. Hurts planes, soldiers and most buildings","기관총 버튼 — 총알은 항모에서 공짜로 채워집니다. 비행기·병사·대부분의 건물에 맞습니다."],
-  ["WEAPONS","무기","C — fire the loaded rocket or bomb · X — drop the bomb carried with rockets","C — 실은 로켓이나 폭탄 쏘기 · X — 로켓과 함께 실은 폭탄 떨어뜨리기","Rocket / bomb buttons above the gun button","기관총 버튼 위의 로켓 버튼"],
-  ["","","Rockets are fast and accurate and the only thing that cracks concrete pillboxes. Bombs wreck groups of buildings","로켓은 빠르고 정확해서 콘크리트 토치카를 부술 수 있습니다. 폭탄은 모여 있는 건물을 한꺼번에 부숩니다."],
+  ["ROCKETS","로켓","C — fire a rocket. Hold it to keep firing","C — 로켓 쏘기. 누르고 있으면 이어서 나갑니다.","Rocket button above the gun button. Hold it to keep firing","기관총 버튼 위의 로켓 버튼. 누르고 있으면 이어서 나갑니다."],
+  ["","","Only rockets crack concrete bunkers. Machine-gun bullets lose power beyond 400 m and vanish at 800 m","콘크리트 벙커는 로켓으로만 부서집니다. 기관총은 400m가 넘으면 약해지고 800m까지만 날아갑니다."],
   ["AUTO","자동","Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back","자동 버튼(또는 A): 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표를 누르면 다시 내가 조종합니다.","Auto button: the AI flies, fights, lands and rearms for you. Any arrow button takes control back","자동 버튼: 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표 버튼을 누르면 다시 내가 조종합니다."],
-  ["MISSIONS","미션","20 missions. Destroy every building and soldier on an island to capture it. Missions 5, 10, 15 and 20 end with a boss; mission 20 is very hard","미션은 20개입니다. 섬의 건물과 병사를 모두 없애면 점령합니다. 5·10·15·20번째 미션에는 보스가 나오고, 20번째는 아주 어렵습니다."],
+  ["MISSIONS","미션","16 missions, harder as you go. Destroy every building and soldier on an island to capture it","미션은 16개이고 갈수록 어려워집니다. 섬의 건물과 병사를 모두 없애면 점령합니다."],
   ["","","A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.","막사를 부수면 병사가 나와 부서진 벙커와 포를 고칩니다. 병사부터 쏘세요."],
-  ["ARSENAL","정비창","Main menu → Arsenal (U): tap a bay on the plane to buy and mount guns, rockets and bombs (5 tiers each), parts, or one of 3 airframes","메인화면 → 정비창(U): 비행기 그림의 베이를 눌러 기관총·로켓(각 5단계), 부품, 기체 3종을 사서 답니다."],
-  ["MONEY","돈","Earn money by destroying enemies and finishing missions","적을 부수고 미션을 끝내면 돈을 법니다."],
-  ["FINISH","마무리","After \"Mission complete\", land and ride the elevator down. You get 3 aircraft per mission.","\"미션 완료\"가 뜨면 착함해서 엘리베이터로 내려가세요. 미션마다 비행기는 3대입니다."],
+  ["ARSENAL","정비창","Main menu → Arsenal (U): tap a bay on the plane to buy and mount guns, rockets, engines and airframes. Sell what you don't need for half price","메인화면 → 정비창(U): 비행기 그림의 칸을 눌러 기관총·로켓·엔진·기체를 사서 답니다. 안 쓰는 물건은 반값에 팔 수 있습니다."],
+  ["MONEY","돈","Earn money by destroying enemies. Every finished mission also gives you a supply crate with money or gear","적을 부수면 돈을 법니다. 미션을 끝낼 때마다 돈이나 장비가 든 보급상자도 받습니다."],
+  ["FINISH","마무리","After \"Mission complete\", land and ride the elevator down. You have 3 aircraft for the whole campaign: lose them all and it starts over.","\"미션 완료\"가 뜨면 착함해서 엘리베이터로 내려가세요. 비행기는 모두 3대뿐이고, 다 잃으면 처음부터 다시 시작합니다."],
   ["KEYS","키","P pause · M sound · N wingman view · Esc main menu (press twice) · music and effects: Settings or the pause screen","P 일시정지 · M 소리 · N 동료기 화면 · Esc 메인화면(두 번) · 배경음악·효과음은 설정이나 일시정지 화면에서","Pause button · Main menu button (tap twice) · Wingman button: wingman view · music and effects: Settings or the pause screen","일시정지 버튼 · 메인화면 버튼(두 번) · 동료기 버튼: 동료기 화면 · 배경음악·효과음은 설정이나 일시정지 화면에서"]
 ];
 const HELP_SPLIT = 9;   // 조작법 첫 쪽: 비행·갑판·착함·무기 / 둘째 쪽: 자동·미션·정비창·돈·키
 function drawHelp(c) {
-  c.fillStyle = '#0a1524'; c.beginPath(); c.roundRect(36, 24, 888, 492, 16); c.fill(); c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.stroke();
+  panelBox(c, 36, 24, 888, 492, '#ffd23f');
   c.textAlign = 'center'; c.fillStyle = '#ffd23f'; c.font = '900 26px system-ui,sans-serif'; c.fillText('How to play', 480, 64);
   c.textAlign = 'left';
   const pg = G.help === 2 ? 1 : 0, ko = LANG === 'ko', items = HELP.slice(pg ? HELP_SPLIT : 0, pg ? HELP.length : HELP_SPLIT).map(([k, kk, en, kt, enT, ktT]) => [ko ? kk : k, IS_TOUCH && enT ? (ko ? ktT : enT) : (ko ? kt : en)]);
@@ -8032,8 +8043,8 @@ function drawHUD() {
   // 격납고 보급 화면은 drawHudFaded 에서 불투명하게 그린다
   if (G.paused && G.scene === 'play' && !G.quiet) {   // 일시정지 화면 (G.quiet: 시험용으로 화면 표시 없이 멈춤)
     c.fillStyle = 'rgba(6,14,26,0.55)'; c.fillRect(-OX - 10, -OY - 40, VW + 20, VH + 60);
-    c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px system-ui,sans-serif'; c.fillText(G.askQuit ? 'Go to the main menu?' : 'Paused', 480, G.askQuit ? 250 : 220);
-    c.font = '700 17px system-ui,sans-serif'; c.fillText(G.askQuit ? 'Tap Main menu again (or press Esc) to go · tap anywhere else to keep flying' : 'Tap the screen or press any key to continue', 480, G.askQuit ? 290 : 258);
+    const own = !G.askQuit && !hangarOpen(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px system-ui,sans-serif'; if (!own) c.fillText(G.askQuit ? 'Go to the main menu?' : 'Paused', 480, G.askQuit ? 250 : 220);
+    c.font = '700 17px system-ui,sans-serif'; if (!own) c.fillText(G.askQuit ? 'Tap Main menu again (or press Esc) to go · tap anywhere else to keep flying' : 'Tap the screen or press any key to continue', 480, G.askQuit ? 290 : 258);
     if (G.askQuit) { const b = BTN[0]; c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.roundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 11); c.stroke(); }
     c.textAlign = 'left';
   }

@@ -1479,7 +1479,7 @@ function stepArsenal(dt) {   // 매 순간: 불바다, 불붙은 표적·적기,
     if (Math.random() < dt * 9 * fade) { const x = cx + (Math.random() * 2 - 1) * hw; FX.push({ k: 'smoke', x, y: Math.max(0, gh(x)) + 4, vx: -2, vy: 6, life: 1.8, t: 0, s: 2.2 }); }
     for (const t of TARGETS) if (t.alive && t.type !== 'runway' && !SHIPS[t.type] && Math.abs(t.x - cx) < hw + (BOX[t.type] ? BOX[t.type].w / 2 : 4)) applyDmg(t, 1.6 * dt * (0.4 + 0.6 * fade) * (t.type === 'pill' || t.type === 'bunker' ? 0.2 : 1));   // 콘크리트 벙커는 불에 잘 견딘다
     for (const o of SOLD) if (o.alive && Math.abs(o.x - cx) < hw) killSoldier(o, cx);
-    for (const tr of TREES) if (tr.alive && Math.abs(tr.x - cx) < hw && Math.random() < dt * 0.8) { tr.alive = false; chips(tr.x, tr.y + 2, 6, ['#3a2a1a', '#7a5a36']); }
+    for (const tr of TREES) if (tr.alive && Math.abs(tr.x - cx) < hw && Math.random() < dt * 0.8) { treeDown(tr, cx); chips(tr.x, tr.y + 2, 6, ['#3a2a1a', '#7a5a36']); }
   }
   for (const t of TARGETS) if (t.alive && t.fireT > G.t) { applyDmg(t, 0.45 * dt); if (Math.random() < dt * 14) FX.push({ k: 'fire', x: t.x + (Math.random() - 0.5) * 6, y: t.y + 3 + Math.random() * 3, vx: 0, vy: 5, life: 0.7, t: 0, s: 1.4 }); }
   for (const e of ENE) if (!e.dead && e.burnT > G.t) { e.hp -= 0.35 * dt; if (Math.random() < dt * 18) FX.push({ k: 'fire', x: e.x, y: e.y, vx: 0, vy: 2, life: 0.5, t: 0, s: 1.3 }); if (e.hp <= 0) killEnemy(e); }
@@ -4618,7 +4618,10 @@ function hitTreeSeg(q, dt, any) {   // 빠른 로켓: 이번에 지나온 길 �
   return null;
 }
 function chips(x, y, n, cols, sz) { sz = sz || 1; for (let i = 0; i < n; i++) FX.push({ k: 'dirt', x: x + (Math.random() - 0.5) * 2, y, vx: (Math.random() - 0.5) * 16 * sz, vy: (4 + Math.random() * 12) * (0.7 + 0.3 * sz), life: 0.5 + Math.random() * 0.7, t: 0, s: (0.4 + Math.random() * 0.5) * sz, c: cols[i % cols.length] }); }
-function treeHit(t, d) { t.hp -= d; chips(t.x + t.lean * t.H, t.y + t.H * 0.85, 4, ['#4f8a3c', '#356b2c', '#7a5a36']); if (t.hp <= 0 && t.alive) { t.alive = false; chips(t.x, t.y + 1.5, 12, ['#4f8a3c', '#7a5a36', '#4b3621']); } }
+function treeDown(t, bx, burn) {   // 나무가 부러져 맞은 반대쪽으로 넘어간다. 폭발에 맞으면 한동안 불탄다
+  if (!t.alive) return; t.alive = false; t.fall = { t: G.t, d: Math.sign(t.x - bx) || 1 }; if (burn) t.burnT = G.t + 7 + Math.random() * 9;
+}
+function treeHit(t, d) { t.hp -= d; chips(t.x + t.lean * t.H, t.y + t.H * 0.85, 4, ['#4f8a3c', '#356b2c', '#7a5a36']); if (t.hp <= 0 && t.alive) { treeDown(t, p.x); chips(t.x, t.y + 1.5, 12, ['#4f8a3c', '#7a5a36', '#4b3621']); } }
 function dirtBurst(x, y, n) { chips(x, y + 0.3, Math.round(9 * n), ['#6e4e2c', '#8a6b43', '#4d3720', '#a8885a'], 2.3); FX.push({ k: 'dust', x: x - 1, y: y + 1, vx: -3, vy: 3, life: 0.9, t: 0 }); FX.push({ k: 'dust', x: x + 1, y: y + 1.5, vx: 2, vy: 4, life: 1.1, t: 0 }); }
 function applyDmg(t, d) {
   if (!t.alive || t.type === 'runway' || !Number.isFinite(d)) return;   // 활주로는 부서지지 않는다 (피해 값이 잘못되면 무시)
@@ -4669,7 +4672,7 @@ function explode(x, y, r, kind, sea) {
   damageAt(x, y, r, kind);
   if (kind !== 'none') for (const o of SOLD) if (o.alive && Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 8) killSoldier(o, x);
   if (kind !== 'none') for (const e of ENE) if (!e.dead && Math.hypot(e.x - x, e.y - y) <= r + 6) { e.hp -= kind === 'bomb' ? 16 : kind === 'rocket' ? 18 : 6; if (e.hp <= 0) killEnemy(e); }
-  if (!sea && gh(x) > 0) { dirtBurst(x, y, Math.max(2, r / 5)); if (kind !== 'none') for (const t of TREES) if (t.alive && Math.hypot(t.x - x, t.y - y) <= r) { t.alive = false; chips(t.x, t.y + 2, 10, ['#4f8a3c', '#7a5a36']); } }
+  if (!sea && gh(x) > 0) { dirtBurst(x, y, Math.max(2, r / 5)); if (kind !== 'none') for (const t of TREES) if (t.alive && Math.hypot(t.x - x, t.y - y) <= r) { treeDown(t, x, 1); chips(t.x, t.y + 2, 10, ['#4f8a3c', '#7a5a36']); } }
   sfx('boom', { k: kind === 'rocket' ? 'rocket' : kind === 'bomb' ? 'bomb' : 'none', r, sea, x });
 }
 const DECK_ARM = { deck: 1, taxi: 1 };   // 항모 갑판 위(착함 활주·이동 중)에도 무기 버튼을 보여 준다
@@ -5403,6 +5406,9 @@ function lowFlight(dt) {   // 낮게 날면 바다에서는 물보라가, 땅에
   if (R() < dt * 46 * k * FXQ()) { const x = p.x - s * (4 + R() * 12), y = Math.max(0, gh(x)); if (sea) { FX.push({ k: 'trail', x, y: 0.4 + R(), vx: p.vx * 0.12, vy: 2 + R() * 6 * k, life: 0.6 + R() * 0.5, t: 0, s: 0.8 + R() * 1.1 * k }); if (R() < 0.6) FX.push({ k: 'drop', x, y: 0.5, vx: p.vx * 0.2 + (R() - 0.5) * 12, vy: 7 + R() * 14 * k, life: 0.7 + R() * 0.4, t: 0, s: 0.14 + R() * 0.16 }); if (R() < 0.18) FX.push({ k: 'rip', x, y: 0, vx: 0, vy: 0, life: 1.1, t: 0, s: 7 + R() * 5 }); }
     else { FX.push({ k: 'dust', x, y: y + 0.8, vx: p.vx * 0.15, vy: 2 + R() * 5 * k, life: 0.7 + R() * 0.6, t: 0, s: 0.5 + R() * 0.5 }); if (R() < 0.5) FX.push({ k: 'dirt', x, y: y + 1, vx: p.vx * 0.25 + (R() - 0.5) * 10, vy: 6 + R() * 12, life: 0.8, t: 0, s: 0.45 + R() * 0.3, c: ['#4e8a34', '#6da848', '#3b6b2a'][Math.floor(R() * 3)] }); } }
 }
+const stumpSp = v => mipSprite('stump' + v, -1.4, -0.6, 1.4, 3, 40, g => {   // 부러진 밑동: 갈라진 속살과 나무껍질
+  const R = rngOf(640 + v), P = [[-0.75, -0.4], [-0.6, 0.9], [-0.55, 1.7 + R() * 0.5], [-0.32, 1.25], [-0.15, 2.1 + R() * 0.7], [0.05, 1.35], [0.22, 1.9 + R() * 0.6], [0.42, 1.1], [0.58, 1.5 + R() * 0.4], [0.62, 0.7], [0.8, -0.4]], l = g.createLinearGradient(-0.7, 0, 0.7, 0); l.addColorStop(0, '#a88a5e'); l.addColorStop(0.4, '#75583a'); l.addColorStop(1, '#33241a'); g.beginPath(); P.forEach(q => g.lineTo(q[0], q[1])); g.closePath(); g.fillStyle = l; g.fill(); g.save(); g.clip(); for (let i = 0; i < 40; i++) { const x = -0.8 + R() * 1.6, y = R() * 2; g.strokeStyle = R() < 0.5 ? 'rgba(30,20,12,0.5)' : 'rgba(214,184,136,0.35)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * 0.1, y + 0.3 + R() * 0.5); g.stroke(); } const m = g.createLinearGradient(0, 2.6, 0, 0.9); m.addColorStop(0, 'rgba(240,206,146,0.95)'); m.addColorStop(1, 'rgba(240,206,146,0)'); g.fillStyle = m; g.fillRect(-1, 0.9, 2, 2); g.restore();
+});
 function drawTree(c, t) {
   const sway = Math.sin(G.t * 1.3 + t.x) * 0.05 + gust(t.x, t.y), hurt = t.hp < t.hp0;
   if (!t.alive && t.fall && G.t - t.fall.t < TREE_FALL_T) {   // 방금 부러진 나무: 밑동을 축으로 밀린 쪽으로 점점 빨리 넘어간다
@@ -5412,10 +5418,10 @@ function drawTree(c, t) {
     return;
   }
   if (!t.alive) {   // 부러진 그루터기와 쓰러진 줄기
-    const fd = t.fall ? t.fall.d : 1;   // 쓰러진 쪽으로 줄기가 누워 있다
-    c.fillStyle = '#5e4628'; c.beginPath(); c.moveTo(t.x - 0.7, t.y - 0.3); c.lineTo(t.x - 0.6, t.y + 1.8); c.lineTo(t.x - 0.1, t.y + 1.3); c.lineTo(t.x + 0.2, t.y + 2.1); c.lineTo(t.x + 0.7, t.y - 0.3); c.closePath(); c.fill();
-    c.strokeStyle = '#6b5233'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(t.x + fd, t.y + 0.4); c.lineTo(t.x + t.H * 0.6 * fd, t.y + 0.2); c.stroke();
-    c.fillStyle = '#4d5a2a'; c.beginPath(); c.ellipse(t.x + t.H * 0.62 * fd, t.y + 0.8, t.r * 0.7, 0.9, 0, 0, 7); c.fill();
+    const fd = t.fall ? t.fall.d : 1, k = t.H / TV[t.kind][0], bl = t.fall ? G.t - t.fall.t - TREE_FALL_T : 9, bob = bl < 0.7 ? Math.sin(bl * 14) * 0.05 * (1 - bl / 0.7) : 0; if (t.vr === undefined) t.vr = Math.floor(Math.abs(Math.sin(t.x * 3.7)) * 1000) % 4;
+    c.save(); c.translate(t.x + fd * 0.5, t.y + 0.7); c.rotate(-fd * (Math.PI * 0.48 - bob)); c.scale(0.42 * k, k * 0.96); mipDraw(c, treeSprite(t.kind, t.vr, true)); c.restore();   // 누운 줄기와 시든 잎
+    c.save(); c.translate(t.x, t.y); mipDraw(c, stumpSp(Math.floor(fhs(t.x) * 3))); c.restore();
+    if (t.burnT > G.t) { const q = Math.min(1, (t.burnT - G.t) / 5); for (let i = 0; i < 4; i++) { const u = 0.15 + i * 0.26, h = (1.6 + fhs(t.x + i * 3.1) * 2.6) * (0.3 + 0.7 * q); if (fhs(i * 7.7 + t.x) > q + 0.45) continue; flame(c, t.x + fd * t.H * u, t.y + 0.4, h * 0.8, h, i + t.x % 5); } }
     return;
   }
   { if (t.vr === undefined) t.vr = Math.floor(Math.abs(Math.sin(t.x * 3.7)) * 1000) % 4; const k = t.H / TV[t.kind][0]; c.save(); c.fillStyle = 'rgba(8,16,10,0.3)'; c.beginPath(); c.ellipse(t.x + 0.6, t.y + 0.05, 1.8 * k, 0.28, 0, 0, 7); c.fill(); c.translate(t.x, t.y); c.transform(1, 0, t.lean + sway * 0.8 + Math.sin(G.t * 2.9 + t.x) * 0.006, 1, 0, 0); c.scale(t.vr % 2 ? -k : k, k); mipDraw(c, treeSprite(t.kind, t.vr, hurt)); c.restore(); return; }
@@ -5935,7 +5941,8 @@ function drawRuinFire(c, t) {   // 부서진 건물에 남은 불길: 시간이 
   for (let i = 0; i < n; i++) { const u = clamp(k * 1.7 - fhs(i * 3.3 + t.x) * 0.7, 0, 1); if (u <= 0) continue; const h = (2.2 + fhs(i * 7.1 + t.x) * 3.4) * (0.35 + 0.65 * u); flame(c, (fhs(i * 1.9 + t.x * 0.3) - 0.5) * w, 0.2 + fhs(i * 5) * 0.9, h * 0.75, h, i + t.x % 7); } c.restore();
 }
 function burnStep(dt) {   // 불타는 곳마다 검은 연기가 기둥처럼 오른다
-  const half = VW / cam.z / 2 + 90; for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > half) continue; const el = G.t - (t.deadT || -99), T = burnFor(t) + 10; if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; t.smT = (t.smT === undefined ? 1 : t.smT) + dt * (2.4 + w * 0.2) * (0.35 + 0.65 * k) * FXQ(); if (t.smT >= 1) { t.smT %= 1; FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * w * 0.5, y: t.y + 2 + Math.random() * 2, vx: 2 + Math.random() * 1.5, vy: 13 + w * 0.3 + Math.random() * 7, life: 4 + w * 0.12 + Math.random() * 3, t: 0, s: 1.8 + w * 0.1 + Math.random() * 1.6, c: 'black', gl: 0.3, up: 10 + w * 0.2 }); } if (Math.random() < dt * 3 * k * FXQ()) FX.push({ k: 'ember', x: t.x + (Math.random() - 0.5) * w * 0.6, y: t.y + 2, vx: (Math.random() - 0.3) * 7, vy: 9 + Math.random() * 10, life: 1 + Math.random(), t: 0, s: 0.12 }); }
+  const half = VW / cam.z / 2 + 90; for (const t of TREES) if (t.burnT > G.t && Math.abs(t.x - cam.x) < half && Math.random() < dt * 2.2 * FXQ()) { const u = Math.random(); FX.push({ k: 'smoke', x: t.x + (t.fall ? t.fall.d : 1) * t.H * u * 0.9, y: t.y + 2, vx: 1.5, vy: 7 + Math.random() * 4, life: 2.4 + Math.random() * 1.6, t: 0, s: 1 + Math.random(), c: 'dark', gl: 0.2, up: 7 }); }
+  for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > half) continue; const el = G.t - (t.deadT || -99), T = burnFor(t) + 10; if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; t.smT = (t.smT === undefined ? 1 : t.smT) + dt * (2.4 + w * 0.2) * (0.35 + 0.65 * k) * FXQ(); if (t.smT >= 1) { t.smT %= 1; FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * w * 0.5, y: t.y + 2 + Math.random() * 2, vx: 2 + Math.random() * 1.5, vy: 13 + w * 0.3 + Math.random() * 7, life: 4 + w * 0.12 + Math.random() * 3, t: 0, s: 1.8 + w * 0.1 + Math.random() * 1.6, c: 'black', gl: 0.3, up: 10 + w * 0.2 }); } if (Math.random() < dt * 3 * k * FXQ()) FX.push({ k: 'ember', x: t.x + (Math.random() - 0.5) * w * 0.6, y: t.y + 2, vx: (Math.random() - 0.3) * 7, vy: 9 + Math.random() * 10, life: 1 + Math.random(), t: 0, s: 0.12 }); }
 }
 function campShot(c, t) {   // 막사와 둘레의 야영지는 한 장에 담아 두고 6프레임마다 새로 그린다 (멀리서는 차이가 보이지 않고 훨씬 가볍다)
   const m = c.getTransform(), k = Math.hypot(m.a, m.b), W2 = 128, H2 = 32, w = Math.ceil(W2 * k), h = Math.ceil(H2 * k); let S = t.shot; if (!S) { S = document.createElement('canvas'); Object.defineProperty(t, 'shot', { value: S, enumerable: false, configurable: true, writable: true }); S.n = -99; }

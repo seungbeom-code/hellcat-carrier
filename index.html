@@ -2554,7 +2554,7 @@ function drawChat(m) {
     chatWrap(c, l.text, CHAT_W - 34 - tagW).forEach((t, k) => rows.push({ l, t, k, a, tagW }));
   }
   while (rows.length > 7) rows.shift();   // 너무 길면 오래된 줄부터 자른다
-  const bottom = elevBtnOn() && p.mode === 'taxi' ? ELEV_BTN.y - 8 : landBtnOn() ? LANDBTN.y - 8 : 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
+  const bottom = elevBtnOn() && p.mode === 'taxi' ? ELEV_BTN.y - 8 : 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
   const boxA = Math.max(...rows.map(r => r.a));
   c.globalAlpha = boxA; c.fillStyle = 'rgba(6,14,26,0.38)'; c.beginPath(); c.roundRect(x0, y0, CHAT_W, h, 10); c.fill();   // 반투명 바탕
   c.strokeStyle = 'rgba(170,205,255,0.18)'; c.lineWidth = 1; c.stroke();
@@ -3618,22 +3618,6 @@ function makeTargets(M) {
 }
 const isOpen = t => ((G.t + t.x * 0.37) % 9) < 4;   // 동굴 포대 문이 열린 때
 function defPct() { const M = G.cur; let tot = 0, al = 0; for (const t of TARGETS) if (DEF_W[t.type] && t.isl === M.cap) { tot += DEF_W[t.type]; if (t.alive) al += DEF_W[t.type]; } return tot ? al / tot * 100 : 0; }
-function landBtnOn() { return false; }   // 상륙 단계 대신 섬의 일본군을 모두 소탕하면 탈환
-function startLanding() {
-  if (!landBtnOn()) return;
-  const M = G.cur; G.land = { prog: 0, str: 100, tk: 3, tn: 0 }; G.m.runwayFirst = !TARGETS.some(t => t.type === 'runway' && t.alive);
-  if (M.landWaves) spawnWave(M.landWaves);
-  sfx('flag'); G.toast = { text: 'Landing begins! Marines head for the beach', grade: 'green', until: G.t + 4 };
-}
-function landStep(dt, M) {
-  const L = G.land, s = ISLANDS[M.cap];
-  const def = TARGETS.filter(t => DEF_W[t.type] && t.isl === M.cap && t.alive).length, tk = TARGETS.filter(t => t.type === 'tank' && t.alive).length;
-  if (M.tanks) { L.tk -= dt; if (L.tk <= 0 && L.tn < M.tanks) { const t = { type: 'tank', x: s.a + 40 + L.tn * 30, y: gh(s.a + 40 + L.tn * 30), hp: HP.tank, hp0: HP.tank, alive: true, burn: 0, fire: 0, deadT: 0, isl: M.cap }; TARGETS.push(t); L.tn++; L.tk = 9; G.toast = { text: 'Enemy tanks counterattack!', grade: 'brown', until: G.t + 3 }; } }
-  L.prog += dt * 2.8 * Math.max(0.25, 1 - 0.1 * def) * (tk ? 0.6 : 1);
-  L.str -= dt * (0.3 * def + 0.5 * tk);
-  if (L.prog >= 100) { L.prog = 100; G.m.flag = G.t; G.toast = { text: 'The flag is up on the summit!', grade: 'green', until: G.t + 5 }; }
-  else if (L.str <= 0) { G.land = null; G.toast = { text: 'Landing failed. Destroy more defenses and try again', grade: 'brown', until: G.t + 5 }; }
-}
 function rwPk(t) {   // 활주로에 대기 중인 적기들: 이륙 방향(항모 쪽)을 보고 활주로 뒤쪽에 줄지어 서 있다
   if (!t.pk) { t.pf = (G.holdX >= t.x) ? 1 : -1; { const OP = (G.cur && G.cur.lvl) || 1, n = G.cur && G.cur.afN ? G.cur.afN : 5; t.pk = Array.from({ length: n }, (_, i) => ({ x: -t.pf * (40 + 30 * i), v: 0, st: 'park', lv: enemyLv(null, OP) })); } t.pk.f = t.pf; }
   return t.pk;
@@ -4031,7 +4015,6 @@ function missionStep(dt) {
   }
   for (const t of TARGETS) if (CLS(t.type) === 'cv' && t.alive) { t.launch -= dt; if (t.launch <= 0) { t.launch = 22 + Math.random() * 10; if (ENE.filter(e => !e.dead).length < eneMax()) spawnEnemy(ZR, t.x, 22); } }   // 적 항모가 전투기를 발진
   G.dark = M.tint === 'night' ? clamp((m.t - 40) / 160, 0, 0.5) : M.tint === 'dusk' ? 0.1 + clamp(m.t / 600, 0, 0.2) : 0;
-  if (G.land) landStep(dt, M);
   soldierStep(dt); islandStep();
   if (G.tick && G.tick.length) { const T = G.tick[0]; if (T.t0 === undefined) T.t0 = G.t; if (G.t - T.t0 > 6) G.tick.shift(); }   // 속보 한 줄은 6초 동안 보인다
   if (G.carrierHp < 70 && Math.abs(ship.x + DECK_L / 2 - cam.x) < VW / cam.z + DECK_L / 2 && Math.random() < dt * 6) FX.push({ k: 'smoke', x: ship.x + 40 + Math.random() * (DECK_L - 90), y: DECK_Y + 2, vx: ship.v - 6, vy: 5, life: 1.6, t: 0, s: 2 + Math.random() * 2 });
@@ -5991,18 +5974,6 @@ function drawTargets(c) {
     world(t.x, t.y + (sea ? (dead ? -sink * 16 : Math.sin(G.t * 2 + t.x) * 0.5) : 0), () => { if (sea) { if (dead) c.rotate(-sink * 0.35); c.scale(t.dir < 0 ? -SK[t.type] : SK[t.type], SK[t.type]); } else if (t.type === 'aa') c.scale(1.8, 1.8); else if (t.type === 'pill') c.scale(3, 3); else if (t.type === 'tank') c.scale(2.5, 2.5); else if (t.type === 'fuel' || t.type === 'radar') c.scale(2, 2); if (!dead && LOWERS[t.type]) { t.hk = lerp(t.hk === undefined ? 1 : t.hk, hFac(t), 0.12); c.scale(1, t.hk); } if (!dead && t.type === 'barracks' && cam.z < 2.6) campShot(c, t); else drawTarget(c, t, dead); if (dead && !sea) drawRuinFire(c, t); });
   }
 }
-function drawLanding(c) {
-  const M = G.m && G.cur; if (!M || M.goal !== 'capture' || !(G.land || G.m.flag)) return;
-  const s = ISLANDS[M.cap], cx = (s.a + s.b) / 2;
-  world(0, 0, () => {
-    const L = G.land;
-    if (L) {
-      if (L.prog < 15) { for (let k = 0; k < 3; k++) { const bx = s.a - 220 + L.prog / 15 * 200 - k * 36; c.fillStyle = '#78858f'; c.fillRect(bx - 4, 0.2, 8, 1.6); c.fillStyle = '#6a8f3a'; c.fillRect(bx - 2, 1.8, 4, 1.1); } }
-      else { const f = (L.prog - 15) / 85; for (let k = 0; k < 8; k++) { const x = s.a + f * (cx - s.a) - k * 7; if (x < s.a - 8) continue; const y = gh(x) + 0.7; c.fillStyle = '#6a8f3a'; c.fillRect(x - 0.4, y, 0.8, 1.6); c.fillStyle = '#d8c9a0'; c.beginPath(); c.arc(x, y + 2, 0.5, 0, 7); c.fill(); } }
-    }
-    if (G.m.flag) { const top = gh(cx), rise = clamp((G.t - G.m.flag) / 2, 0, 1) * 5; c.fillStyle = '#ddd'; c.fillRect(cx - 0.2, top, 0.4, 9); c.fillStyle = '#b22234'; c.fillRect(cx + 0.2, top + 3.6 + rise, 4.4, 2.4); c.fillStyle = '#fff'; c.fillRect(cx + 0.2, top + 4.4 + rise, 4.4, 0.5); c.fillRect(cx + 0.2, top + 5.4 + rise, 4.4, 0.5); c.fillStyle = '#3c3b6e'; c.fillRect(cx + 0.2, top + 4.4 + rise, 1.8, 1.6); }
-  });
-}
 function drawZero(c, type) {   // 적기 옆모습: 설계도로 미리 그려 둔 그림 + 도는 프로펠러
   const K = APL[type] || APL.zero, sc = ESC[type] || 1; c.scale(sc, sc); apSide(c, K);
   if (K.eng2) apProp(c, K, 1, 6.05, -0.65); else apProp(c, K, 1);
@@ -6160,7 +6131,6 @@ function drawProj(c) {
   c.lineCap = 'butt';
 }
 const FIRE = [{ k: 'gun', x: 250, y: 456, w: 105, h: 60, label: 'Gun', key: 'Space' }, { k: 'rocket', x: 362, y: 456, w: 105, h: 60, label: 'Rocket', key: 'C' }, { k: 'bomb', x: 474, y: 456, w: 105, h: 60, label: 'Bomb', key: 'C' }, { k: 'torp', x: 586, y: 456, w: 105, h: 60, label: 'Torpedo', key: 'C' }];
-const LANDBTN = { x: 330, y: 392, w: 300, h: 50 };
 
 // 첫 화면: 2번 작전 섬 위에서 자동으로 날아다니며 싸우는 데모
 // ───────── 게임 중 저장: 일시정지하거나 다른 앱으로 가거나 꺼지면 지금 상태를 통째로 저장하고, 다음에 켜면 바로 그 자리에서 이어 한다 ─────────
@@ -7128,7 +7098,6 @@ cv.addEventListener('pointerdown', e => {
   if (G.paused && !G.askQuit && !G.quiet && IS_TOUCH && inR(m, VIB_BTN)) { VIBE = !VIBE; try { localStorage.setItem('hellcat-vib', VIBE ? '1' : '0'); } catch (_) {} if (VIBE) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} } sfx('click'); return; }
   if (G.paused && !G.askQuit && !G.quiet) { const cb = CHEAT_BTN.find(b => inR(m, b)); if (cb) { if (cb.act) cheatBosses(); else cheatSet(cb.k, !CHEAT[cb.k]); return; } }   // 일시정지 화면의 치트 버튼 (게임은 계속 멈춰 있다)
   if (G.paused) { const quit = G.askQuit && inR(m, BTN[0]); G.paused = false; G.askQuit = false; if (quit) goMenu(); return; }   // 멈춘 동안에는 어디를 눌러도 다시 시작 (나가기를 물은 뒤 Ops 를 또 누르면 나간다)
-  if (landBtnOn() && inR(m, LANDBTN)) { startLanding(); return; }
   if (hangarOpen()) { if (G.upg) arsTap(m); else shopTap(m); return; }
   if (!G.paused && logBoxTap(m)) return;   // 기록창
   if (elevBtnOn() && inR(m, ELEV_BTN)) { startLift(); return; }
@@ -7884,7 +7853,7 @@ function drawWorld() {
     }
     c.lineCap = 'butt';
   }
-  drawIsland(c); drawLightBeams(c); drawDepots(c); drawTargets(c); drawRecon(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c); drawLanding(c);
+  drawIsland(c); drawLightBeams(c); drawDepots(c); drawTargets(c); drawRecon(c); drawBalloons(c); drawEnemyRockets(c); drawBigs(c); drawSoldiers(c);
   drawFlares(c); drawVapor(c); drawShip();
   drawWrecks(c);
   // 플레이어 기체
@@ -8172,7 +8141,6 @@ function drawHUD() {
     c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Elevator down (Space)', b.x + b.w / 2, b.y + 34);
   }
   // 알림·속보·아이템·안내는 drawChat 이 아래쪽 채팅창에 그린다
-  if (!wv && landBtnOn()) { const b = LANDBTN; c.fillStyle = 'rgba(40,120,70,0.94)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = '#9ef0b8'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Start landing (V)', b.x + b.w / 2, b.y + 32); }
   if (!wv && (p.mode === 'air' || onDeckArm())) fireBtns().forEach(b => {   // 발사 버튼 (갑판 위에서도 보인다: 기관총·로켓은 기수가 수평 이상일 때만, 폭탄·어뢰는 날 때만)
     const n = b.k === 'gun' ? p.ammo.gun : b.k === 'rocket' ? p.ammo.rk : b.k === 'torp' ? (p.ammo.tp || 0) : p.ammo.bm, can = p.mode === 'air' || ((b.k === 'gun' || b.k === 'rocket') && deckArmOk()); let live = can && (b.k === 'gun' ? !p.ovh && n >= gunPer() : n > 0);
     const held = can && (b.k === 'gun' ? (keys.Space || keys.KeyZ || touch.on.gun > 0) && !p.ovh : b.k === 'rocket' ? touch.on.rocket > 0 : b.k === 'bomb' ? touch.on.bomb > 0 : false);

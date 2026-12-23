@@ -773,7 +773,7 @@ function hurtSmoke(o, x, y, burn) {   // 다친 비행기가 끌고 가는 이�
 }
 const FXG = { spark: 32, dirt: 26, ember: 17, drop: 26, case: 30, shard: 15 };
 function stepFx(dt) {
-  burnStep(dt); lowFlight(dt);
+  burnStep(dt); lowFlight(dt); deckFx(dt);
   faunaStep(dt);
   stepWrecks(dt);
   if (G.burn && G.t < G.burn.until && G.t >= G.burn.next) {   // 잔해에서 연기와 불이 계속 오른다
@@ -5316,6 +5316,12 @@ const GUST = [];
 function gust(x, y) {   // 나무를 흔드는 바람: 폭발은 바깥쪽으로 확 밀었다가 출렁이며 돌아오고, 낮게 나는 비행기는 끌고 가듯 휘게 한다
   let a = 0; for (let i = GUST.length - 1; i >= 0; i--) { const q = GUST[i], el = G.t - q.t; if (el > 2.6 || el < 0) { GUST.splice(i, 1); continue; } const d = x - q.x, R2 = q.r * 5; if (Math.abs(d) > R2) continue; const e2 = el - Math.abs(d) / 260; if (e2 < 0) continue; a += (Math.sign(d) || 1) * 0.55 * (1 - Math.abs(d) / R2) * Math.exp(-e2 * 1.9) * Math.cos(e2 * 7); }
   if (p.mode === 'air') { const d = x - p.x, h = p.y - y; if (h < 60 && Math.abs(d) < 70) a += Math.sign(p.vx) * 0.32 * (1 - h / 60) * (1 - Math.abs(d) / 70) * Math.min(1, Math.abs(p.vx) / 90) * (0.75 + 0.25 * Math.sin(G.t * 23 + x)); } return clamp(a, -0.6, 0.6);
+}
+function deckFx(dt) {   // 착함: 바퀴가 닿는 순간 하얀 고무 연기, 갈고리가 갑판을 긁으며 불꽃. 이륙: 프로펠러 바람에 물기가 뒤로 날린다
+  const was = p.pmFx; p.pmFx = p.mode; if (p.mode !== 'deck') return; const R = Math.random, sp = Math.abs(p.vr || 0), s = Math.sign(p.vr || p.vx || 1), gx = p.x + s * 2, gy = p.y - 2.9;
+  if (was === 'air') { for (let i = 0; i < 16 * FXQ(); i++) FX.push({ k: 'trail', x: gx - s * R() * 5, y: gy + R() * 0.8, vx: s * sp * (0.25 + R() * 0.35), vy: 1 + R() * 4, life: 0.7 + R() * 0.7, t: 0, s: 0.7 + R() * 0.9 }); p.tdT = G.t; }
+  const age = G.t - (p.tdT === undefined ? -9 : p.tdT); if (age < 2.5 && sp > 10) { if (R() < dt * 34) FX.push({ k: 'spark', x: p.x - s * 7.4, y: gy + 0.1, vx: s * sp * 0.35 - s * (2 + R() * 16), vy: 3 + R() * 10, life: 0.18 + R() * 0.24, t: 0, s: 0.07 }); if (R() < dt * 24 * FXQ()) FX.push({ k: 'trail', x: gx, y: gy + R() * 0.4, vx: s * sp * 0.3, vy: 1 + R() * 2, life: 0.5 + R() * 0.4, t: 0, s: 0.5 + R() * 0.5 }); }
+  else if (sp > 8 && (p.thr || 0) > 0.5 && R() < dt * 26 * FXQ()) FX.push({ k: 'trail', x: p.x - s * (5 + R() * 6), y: gy + R() * 0.5, vx: -s * (10 + R() * 18), vy: 0.6 + R() * 2, life: 0.4 + R() * 0.35, t: 0, s: 0.35 + R() * 0.45 });
 }
 function lowFlight(dt) {   // 낮게 날면 바다에서는 물보라가, 땅에서는 먼지와 풀잎이 일어난다
   if (p.mode !== 'air') return; const V = Math.abs(p.vx), g = gh(p.x), sea = g <= 0, h = p.y - Math.max(0, g); if (h > 26 || V < 45 || Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 20) return; const k = (1 - h / 26) * Math.min(1, V / 110), s = Math.sign(p.vx), R = Math.random;

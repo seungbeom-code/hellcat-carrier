@@ -5235,15 +5235,19 @@ function hillPaint(g, W2, HH, N, base, sky, t, sd) {   // 먼 산: 골짜기마�
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
 }
 const FCL = [];
+function farShapes() { if (!FCL.length) for (let i = 0; i < 5; i++) { const R = rngOf(6100 + i * 37), w = 150 + R() * 130, h = w * (0.26 + R() * 0.14), n = 7 + Math.floor(R() * 4), puffs = []; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; puffs.push({ dx: u * w * 0.44 + (R() - 0.5) * w * 0.08, dy: (1 - u * u) * h * 0.4 * (0.5 + R()), r: h * (0.4 + R() * 0.35) * (1 - 0.4 * Math.abs(u)) }); } FCL.push({ x: 700 + i * 211, w, h, puffs, cv: null, s: 0.42 + R() * 0.3, y: 34 + R() * 34 }); } }
+function warmFar(M) {   // 먼 산과 구름은 보급 화면에 있는 동안 미리 만든다
+  const c = document.createElement('canvas').getContext('2d'), ok = () => G.cur === M; for (const l of [0, 1]) WARM.push(() => { if (ok()) drawFarHills(c, l); }); for (let i = 0; i < 5; i++) WARM.push(() => { if (ok()) { farShapes(); cloudSprite(FCL[i], G.m ? G.cur.tint : 'day'); } }); for (let k = 0; k < 3; k++) WARM.push(() => { if (ok()) escSp(k, G.m ? G.cur.tint : 'day'); });
+}
 function drawFarClouds(c) {   // 수평선 위 먼 뭉게구름 띠: 아주 멀어서 천천히 흐르고 하늘빛이 섞인다
-  const tint = G.m && G.cur ? G.cur.tint : 'day', span = VW / cam.z, q = 0.1; if (!FCL.length) for (let i = 0; i < 5; i++) { const R = rngOf(6100 + i * 37), w = 150 + R() * 130, h = w * (0.26 + R() * 0.14), n = 7 + Math.floor(R() * 4), puffs = []; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; puffs.push({ dx: u * w * 0.44 + (R() - 0.5) * w * 0.08, dy: (1 - u * u) * h * 0.4 * (0.5 + R()), r: h * (0.4 + R() * 0.35) * (1 - 0.4 * Math.abs(u)) }); } FCL.push({ x: 700 + i * 211, w, h, puffs, cv: null, s: 0.42 + R() * 0.3, y: 34 + R() * 34 }); }
+  const tint = G.m && G.cur ? G.cur.tint : 'day', span = VW / cam.z, q = 0.1; farShapes();
   const gap = 170, P = gap * 10, off = cam.x * (1 - q) + G.t * 0.7, i0 = Math.floor((cam.x - span / 2 - 150 - off) / gap), i1 = Math.ceil((cam.x + span / 2 + 150 - off) / gap); c.save(); c.globalAlpha = tint === 'night' ? 0.4 : 0.55;
   for (let i = i0; i <= i1; i++) { const h = fhs(i * 7.31 + 3), cl = FCL[Math.floor(h * 4.99)], cv = cloudSprite(cl, tint), k = cl.s * (0.75 + 0.6 * fhs(i * 3.1)) / cl.PX, x = i * gap + off + (h - 0.5) * 90, y = cl.y + fhs(i * 5.7) * 30; c.save(); c.translate(x, y); c.scale(k, -k); c.drawImage(cv, -cv.width / 2, -cv.height / 2); c.restore(); }
   c.restore();
 }
-function drawFarHills(c) {
+function drawFarHills(c, only) {   // only: 미리 만들 때 층 번호 (0, 1)
   if (!G.cur) return; const half = VW / cam.z / 2, tn = TINTS[G.m ? G.cur.tint : 'day'], sky = aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), n1 = nzLat(33);
-  ISLANDS.forEach((s, k) => { const m = (s.a + s.b) / 2, w = (s.b - s.a) * 0.42; for (const [f, h, t, sd] of [[0.55, 1.0, 0.74, 3], [0.75, 0.62, 0.55, 9]]) { const cx = cam.x + (m - cam.x) * f, a = cx - w * (1.1 - f * 0.2), b = cx + w * (1.1 - f * 0.2); if (a > cam.x + half || b < cam.x - half) continue;
+  ISLANDS.forEach((s, k) => { const m = (s.a + s.b) / 2, w = (s.b - s.a) * 0.42; for (const [f, h, t, sd] of [[0.55, 1.0, 0.74, 3], [0.75, 0.62, 0.55, 9]]) { const cx = cam.x + (m - cam.x) * f, a = cx - w * (1.1 - f * 0.2), b = cx + w * (1.1 - f * 0.2); if (only === undefined ? a > cam.x + half || b < cam.x - half : (f < 0.6 ? 0 : 1) !== only) continue;
     const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (G.cur.tint || ''), W2 = b - a, HH = 58 * h, M = mipSprite(key, 0, 0, W2, HH * 1.3 + 4, Math.min(1.6, 2000 / W2), g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.1 + 1.18 * Math.pow(nz2(n1, x / 210 + k * 7 + sd, sd, 64) * 0.58 + (1 - Math.abs(nz2(n1, x / 74 + sd, sd + 4, 64) - 0.5) * 2) * 0.27 + (1 - Math.abs(nz2(n1, x / 27, sd + 8, 64) - 0.5) * 2) * 0.12 + nz2(n1, x / 7, sd + 12, 64) * 0.03, 1.9)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; hillPaint(g, W2, HH, N, base, sky, t, k * 7 + sd); });
     c.save(); c.translate(a, -0.5); mipDraw(c, M); c.restore(); } });
 }
@@ -7791,7 +7795,7 @@ function drawShip0(front) {
 // ───────── 구름: 숨을 수 있다. 구름 속에서는 적이 나를 못 보고(쏘지 않는다), 구름 속 적기도 안 보인다 ─────────
 const CLOUDS = [], CLOUD_COL = { day: ['rgba(255,255,255,', 'rgba(192,204,222,'], dawn: ['rgba(255,242,232,', 'rgba(206,178,180,'], dusk: ['rgba(255,228,212,', 'rgba(178,150,168,'], night: ['rgba(96,108,134,', 'rgba(44,52,72,'] };
 function makeClouds(M) {
-  if (M) warmUp();
+  if (M) { warmFar(M); warmUp(); }
   CLOUDS.length = 0; CLOUDS.M = M; const R = rngOf((((M && M.seed) || 7) ^ 0x51ed) >>> 0);
   const a = (G.map ? G.map.a : -2000) - 1500, b = (G.map ? G.map.b : 9000) + 1500;
   for (let x = a + R() * 600; x < b; x += 500 + R() * 900) {

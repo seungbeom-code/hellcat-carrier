@@ -2322,7 +2322,7 @@ function drawGlide(c) {   // 착함 유도등: 항모로 다가갈 때 비행기
 function drawRain(c) {   // 비: 멀고 가까운 세 겹의 빗줄기가 비행 방향에 따라 기울고, 수면에는 빗방울이 튄다
   const t = performance.now() / 1000, x0 = -OX, y0 = -OY, w = VW, h = VH, ax = 0.16 - 0.95 * clamp((p.mode === 'air' ? p.vx : 0) / 190, -1, 1), seaY = sy(0); c.save(); c.lineCap = 'round';
   for (const [n0, L, sp, lw, al, z] of [[90, 11, 1.1, 0.7, 0.2, 1], [60, 22, 1.7, 1.1, 0.27, 2], [22, 46, 2.6, 1.8, 0.2, 3]]) { const n = Math.round(n0 * (IS_TOUCH ? 0.6 : 1)), H2 = h + L * 2, k = 1 / Math.hypot(ax, 1); c.strokeStyle = 'rgba(206,220,238,' + al + ')'; c.lineWidth = lw; c.beginPath(); for (let i = 0; i < n; i++) { const a = fhs(i * 7.17 + z * 31), b = fhs(i * 3.31 + z * 17), yy = ((t * sp * (0.85 + 0.3 * b) + a) % 1) * H2 - L, xx = (((b * 977.7 + ax * yy) % w) + w) % w; c.moveTo(x0 + xx, y0 + yy); c.lineTo(x0 + xx - ax * L * k, y0 + yy - L * k); } c.stroke(); }
-  if (seaY < H + OY - 6) { const n = IS_TOUCH ? 26 : 46, dh = H + OY - seaY; c.strokeStyle = 'rgba(226,240,250,0.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < n; i++) { const u = t * 2.6 + fhs(i * 5.1), q = Math.floor(u), f = u - q, X = x0 + fhs(q * 1.7 + i * 9.3) * w, v = fhs(q * 2.9 + i * 4.7), Y = seaY + 3 + v * v * dh, r = (1.5 + 5 * f) * (0.7 + v); if (gh(cam.x + (X - W / 2) / cam.z) > 0 && v < 0.12) continue; c.moveTo(X + r, Y); c.ellipse(X, Y, r, r * 0.3, 0, 0, 6.283); if (f < 0.4) { c.moveTo(X, Y); c.lineTo(X, Y - 5 * (0.4 - f) * (1 + v) * 2); } } c.stroke(); }
+  if (seaY < H + OY - 6) { const n = IS_TOUCH ? 26 : 46, dh = H + OY - seaY; c.strokeStyle = 'rgba(226,240,250,0.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < n; i++) { const u = t * 2.6 + fhs(i * 5.1), q = Math.floor(u), f = u - q, X = x0 + fhs(q * 1.7 + i * 9.3) * w, v = fhs(q * 2.9 + i * 4.7), Y = seaY + 3 + v * v * dh, r = (1 + 3.4 * f) * (0.4 + 0.8 * v); if (gh(cam.x + (X - W / 2) / cam.z) > 0 && v < 0.12) continue; c.moveTo(X + r, Y); c.ellipse(X, Y, r, r * 0.3, 0, 0, 6.283); if (f < 0.4) { c.moveTo(X, Y); c.lineTo(X, Y - 5 * (0.4 - f) * (1 + v) * 2); } } c.stroke(); }
   if (G.boltA > 0.02) { c.fillStyle = 'rgba(226,236,255,' + (0.3 * G.boltA).toFixed(3) + ')'; c.fillRect(x0, y0, w, h); } c.restore();
 }
 const isStorm = () => !!(G.cur && G.cur.rain && G.cur.reg !== 'winter' && (G.scene === 'play' || G.scene === 'title')), cloudTint = () => isStorm() ? 'storm' : G.m && G.cur ? G.cur.tint : 'day';
@@ -5136,7 +5136,7 @@ function texMake(key, N, fn) {   // 256×256 질감 한 장: 높이(빛)와 색 
 }
 const WARM = []; let warmOn = false;
 function warmUp(reg) {   // 무거운 그림들은 갑판에 있는 동안 조금씩 미리 만들어 둔다 (전투 중에 화면이 끊기지 않게)
-  const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(seaStrip); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
+  const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); for (let v = 0; v < 8; v++) W(seaStrip); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
   W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(elevSp); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
   if (warmOn) return; warmOn = true; const go = () => { const f = WARM.shift(); if (!f) { warmOn = false; return; } try { f(); } catch (_) {} setTimeout(go, IS_PHONE ? 40 : 14); }; setTimeout(go, 200);
 }
@@ -5202,28 +5202,31 @@ function drawLand(c, s, half) {   // 보이는 조각을 그린다. 아직 없�
 }
 // 섬 뒤로 겹쳐 보이는 먼 산줄기: 멀수록 하늘빛에 묻힌다 (천천히 움직인다)
 // ───────── 하늘과 바다: 해·달과 빛무리, 원근이 있는 잔물결 (가까울수록 크고 빨리 흐른다) ─────────
-function seaTex() {
-  if (TEX.sea) return TEX.sea; const W2 = 512, H2 = 256, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data, a = nzLat(41), b = nzLat(42), d = nzLat(43);
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const n = nz2(a, x / 16, y / 4, 32) * 0.5 + nz2(b, x / 8 + y * 0.03, y / 2, 64) * 0.3 + nz2(d, x / 32, y / 8, 16) * 0.35, r = 1 - Math.abs(n / 1.15 - 0.5) * 2, i = (y * W2 + x) * 4; if (r > 0.86) { D[i] = D[i + 1] = D[i + 2] = 255; D[i + 3] = Math.min(165, (r - 0.87) * 1250); } else { const q = clamp((0.62 - n) * 2.2, 0, 1); D[i] = 2; D[i + 1] = 20; D[i + 2] = 44; D[i + 3] = q * 92; } }
-  g.putImageData(im, 0, 0); return (TEX.sea = cv);
-}
 const SUNP = { day: [0.76, 0.14, '255,250,225', 0.55, 0], dawn: [0.24, 0.78, '255,205,150', 0.95, 1], dusk: [0.74, 0.8, '255,170,95', 1, 1], night: [0.72, 0.2, '210,225,255', 0.42, 2] };
 function drawSunSky(c, seaY) {   // 해(달)와 지평선의 뿌연 빛
   const t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, X = -OX + VW * S[0], h = Math.max(60, seaY + OY), Y = -OY + (S[4] === 1 ? Math.max(0.3 * H, h - 90 - 0.02 * h) : h * S[1]), R = S[4] === 1 ? 420 : 300;
   if (Y < H + OY) { if (S[4] === 2) { c.fillStyle = 'rgba(230,238,255,0.8)'; for (let i = 0; i < 60; i++) { const q = fhs(i * 3.1), y = fhs(i * 7.7) * h * 0.8 - OY; c.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(G.t * 0.7 + i)); c.fillRect(-OX + q * VW, y, 1.4, 1.4); } c.globalAlpha = 1; }
-    const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(' + S[2] + ',' + S[3] + ')'); g.addColorStop(0.12, 'rgba(' + S[2] + ',' + S[3] * 0.5 + ')'); g.addColorStop(0.4, 'rgba(' + S[2] + ',' + S[3] * 0.17 + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); c.fillStyle = S[4] === 2 ? 'rgba(236,242,255,0.95)' : 'rgba(255,252,238,' + (S[4] ? 0.95 : 0.9) + ')'; c.beginPath(); c.arc(X, Y, S[4] === 2 ? 15 : S[4] ? 26 : 17, 0, 7); c.fill(); }
+    const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(' + S[2] + ',' + S[3] + ')'); g.addColorStop(0.12, 'rgba(' + S[2] + ',' + S[3] * 0.5 + ')'); g.addColorStop(0.4, 'rgba(' + S[2] + ',' + S[3] * 0.17 + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); if (!isStorm()) c.fillStyle = S[4] === 2 ? 'rgba(236,242,255,0.95)' : 'rgba(255,252,238,' + (S[4] ? 0.95 : 0.9) + ')'; c.beginPath(); c.arc(X, Y, S[4] === 2 ? 15 : S[4] ? 26 : 17, 0, 7); c.fill(); }
   if (seaY > -OY && seaY < H + OY + 200) { const g = c.createLinearGradient(0, seaY - 150, 0, seaY); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(1, 'rgba(' + S[2] + ',' + (t === 'night' ? 0.1 : 0.34) + ')'); c.fillStyle = g; c.fillRect(-OX, seaY - 150, VW, 150); }
   return X;
 }
-function seaStrip() {
-  if (TEX.seaS) return TEX.seaS; const src = seaTex(), n = 8, hh = 30, cv = document.createElement('canvas'); cv.width = 512; cv.height = n * hh; const g = cv.getContext('2d'), t2 = document.createElement('canvas'); t2.width = 512; t2.height = hh; const h = t2.getContext('2d'), l = h.createLinearGradient(0, 0, 0, hh); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.5, 'rgba(0,0,0,1)'); l.addColorStop(1, 'rgba(0,0,0,0)');
-  for (let i = 0; i < n; i++) { h.globalCompositeOperation = 'copy'; h.drawImage(src, 0, i * 28, 512, hh, 0, 0, 512, hh); h.globalCompositeOperation = 'destination-in'; h.fillStyle = l; h.fillRect(0, 0, 512, hh); g.drawImage(t2, 0, i * hh); } return (TEX.seaS = cv);
+function seaStrip() {   // 바다 결 여덟 줄: 여러 방향 너울의 높이를 더해 기울기로 하늘빛 반사와 그늘을 칠하고, 뾰족한 마루에 물거품을 얹는다
+  const W2 = 1024, n = 8, hh = 60; let cv = TEX.seaS; if (!cv) { cv = TEX.seaS = document.createElement('canvas'); cv.width = W2; cv.height = n * hh; cv.nb = 0; } if (cv.nb >= n) return cv; const b = cv.nb++, g = cv.getContext('2d'), I = g.createImageData(W2, hh), D = I.data, L = nzLat(77), TP = 6.28318;
+  const R = rngOf(900 + b * 13), wv = []; for (let i = 0; i < 9; i++) { const kx = Math.round((2 + i * 2.6) * (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.8)), ky = 0.045 + i * 0.028 + R() * 0.03; wv.push([kx * TP / W2, ky, R() * TP, 1 / (1 + i * 0.75)]); }
+    const HT = new Float32Array((hh + 2) * W2); for (let y = 0; y < hh + 2; y++) for (let x = 0; x < W2; x++) { const wx = (nz2(L, x / 64, y / 15 + b * 9, 16) - 0.5) * 3.4, wy = (nz2(L, x / 32, y / 9 + b * 5 + 40, 32) - 0.5) * 1.6; let h = 0; for (const q of wv) { const s1 = Math.sin(x * q[0] + y * q[1] * 2.2 + q[2] + wx + wy); h += (1 - Math.abs(s1)) * q[3]; } HT[y * W2 + x] = h * 0.36 + (nz2(L, x / 8, y / 2.6 + b * 7, 128) - 0.5) * 0.34; }
+    for (let y = 0; y < hh; y++) { const e = Math.sin(Math.PI * (y + 0.5) / hh), fade = Math.min(1, e * 1.5); for (let x = 0; x < W2; x++) { const i = y * W2 + x, h = HT[i], dy = HT[i + W2] - h, dx = HT[y * W2 + (x + 1) % W2] - h, sl = dy * 3.4 + dx * 1.6, o = i * 4; let r, gg, bl, a;
+      const cr = clamp((h - 1.0) * 2.4, 0, 1), fo = cr * cr * clamp((nz2(L, x / 4, y / 1.6 + b * 3, 256) - 0.42) * 3.2, 0, 1) * clamp((nz2(L, x / 128, y / 30 + b * 3 + 9, 8) - 0.44) * 5, 0, 1);
+      if (sl > 0) { r = 168; gg = 214; bl = 232; a = Math.min(0.5, sl * 0.62); } else { r = 4; gg = 30; bl = 52; a = Math.min(0.5, -sl * 0.7); }
+      if (fo > 0.05) { r += (246 - r) * fo; gg += (252 - gg) * fo; bl += (255 - bl) * fo; a = Math.max(a, fo * 0.9); }
+      D[o] = r; D[o + 1] = gg; D[o + 2] = bl; D[o + 3] = a * fade * 255; } }
+  g.putImageData(I, 0, b * hh); return cv;   // 한 번 부를 때 한 줄씩 (화면이 멈추지 않게)
 }
 function drawSeaWaves(c, seaY, sunX) {
   const bot = H + OY; if (seaY >= bot) return; const tex = seaStrip(), t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, L = -OX, Rr = -OX + VW; let y = seaY, h = 2.4, k = 0; c.save(); c.beginPath(); c.rect(L, seaY, VW, bot - seaY); c.clip();
-  while (y < bot && k < 30) { if (y + h * 2 > -OY) { const w = 512 * h / 9, off = cam.x * cam.z * (1 + k * 0.05) + G.t * (k % 2 ? -1 : 1) * (2 + h * 0.45) + k * 137; let X = L - (((off % w) + w) % w); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 30, 512, 30, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; h = Math.min(26, h * 1.17); k++; }
+  while (y < bot && k < 30) { if (y + h * 2 > -OY) { const w = 512 * h / 9, off = cam.x * cam.z * (1 + k * 0.05) + G.t * (k % 2 ? -1 : 1) * (2 + h * 0.45) + k * 137; let X = L - (((off % w) + w) % w); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 60, 1024, 60, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; h = Math.min(26, h * 1.17); k++; }
   c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(sunX - 130, 0, sunX + 130, 0); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(0.5, 'rgba(' + S[2] + ',' + (S[4] ? 0.34 : 0.16) + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); const hh = Math.min(bot - seaY, 170), n = 12; c.fillStyle = g; for (let i = 0; i < n; i++) { c.globalAlpha = 1 - i / n; c.fillRect(sunX - 130, seaY + hh * i / n, 260, hh / n + 0.4); } c.globalAlpha = 1;
-  for (let i = 0; i < 34; i++) { const ph = G.t * 1.6 + i * 0.37, m = Math.floor(ph), q = fhs(i * 5.3 + m * 1.7), u = fhs(i * 9.1 + m), a = Math.sin((ph - m) * Math.PI), yy = seaY + 3 + u * u * Math.min(150, bot - seaY), w = 2 + u * 9; c.fillStyle = 'rgba(' + S[2] + ',' + (S[4] ? 0.75 : 0.5) * a + ')'; c.beginPath(); c.ellipse(sunX + (q - 0.5) * (36 + u * 120), yy, w, 0.6 + u * 1.1, 0, 0, 7); c.fill(); } c.restore();
+  const dep = Math.min(bot - seaY, 240), ng = isStorm() ? 0 : IS_TOUCH ? 90 : 150; for (let j = 0; j < 3; j++) { c.fillStyle = 'rgba(' + (j ? S[2] : '255,255,255') + ',' + (S[4] ? 0.8 : 0.62) * (j === 2 ? 0.45 : 1) + ')'; c.beginPath(); for (let i = j; i < ng; i += 3) { const ph = G.t * (1.3 + fhs(i * 2.3) * 1.6) + i * 0.37, m = Math.floor(ph), a = Math.sin((ph - m) * Math.PI), u = fhs(i * 9.1 + m * 3.7), v = u * u, q = fhs(i * 5.3 + m * 1.7) + fhs(i * 3.9 + m * 2.3) - 1, w = (0.8 + v * 7) * a, X = sunX + q * (26 + v * 150), Y = seaY + 1.5 + v * dep, h = 0.35 + v * 0.8; c.moveTo(X - w, Y); c.quadraticCurveTo(X, Y - h * 1.6, X + w, Y); c.quadraticCurveTo(X, Y + h, X - w, Y); } c.fill(); }   // 윤슬: 잘게 부서지는 햇빛
+  c.restore();
 }
 const SHALC = { day: ['126,238,214', 0.5], dawn: ['236,196,170', 0.3], dusk: ['226,150,104', 0.28], night: ['60,120,140', 0.3] };
 function shalTex(t) {   // 얕은 물빛: 바다 쪽 끝과 아래쪽이 서서히 옅어진다
@@ -5251,7 +5254,7 @@ function warmFar(M) {   // 먼 산과 구름은 보급 화면에 있는 동안 �
 }
 function drawFarClouds(c) {   // 수평선 위 먼 뭉게구름 띠: 아주 멀어서 천천히 흐르고 하늘빛이 섞인다
   const tint = cloudTint(), span = VW / cam.z, q = 0.1; farShapes();
-  const gap = 170, P = gap * 10, off = cam.x * (1 - q) + G.t * 0.7, i0 = Math.floor((cam.x - span / 2 - 150 - off) / gap), i1 = Math.ceil((cam.x + span / 2 + 150 - off) / gap); c.save(); c.globalAlpha = tint === 'night' ? 0.4 : 0.55;
+  const gap = 170, P = gap * 10, off = cam.x * (1 - q) + G.t * 0.7, i0 = Math.floor((cam.x - span / 2 - 150 - off) / gap), i1 = Math.ceil((cam.x + span / 2 + 150 - off) / gap); c.save(); c.globalAlpha = tint === 'night' ? 0.4 : 0.86;
   for (let i = i0; i <= i1; i++) { const h = fhs(i * 7.31 + 3), cl = FCL[Math.floor(h * 4.99)], cv = cloudSprite(cl, tint), k = cl.s * (0.75 + 0.6 * fhs(i * 3.1)) / cl.PX, x = i * gap + off + (h - 0.5) * 90, y = cl.y + fhs(i * 5.7) * 30; c.save(); c.translate(x, y); c.scale(k, -k); c.drawImage(cv, -cv.width / 2, -cv.height / 2); c.restore(); }
   c.restore();
 }
@@ -7861,6 +7864,7 @@ function drawWorld() {
   const sea = c.createLinearGradient(0, seaY, 0, H + OY); sea.addColorStop(0, SEA[0]); sea.addColorStop(1, SEA[1]);
   c.fillStyle = sea; c.fillRect(-OX, seaY, VW, Math.max(0, H + OY - seaY));
   { const R = REG(); if (R.sea && G.cur) { c.fillStyle = R.sea; c.fillRect(-OX, seaY, VW, Math.max(0, H + OY - seaY)); } }   // 지역 바다 빛
+  { const st = isStorm(), k = st ? [92, 104, 118] : aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), g = c.createLinearGradient(0, seaY, 0, seaY + 260), a = G.m && G.cur.tint !== 'day' ? 0.62 : 0.4; for (const [u, q] of [[0, 1], [0.12, 0.62], [0.4, 0.26], [1, 0]]) g.addColorStop(u, cRgb(k, a * q)); if (st) { c.fillStyle = 'rgba(20,28,38,0.45)'; c.fillRect(-OX, seaY, VW, Math.max(0, H + OY - seaY)); } c.fillStyle = g; c.fillRect(-OX, seaY, VW, Math.max(0, Math.min(260, H + OY - seaY))); }   // 물에 비친 하늘빛
   drawSeaWaves(c, seaY, sunX);
   const span = VW / cam.z;
   const sp = kts();

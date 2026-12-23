@@ -73,8 +73,8 @@ const opL = op => Math.round((op - 1) * 19 / (MAX_LVL - 1)) + 1;   // 작전 번
 const CARRIER_MIN = 1500;   // 항모 중심에서 가장 가까운 섬·적함까지 최소 거리(m)
 const START_XR = 312, LAUNCH_XR = 312;   // 발진선
 const FM_X = 292;   // 신호수의 고정 자리: 관제탑(함교) 오른쪽
-const ELEV_A = 236, ELEV_W = 24, ELEV_C = ELEV_A + ELEV_W / 2, ELEV_DEPTH = 14, TAXI_V = 13, ELEV_R = 16;
-const APP_R = DECK_L / 2 + 370;   // 항모 가운데에서 이 거리 안이면 '항모 근처' (갑판 끝에서 370m)   // 가운데 엘리베이터
+const SPAWN_XR = 276, WING_XR = 248, TAXI_V = 13;   // 내 비행기와 동료기가 갑판에서 출발하는 자리
+const APP_R = DECK_L / 2 + 370;   // 항모 가운데에서 이 거리 안이면 '항모 근처' (갑판 끝에서 370m)
 const LOADS = [   // 무장: 기관총 9600발에 로켓 중 하나 (엘리베이터 아래에서 고른다)
   { name: 'Rockets', fuel: 100, accel: 1.0, ammo: '48 heavy rockets', use: 'Bunkers, ship guns', key: 'C' },
   { name: 'Bombs', fuel: 100, accel: 0.92, ammo: '90 small bombs (250 kg)', use: 'Buildings, barracks, parked aircraft', key: 'C' },
@@ -84,7 +84,7 @@ const LOADS = [   // 무장: 기관총 9600발에 로켓 중 하나 (엘리베�
 const cv = document.getElementById('c'), ctx0 = cv.getContext('2d'); let ctx = ctx0, hudCv = null, hudCx = null;
 // ── 언어: 브라우저 언어가 한국어면 한국어, 그 외에는 영어. 주소 끝에 ?lang=ko / ?lang=en 으로 강제할 수 있다.
 const LANG = (() => { try { const q = /[?&]lang=([a-z]+)/.exec(location.search); if (q) return q[1].toLowerCase().slice(0, 2); } catch (e) {} const nv = typeof navigator === 'undefined' ? {} : navigator; return ((nv.languages && nv.languages[0]) || nv.language || 'en').toLowerCase().slice(0, 2); })() === 'ko' ? 'ko' : 'en';
-const KO = {"CAMPAIGN OVER":"캠페인 종료","All 3 aircraft lost — everything starts over from Mission 1":"비행기 3대를 모두 잃었습니다 — 미션 1부터 모두 처음부터 다시 시작합니다","Start over (N)":"처음부터 (N)","LOOP":"공중제비","At speed (250 km/h+) keep holding ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll upright and fly the other way":"속도가 250km/h 이상일 때 ▲를 계속 누르면 한 바퀴 돕니다. 꼭대기에서 가고 싶은 쪽 방향키(또는 ▼)를 누르면 굴러 바로 서서 반대로 날아갑니다","Loop! At the top, press the arrow for the new direction to roll out":"공중제비! 꼭대기에서 가고 싶은 쪽 방향키를 누르면 굴러 바로 서서 반대로 날아갑니다","Other types are locked — find them as item drops":"다른 종류는 잠겨 있습니다 — 아이템으로 얻으세요","Locked — find this gun as an item drop":"잠김 — 이 기관총은 아이템으로 얻어야 합니다","Shot down by the Heavy Walker.":"강철 오니에게 격추되었습니다.","Flew into the ":"들이받았습니다: ","Shot down by the Iron Strider.":"강철 보행병기에게 격추되었습니다.","Shot down by the Land Fortress.":"육상 요새에게 격추되었습니다.","Shot down by the Walking Battleship.":"보행 전함에게 격추되었습니다.","Struck down by the Thunder Golem.":"뇌전 골렘의 번개에 격추되었습니다.","Shot down by the Iron Dragonfly.":"강철 잠자리에게 격추되었습니다.","Arsenal (U)":"정비창 (U)","Upgrades":"강화","Guns":"기관총","Passives":"패시브","Q / E: switch tab · 1-6 buy · earn money from bounties, items and operations":"Q / E: 탭 바꾸기 · 1~6 구입 · 돈은 현상금·아이템·작전으로 법니다","All slots are full — tap an equipped item to take it off":"칸이 다 찼습니다 — 장착한 것을 눌러 빼세요","1 / 2: +rockets / +bombs · 3 / 4: fill · Q / W: rocket type · A / S: bomb type · Space: take off":"1 / 2: 로켓 추가 · 3 / 4: 가득 · Q / W: 로켓 종류 · A / S: 폭탄 종류 · Space: 출격","Hangar — supply":"격납고 — 보급","Refuel and repair are free · gun and 9,600 rounds are free":"급유·수리 무료 · 기관총과 탄 9,600발 무료","Aboard ":"실은 수 "," each":" / 개","Fill":"가득","Payload":"적재량","This visit ":"이번 구입 ","Take off (Space)":"출격 (Space)","1 / 2: +rockets / +bombs · 3 / 4: fill · Backspace: undo · Space: take off":"1 / 2: 로켓 추가 · 3 / 4: 가득 · Backspace: 취소 · Space: 출격","Not enough money":"돈이 모자랍니다","The plane is full":"더 실을 수 없습니다","Refueled, repaired, rearmed":"급유·수리·보급 완료","Not enough money — earn more in operations":"돈이 모자랍니다 — 작전에서 더 버세요","Keys 1-4 buy · earn money from bounties, items and successful operations":"1~4 키로 강화 · 돈은 현상금·아이템·작전 성공으로 법니다","Payload capacity +20% per level":"단계마다 적재량 +20%","No rockets aboard — load them in the hangar":"로켓이 없습니다 — 격납고에서 실으세요","No bombs aboard — load them in the hangar":"폭탄이 없습니다 — 격납고에서 실으세요","AUTO":"자동","Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back":"자동 버튼 (또는 A): AI가 대신 비행·공격·착함·재무장을 합니다. 방향키를 누르면 다시 직접 조종합니다","Auto":"자동","Auto ON":"자동 중","Autopilot ON — the AI flies, fights, lands and rearms":"자동 조종 켜짐 — AI가 비행·공격·착함·재무장을 합니다","Autopilot OFF — you have control":"자동 조종 꺼짐 — 직접 조종합니다","Black Kite":"검은 솔개","Crimson Fox":"붉은 여우","Silver Crane":"은빛 학","Thunder Wolf":"천둥 늑대","Night Heron":"밤 왜가리","Iron Hawk":"강철 매","Ace duel":"에이스 결투","Open sea · 1 enemy ace":"넓은 바다 · 적 에이스 1기","finish with over 50% airframe":"기체 체력 50% 이상으로 끝내기","In the clouds — enemies cannot see you":"구름 속 — 적이 나를 보지 못합니다","Aircraft upgrades":"기체 강화","Engine":"엔진","Armor":"장갑","Guns":"기관총","Ammo racks":"탄약고","Thrust +6% per level: faster climbs and top speed":"단계마다 추력 +6%: 상승과 최고 속도가 빨라집니다","Damage taken -10% per level":"단계마다 받는 피해 -10%","Gun damage +15% and range +10% per level":"단계마다 기관총 피해 +15%, 사거리 +10%","Rockets and bombs +20% per level":"단계마다 로켓 +20%","Already at max level":"이미 최고 단계입니다","Not enough stars — earn more by clearing operations":"별이 모자랍니다 — 작전을 깨서 별을 더 모으세요","Close (Esc)":"닫기 (Esc)","MAX":"최고","Stars to spend ":"쓸 수 있는 별 ","Keys 1-4 buy · stars come from clearing operations (up to 3 per operation)":"1~4 키로 강화 · 별은 작전을 깨면 얻습니다 (작전마다 최대 3개)","Upgrades (U)":"강화 (U)","Buy ":"강화 ","ZOOM":"확대","Night assault":"야간 공략","Clear both islands while N1K fighters attack":"N1K 전투기의 공격을 받으며 두 섬을 소탕하세요","Clear both islands in the dark and fly home":"어둠 속에서 두 섬을 소탕하고 귀환하세요","Fight off the Zero swarm and clear the island":"몰려오는 제로센을 물리치고 섬을 소탕하세요","Pull up now! Press ▲":"지금 상승하세요! ▲ 를 누르세요","Rockets":"로켓","48 heavy rockets":"로켓 48발","Bunkers, ship guns":"벙커, 군함의 포","Bombs":"폭탄","90 small bombs (250 kg)":"폭탄 90발","Buildings, barracks, parked aircraft":"건물, 막사, 지상의 적기","Torpedoes":"어뢰","6 torpedoes":"어뢰 6발","Sinking ships":"군함 격침","Stalled by turning too slowly! Falling until you gain speed":"너무 느리게 돌아 실속! 속도를 되찾을 때까지 추락합니다","Climbed too steeply and stalled! The nose drops":"너무 가파르게 올라 실속! 기수가 떨어집니다","Speed regained, out of the stall":"속도를 되찾아 실속에서 벗어났습니다","Maximum altitude ":"최대 고도 ","Air too thin, stalling! Lower the nose and build speed":"공기가 희박해 실속합니다! 기수를 내려 속도를 붙이세요","Stalling! Lower the nose and build speed":"실속 중! 기수를 내려 속도를 붙이세요","Overshot the wires and rolled off the deck. Touch down at the front of the yellow striped zone.":"와이어를 지나쳐 갑판 밖으로 굴러 나갔습니다. 노란 줄무늬 구역 앞쪽에 내리세요.","Ran out of deck and fell into the sea. Touch down near the middle of the deck.":"갑판이 모자라 바다로 떨어졌습니다. 갑판 가운데 쪽에 내리세요.","Not enough takeoff speed, dropped off the end of the deck.":"이륙 속도가 모자라 갑판 끝에서 떨어졌습니다.","UNDER":"속도 부족","FAST":"너무 빠름","LOW":"너무 낮음","HIGH":"너무 높음","ROGER":"양호","Crashed.":"추락했습니다.","Flew into an enemy ship.":"적 군함에 충돌했습니다.","The crash knocked out ":"추락으로 "," ship guns":"문의 함포가 파괴되었습니다","a ship gun":"함포 하나가 파괴되었습니다","Crashed onto an enemy ship":"적 군함 위로 추락했습니다","Flew into the island hills.":"섬의 언덕에 충돌했습니다.","Flew too low, clipped a tree and crashed.":"너무 낮게 날다 나무에 걸려 추락했습니다.","Flew into an enemy ground unit and blew up.":"적 지상 유닛에 부딪혀 폭발했습니다.","Out of gun ammo! Land on the carrier to rearm":"기관총탄이 떨어졌습니다! 항모에 내려 보급받으세요","Caught in the blast of your own bomb, dropped too low.":"너무 낮게 떨어뜨린 내 폭탄의 폭발에 휘말렸습니다.","Too low! Your own bomb blast hit you":"너무 낮습니다! 내 폭탄의 폭발에 맞았습니다","Ditched in the sea. A destroyer rescued the pilot.":"바다에 불시착했습니다. 구축함이 조종사를 구조했습니다.","Crashed into the sea.":"바다로 추락했습니다.","Hit the hull. Too low.":"선체에 부딪혔습니다. 너무 낮았습니다.","A wing hit the deck mid-turn. You cannot land while turning.":"선회 중 날개가 갑판에 닿았습니다. 선회하면서는 착함할 수 없습니다.","Touched down on something other than the wheels.":"바퀴가 아닌 곳으로 닿았습니다.","Landed too hard. Come down gently.":"너무 세게 착함했습니다. 부드럽게 내리세요.","Not level. Nose too ":"수평이 아닙니다. 기수가 너무 ","high.":"높습니다.","low.":"낮습니다.","Stopped on wheel brakes alone, no wire.":"와이어 없이 바퀴 브레이크만으로 멈췄습니다.","-wire. Smooth and level. Perfect!":"번 와이어. 부드럽고 수평입니다. 완벽!","A little fast.":"조금 빨랐습니다.","A little tilted.":"조금 기울었습니다.","A little hard.":"조금 세게 닿았습니다.","-wire. Thump! But down safely.":"번 와이어. 쿵! 하지만 무사히 착함했습니다.","CUT":"엔진 끄기","WAVEOFF":"착함 취소","Refueled, repaired, loaded: ":"급유·수리·적재 완료: ","Wait until the work is done":"작업이 끝날 때까지 기다리세요","Hangar — choose your load":"격납고 — 무장을 고르세요","Refueled and repaired · every load carries 9,600 gun rounds · ships sink only to torpedoes":"급유·수리 완료 · 모든 무장에 기관총탄 9,600발 · 군함은 어뢰로만 가라앉습니다"," + 9,600 rds":" + 기총 9,600발","Tap a card · or press 1 / 2 / 3 · ◀ ▶ then Space":"카드를 누르거나 1 / 2 / 3 · ◀ ▶ 후 Space","Hangar — repair and rearm":"격납고 — 수리와 재무장","Goes back up once refuel, rearm and repair are done":"급유·재무장·수리가 끝나면 올라갑니다","Refuel":"급유","Fuel ":"연료 ","%  (tank ":"%  (탱크 ","Rearm":"재무장","Repair":"수리","Airframe ":"기체 ","Go up (Space)":"올라가기 (Space)","Working…":"작업 중…","Gooney Bird Island":"알바트로스 섬","Jan 1944":"1944년 1월","Midway Atoll":"미드웨이 환초","Training":"훈련","Take off, hit 3 targets and land on the carrier once":"이륙해서 표적 3개를 맞히고 항모에 한 번 착함하세요","First Flag":"첫 깃발","Jan 31":"1월 31일","Majuro Atoll":"마주로 환초","Island assault":"섬 공략","Destroy every building and soldier on each island to force a surrender":"섬마다 건물과 병사를 모두 없애 항복을 받아 내세요","Two Islands, One Runway":"두 섬, 하나의 활주로","Feb 1":"2월 1일","Kwajalein, Roi-Namur":"콰잘렌, 로이나무르","Destroy every building and soldier on both islands. Keep troops out of wrecked bunkers":"두 섬의 건물과 병사를 모두 없애세요. 병사가 부서진 벙커에 들어가지 못하게 하세요","Cats at Dawn":"새벽의 고양이들","Feb 17":"2월 17일","Truk Atoll":"트럭 환초","Airbase strike":"비행장 공습","Shoot down 12 Zeros and destroy the airfields on both large islands":"제로센 12기를 격추하고 두 큰 섬의 비행장을 파괴하세요","Big Island, Long Day":"큰 섬, 긴 하루","Jun 15":"6월 15일","Saipan":"사이판","Destroy every building and soldier on the big island":"큰 섬의 건물과 병사를 모두 없애세요","Turkey Shoot":"칠면조 사냥","Jun 19":"6월 19일","Philippine Sea":"필리핀 해","Fleet defense":"함대 방어","Stop the incoming dive bombers and torpedo bombers and protect the carrier":"날아오는 급강하 폭격기와 뇌격기를 막아 항모를 지키세요","Return in the Dark":"어둠 속의 귀환","Jun 20":"6월 20일","Carrier strike":"항모 공격","Sink the enemy carrier and fly home in the dark":"적 항모를 가라앉히고 어둠 속에서 귀환하세요","Orote Cliffs":"오로트 절벽","Jul 21":"7월 21일","Guam":"괌","Rocket the cliff concrete bunkers and clear the island":"절벽의 콘크리트 벙커를 로켓으로 부수고 섬을 소탕하세요","Coral Ridge":"산호 능선","Sep 15":"9월 15일","Peleliu":"펠렐리우","Rocket the concrete bunkers and clear the island":"콘크리트 벙커를 로켓으로 부수고 섬을 소탕하세요","Battle of Leyte Gulf":"레이테 만 해전","Oct 24–25":"10월 24~25일","Sibuyan Sea, Cape Engaño":"시부얀 해, 엔가뇨 곶","Naval battle":"해전","Sink the battleship and all 4 carriers, then return":"전함과 항모 4척을 모두 가라앉히고 귀환하세요","one perfect (green) landing":"완벽한(초록) 착함 한 번","no wrecked bunker gets restored":"부서진 벙커가 복구되지 않을 것","shoot down the ace":"에이스 격추","carrier above 80%":"항모 체력 80% 이상","return with over 10% fuel":"연료 10% 이상 남기고 귀환","carrier above 60%":"항모 체력 60% 이상","carrier above 70%":"항모 체력 70% 이상","Majuro":"마주로","Kwajalein":"콰잘렌","Eniwetok":"에니웨톡","Truk":"트럭","Tinian":"티니안","Angaur":"앙가우르","Iwo":"이오","Bougainville":"부건빌","Tarawa":"타라와","Makin":"마킨","Rabaul":"라바울","Palau":"팔라우","Yap":"얍","Wake":"웨이크","Midway":"미드웨이","Solomon":"솔로몬","Gilbert":"길버트","Marshall":"마셜","Caroline":"캐롤라인","Mariana":"마리아나","Bonin":"보닌","Rota":"로타","Ulithi":"울리티","Storm":"폭풍","Lightning":"번개","Hammer":"망치","Spear":"창","Wave":"파도","Eagle":"독수리","Hawk":"매","Flame":"불꽃","Dawn":"새벽","Thunder":"천둥","Shield":"방패","Arrow":"화살","Wind":"바람","Star":"별","Anchor":"닻","Gull":"갈매기","Coral":"산호","Typhoon":"태풍","Day":"낮","Dusk":"해질녘","Night":"밤","Skirmish Lv ":"스커미시 Lv ","Operation ":"작전 ","large battleship":"대형 전함","small battleship":"소형 전함"," small island":"개 작은 섬"," large island":"개 큰 섬","Air raids ":"공습 ","Island + fleet":"섬 + 함대","Clear both islands":"두 섬의","Clear all ":"모든 "," islands":"개 섬의","Clear the island":"섬의"," of every building and soldier":" 건물과 병사를 모두 없애세요"," and sink ":" 그리고 "," with torpedoes":"을(를) 어뢰로 격침하세요"," (strip a battleship of every AA gun and machine gun first)":" (전함은 대공포와 기관총을 먼저 모두 부수세요)"," to force a surrender":"을(를) 없애 항복을 받아 내세요","Shoot down ":"제로센 "," Zeros and destroy every enemy aircraft parked on the airfields":"기를 격추하고 비행장에 세워 둔 적기를 모두 파괴하세요","Fleet strike":"함대 공격","Sink ":"","Stop the incoming bombers and torpedo planes to protect the carrier":"날아오는 폭격기와 뇌격기를 막아 항모를 지키세요","Ensign":"소위","Lieutenant":"대위","Lt Cmdr":"소령","Commander":"중령","Captain":"대령","Admiral":"제독","Finish the previous operation first":"먼저 앞 작전을 끝내세요","All aircraft lost":"모든 항공기를 잃었습니다","Landing begins! Marines head for the beach":"상륙 시작! 해병대가 해변으로 향합니다","Enemy tanks counterattack!":"적 전차가 반격합니다!","The flag is up on the summit!":"정상에 깃발이 올랐습니다!","Landing failed. Destroy more defenses and try again":"상륙 실패. 방어 시설을 더 부수고 다시 시도하세요","Enemy aircraft destroyed on the ground!":"지상의 적기를 파괴했습니다!","The carrier is hit!":"항모가 피격되었습니다!","Shot down.":"격추되었습니다.","Japanese troops repaired a wrecked bunker and it is firing again!":"일본군이 부서진 벙커를 고쳐 다시 사격합니다!","Japanese troops restored a wrecked ":"일본군이 부서진 ","AA gun":"대공포","concrete bunker":"콘크리트 벙커","Shot down by infantry rifle fire.":"보병의 소총 사격에 격추되었습니다."," island":" 섬"," retaken — the Japanese surrender and raise a white flag":" 탈환 — 일본군이 항복하고 백기를 올렸습니다","bunker":"벙커","Enemy fighters taking off from the airfield!":"적 비행장에서 제로센이 이륙합니다!","Enemy floatplane catapulted from a battleship!":"전함에서 적 수상기가 사출되었습니다!","Mission complete! Return, land on the carrier and take the elevator down":"임무 완료! 귀환해서 항모에 착함하고 엘리베이터로 내려가세요","The carrier is sinking!":"항모가 가라앉고 있습니다!","The carrier sank":"항모가 침몰했습니다","Shot down by enemy fighters.":"적 전투기에 격추되었습니다.","Shot down by ship machine-gun fire.":"군함의 기관총에 격추되었습니다.","Shot down by a guard-tower machine gun.":"보초 타워의 기관총에 격추되었습니다.","Shot down by bunker cannon fire.":"벙커의 포 사격에 격추되었습니다.","Shot down by a howitzer shell.":"곡사포탄에 격추되었습니다.","Shot down by flak.":"대공포 파편에 격추되었습니다.","Enemy carrier":"적 항모","Enemy battleship":"적 전함"," sunk!":" 격침!","Ships sink only to torpedoes · rockets knock out their guns":"군함은 어뢰로만 가라앉습니다 · 로켓은 포를 부숩니다","Concrete bunker: it takes 2 rocket hits":"콘크리트 벙커: 로켓 2발이 필요합니다","Bombs do not hurt concrete bunkers — use rockets!":"폭탄은 콘크리트 벙커에 듣지 않습니다 — 로켓을 쓰세요!","Out of ":""," loaded":" 다 떨어졌습니다"," — land and take the elevator to rearm":" — 착함해서 엘리베이터로 재무장하세요","Last ":"마지막 "," away — land and take the elevator to rearm (the gun still works)":" 발사 — 착함해서 엘리베이터로 재무장하세요 (기관총은 아직 됩니다)","too high":"너무 높음","not level":"수평이 아님","Near miss! A bomb only damages what it hits directly":"빗나갔습니다! 폭탄은 직격한 것만 부숩니다","The torpedo broke on the water (":"어뢰가 물에 부딪혀 부서졌습니다(","too fast":"너무 빠름",") — fly level, below ":") — 수평으로, 높이 ","The battleship shrugs it off — knock out every AA gun and machine gun first":"전함은 끄떡없습니다 — 대공포와 기관총을 먼저 모두 부수세요","Dud! The torpedo hit the bow head-on and failed to explode — hit the stern instead":"불발! 어뢰가 뱃머리에 정면으로 맞아 터지지 않았습니다 — 고물 쪽을 노리세요","Landings ":"착함 ","/1 · Targets ":"/1 · 표적 ","Ships sunk ":"격침한 군함 ","Retaken ":"탈환 "," islands · Troops ":"개 섬 · 병사 "," · Buildings ":" · 건물 ","Kills ":"격추 "," · Parked aircraft left ":" · 남은 지상 적기 "," · Carrier ":" · 항모 ","Capital ships ":"주력함 ","Mission complete — return to the carrier and take the elevator down":"임무 완료 — 항모로 귀환해 엘리베이터로 내려가세요","Carrier hull ":"항모 선체 ","AA guns ":"대공포 ","Gun":"기관총","Space":"Space","Rocket":"로켓","Bomb":"폭탄","Torpedo":"어뢰","Blue Wings":"푸른날개","An island in the Pacific, 1942":"태평양의 섬, 1942","Fly from the carrier, retake the islands and sink the enemy fleet":"항모에서 출격해 섬을 되찾고 적 함대를 격침하세요","Tap the screen or press any key to start":"화면을 누르거나 아무 키나 눌러 시작","Demo flight":"데모 비행","FLY":"비행","▲ ▼ nose up / down · the arrow in your flight direction = full power · the opposite arrow = U-turn":"▲ ▼ 기수 위/아래 · 날아가는 방향의 화살표 = 최대 출력 · 반대 화살표 = 유턴","Hands off and the plane holds its path. Too slow, too steep (over 60°) or too high and it stalls: let it dive to recover.":"손을 떼면 비행기가 진로를 유지합니다. 너무 느리거나, 너무 가파르거나(60° 초과), 너무 높으면 실속합니다. 기수를 내려 회복하세요.","DECK":"갑판","Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.":"◀ 또는 ▶ 를 누른 채 활주해 이륙합니다. 반대 화살표는 브레이크이고 이어서 기체를 돌립니다.","Stop on the elevator and press Space (or the button): refuel, repair and choose one weapon load.":"엘리베이터 위에 멈추고 Space(또는 버튼)를 누르면 급유·수리하고 무장을 하나 고릅니다.","LAND":"착함","Come in low, slow and level and touch down on the yellow zone. The hook catches a wire.":"낮고 느리고 수평으로 들어와 노란 구역에 닿으세요. 후크가 와이어를 겁니다.","GUN":"기관총","Space — machine gun: hurts planes, soldiers, buildings, trees and ship AA guns (rockets and bombs hit far harder)":"Space — 기관총: 비행기, 병사, 건물, 나무, 군함의 대공포에 피해 (로켓과 폭탄이 훨씬 강함)","WEAPON":"무기","C — first weapon (rockets, or bombs if no rockets) · X — second weapon (bombs carried with rockets)":"C — 첫 번째 무기 (로켓, 로켓이 없으면 폭탄) · X — 두 번째 무기 (로켓과 함께 실은 폭탄)","ROCKETS":"로켓","48 heavy rockets: one direct hit wrecks almost any building, and rockets break concrete bunkers fastest. Range 2,000 m, then the motor cuts out":"대형 로켓 48발: 직격 한 발이면 거의 모든 건물이 부서지고, 콘크리트 벙커도 로켓이 가장 빨리 부숩니다. 사거리 2,000m","BOMBS":"폭탄","90 small 250 kg bombs: direct hits only (a near miss just throws up debris), a few per building, two for a concrete bunker":"250kg 소형 폭탄 90발: 직격만 유효(빗나가면 파편만 튐), 건물마다 몇 발, 콘크리트 벙커는 2발","TORPEDOES":"어뢰","The only way to sink a ship. Release fairly level, below 60 m. Range 1,500 m":"군함을 가라앉히는 유일한 방법. 수평에 가깝게, 60m 아래에서 투하. 사거리 1,500m","ISLANDS":"섬","An island surrenders when every building and soldier is gone.":"건물과 병사가 모두 없어지면 섬이 항복합니다.","A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.":"부서진 막사에서 병사가 뛰쳐나와 부서진 벙커와 포를 고칩니다. 먼저 쏘세요.","Large islands have an airfield that launches Zeros.":"큰 섬에는 제로센이 이륙하는 비행장이 있습니다.","FINISH":"끝내기","After \"Mission complete\", land and ride the elevator down. You get 3 aircraft per operation.":"\"임무 완료\" 뒤에 착함해서 엘리베이터로 내려가세요. 작전마다 항공기가 3대 주어집니다.","KEYS":"키","P pause · M sound · Esc leave the operation (press twice)":"P 일시정지 · M 소리 · Esc 작전 나가기(두 번)","How to play":"조작법","Tap or press any key to close":"누르거나 아무 키나 눌러 닫기","BLUE WINGS":"푸른 날개","OF THE PACIFIC":"태평양의","DISTINGUISHED FLYING CROSS":"수훈 비행 십자훈장","Awarded to the pilot who freed every island of the Pacific":"태평양의 모든 섬을 해방한 조종사에게 수여합니다","THE END":"끝","Thank you for flying · Stars ":"비행해 주셔서 감사합니다 · 별 "," · Press any key":" · 아무 키나 누르세요","◀ ▶ difficulty · R random mission · M campaign · Enter launch · H how to play · Esc title":"◀ ▶ 난이도 · R 무작위 임무 · M 캠페인 · Enter 출격 · H 조작법 · Esc 처음으로","Enter start · U arsenal · H how to play · S settings · Esc title":"Enter 시작 · U 정비창 · H 조작법 · S 설정 · Esc 처음으로","Enter continue · N new game · U arsenal · H how to play · S settings · Esc title":"Enter 이어하기 · N 새 게임 · U 정비창 · H 조작법 · S 설정 · Esc 처음으로","Rank ":"계급 "," · Best: Mission ":" · 최고: 미션 "," · Stars ":" · 별 ","Campaign":"캠페인","Skirmish":"스커미시","Skirmish · Level ":"스커미시 · 레벨 ","Free play · random level and map · no campaign progress saved":"자유 대전 · 무작위 레벨과 지도 · 캠페인 기록은 저장되지 않음","  cleared":"  클리어","New operation":"새 작전","Not cleared yet":"아직 클리어하지 못함"," · Enemy planes ":" · 적기 ","★3: lose no aircraft and ":"★3: 항공기를 잃지 않고 ","R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)":"R 새 무작위 임무 · ◀ ▶ 난이도(1-20)","Campaign: levels 1-20 get harder in order · clear Level 20 for the medal ceremony":"캠페인: 1~20레벨이 차례로 어려워집니다 · 20레벨을 깨면 훈장 수여식","Launch (Enter)":"출격 (Enter)","New map (R)":"새 지도 (R)","How to play (H)":"조작법 (H)","Mission Success":"임무 성공","Mission Failed":"임무 실패"," · Targets ":" · 표적 "," · Landings ":" · 착함 "," · Aircraft lost ":" · 잃은 항공기 ","★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ":"★1: 완료 · ★2: 항공기를 1대까지만 잃음 · ★3: 잃지 않고 ","Next: Op ":"다음: 작전 ","Retry (new map)":"다시 도전 (새 지도)","Operations (Enter)":"작전 목록 (Enter)","Leveling out before the turn":"선회 전에 수평을 잡습니다","Ops":"작전","Main menu":"메인화면","Go to the main menu?":"메인화면으로 갈까요?","Tap Main menu again (or press Esc) to go · tap anywhere else to keep flying":"메인화면 버튼을 한 번 더 누르면(또는 Esc) 갑니다 · 다른 곳을 누르면 계속 비행","Sound":"소리","Pause":"일시정지","Arresting zone":"어레스팅 구역","Elevator":"엘리베이터","Space — take the elevator down to finish":"Space — 엘리베이터로 내려가 끝내기","Taxi to the elevator with ◀▶ and press Space":"◀▶ 로 엘리베이터까지 가서 Space를 누르세요","Space: elevator down — refuel, repair and choose your weapons":"Space: 엘리베이터 내리기 — 급유·수리하고 무장 고르기","Hold ◀ or ▶ to speed up and take off · Space on elevator: service · Air: Space gun, C weapon":"◀ 또는 ▶ 를 누르고 가속해 이륙 · 엘리베이터에서 Space: 정비 · 공중: Space 기관총, C 무기","Elevator moving":"엘리베이터 이동 중","Good! Lifting off at the deck end":"좋아요! 갑판 끝에서 떠오릅니다","Rolling… reach ":"활주 중… 갑판 끝 전에 "," km/h before the deck end to lift off":"km/h에 도달해야 이륙합니다","Turning — you lose a little speed and height":"선회 중 — 속도와 고도를 조금 잃습니다","Climbing gently — ▲ to climb more":"완만하게 상승 중 — ▲ 로 더 오르기","Fuel is low":"연료가 부족합니다","Out of ammo":"탄약이 없습니다",". Return to the carrier and resupply on the elevator":". 항모로 돌아와 엘리베이터에서 보급하세요","Press the opposite arrow to turn back to the carrier":"반대쪽 화살표로 항모 쪽으로 돌아가세요","STALL!":"실속!","◀ Target ":"◀ 표적 ","Target ▶ ":"표적 ▶ ","Fuel":"연료","Carrier ":"항모 ","Sound off":"소리 끔","Effects off":"효과음 끔","Effects on":"효과음 켬","Music off":"음악 끔","Music on":"음악 켬","Sound on":"소리 켬","Elevator down (Space)":"엘리베이터 내리기 (Space)","Start landing (V)":"상륙 시작 (V)","NEWS":"속보","Leave this operation?":"이 작전을 나갈까요?","Paused":"일시정지","Tap Ops again (or press Esc) to leave · tap anywhere else to keep flying":"나가려면 작전 버튼을 다시 누르세요(또는 Esc) · 다른 곳을 누르면 계속 비행","Tap the screen or press any key to continue":"화면을 누르거나 아무 키나 눌러 계속","Perfect":"완벽","Good":"좋음","Fair":"보통","Danger":"위험","Barrier":"방벽","Touchdown ":"착함 ","Ditched":"불시착","Crashed":"추락","Tap here to fly again (Enter) · Planes left ":"여기를 눌러 다시 비행 (Enter) · 남은 항공기 ","All aircraft lost (Enter)":"모든 항공기를 잃었습니다 (Enter)","Destroy every building and soldier ":"건물과 병사를 모두 없애세요 ","Dud!":"불발!","Wingman":"윙맨","Wingman HP ":"윙맨 체력 ","My plane":"내 비행기","Speed ":"속도 ","Altitude ":"고도 ","Torp ":"어뢰 ","Go around! Full throttle":"착함 취소! 전속력","Ship machine guns shot down your torpedo — knock out the bow and stern guns first":"군함의 기관총이 어뢰를 격추했습니다 — 선수와 선미의 포를 먼저 부수세요","Your wingman was shot down! A replacement is being readied":"윙맨이 격추되었습니다! 교체 기체를 준비 중입니다","Custom ":"사용자 ","Custom":"사용자","Your own campaign · difficulty ":"나만의 캠페인 · 난이도 "," · no progress saved":" · 진행은 저장되지 않음","No custom missions yet":"아직 사용자 임무가 없습니다","Open editor.html in a browser, build a campaign, press Save, then come back here":"브라우저에서 editor.html을 열어 캠페인을 만들고 저장한 뒤 돌아오세요","Missions come from editor.html · ◀ ▶ chooses which one":"임무는 editor.html에서 만듭니다 · ◀ ▶ 로 고르기","◀ ▶ pick a mission · Enter launch · M campaign · H how to play · Esc title · Build missions in editor.html (PC)":"◀ ▶ 임무 고르기 · Enter 출격 · M 캠페인 · H 조작법 · Esc 처음으로 · editor.html(PC)에서 임무 만들기","No custom missions yet — build some in editor.html":"아직 사용자 임무가 없습니다 — editor.html에서 만드세요"};
+const KO = {"CAMPAIGN OVER":"캠페인 종료","All 3 aircraft lost — everything starts over from Mission 1":"비행기 3대를 모두 잃었습니다 — 미션 1부터 모두 처음부터 다시 시작합니다","Start over (N)":"처음부터 (N)","LOOP":"공중제비","At speed (250 km/h+) keep holding ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll upright and fly the other way":"속도가 250km/h 이상일 때 ▲를 계속 누르면 한 바퀴 돕니다. 꼭대기에서 가고 싶은 쪽 방향키(또는 ▼)를 누르면 굴러 바로 서서 반대로 날아갑니다","Loop! At the top, press the arrow for the new direction to roll out":"공중제비! 꼭대기에서 가고 싶은 쪽 방향키를 누르면 굴러 바로 서서 반대로 날아갑니다","Other types are locked — find them as item drops":"다른 종류는 잠겨 있습니다 — 아이템으로 얻으세요","Locked — find this gun as an item drop":"잠김 — 이 기관총은 아이템으로 얻어야 합니다","Shot down by the Heavy Walker.":"강철 오니에게 격추되었습니다.","Flew into the ":"들이받았습니다: ","Shot down by the Iron Strider.":"강철 보행병기에게 격추되었습니다.","Shot down by the Land Fortress.":"육상 요새에게 격추되었습니다.","Shot down by the Walking Battleship.":"보행 전함에게 격추되었습니다.","Struck down by the Thunder Golem.":"뇌전 골렘의 번개에 격추되었습니다.","Shot down by the Iron Dragonfly.":"강철 잠자리에게 격추되었습니다.","Arsenal (U)":"정비창 (U)","Upgrades":"강화","Guns":"기관총","Passives":"패시브","Q / E: switch tab · 1-6 buy · earn money from bounties, items and operations":"Q / E: 탭 바꾸기 · 1~6 구입 · 돈은 현상금·아이템·작전으로 법니다","All slots are full — tap an equipped item to take it off":"칸이 다 찼습니다 — 장착한 것을 눌러 빼세요","1 / 2: +rockets / +bombs · 3 / 4: fill · Q / W: rocket type · A / S: bomb type · Space: take off":"1 / 2: 로켓 추가 · 3 / 4: 가득 · Q / W: 로켓 종류 · A / S: 폭탄 종류 · Space: 출격","Hangar — supply":"격납고 — 보급","Refuel and repair are free · gun and 9,600 rounds are free":"급유·수리 무료 · 기관총과 탄 9,600발 무료","Aboard ":"실은 수 "," each":" / 개","Fill":"가득","Payload":"적재량","This visit ":"이번 구입 ","Take off (Space)":"출격 (Space)","1 / 2: +rockets / +bombs · 3 / 4: fill · Backspace: undo · Space: take off":"1 / 2: 로켓 추가 · 3 / 4: 가득 · Backspace: 취소 · Space: 출격","Not enough money":"돈이 모자랍니다","The plane is full":"더 실을 수 없습니다","Refueled, repaired, rearmed":"급유·수리·보급 완료","Not enough money — earn more in operations":"돈이 모자랍니다 — 작전에서 더 버세요","Keys 1-4 buy · earn money from bounties, items and successful operations":"1~4 키로 강화 · 돈은 현상금·아이템·작전 성공으로 법니다","Payload capacity +20% per level":"단계마다 적재량 +20%","No rockets aboard — load them in the hangar":"로켓이 없습니다 — 격납고에서 실으세요","No bombs aboard — load them in the hangar":"폭탄이 없습니다 — 격납고에서 실으세요","AUTO":"자동","Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back":"자동 버튼 (또는 A): AI가 대신 비행·공격·착함·재무장을 합니다. 방향키를 누르면 다시 직접 조종합니다","Auto":"자동","Auto ON":"자동 중","Autopilot ON — the AI flies, fights, lands and rearms":"자동 조종 켜짐 — AI가 비행·공격·착함·재무장을 합니다","Autopilot OFF — you have control":"자동 조종 꺼짐 — 직접 조종합니다","Black Kite":"검은 솔개","Crimson Fox":"붉은 여우","Silver Crane":"은빛 학","Thunder Wolf":"천둥 늑대","Night Heron":"밤 왜가리","Iron Hawk":"강철 매","Ace duel":"에이스 결투","Open sea · 1 enemy ace":"넓은 바다 · 적 에이스 1기","finish with over 50% airframe":"기체 체력 50% 이상으로 끝내기","In the clouds — enemies cannot see you":"구름 속 — 적이 나를 보지 못합니다","Aircraft upgrades":"기체 강화","Engine":"엔진","Armor":"장갑","Guns":"기관총","Ammo racks":"탄약고","Thrust +6% per level: faster climbs and top speed":"단계마다 추력 +6%: 상승과 최고 속도가 빨라집니다","Damage taken -10% per level":"단계마다 받는 피해 -10%","Gun damage +15% and range +10% per level":"단계마다 기관총 피해 +15%, 사거리 +10%","Rockets and bombs +20% per level":"단계마다 로켓 +20%","Already at max level":"이미 최고 단계입니다","Not enough stars — earn more by clearing operations":"별이 모자랍니다 — 작전을 깨서 별을 더 모으세요","Close (Esc)":"닫기 (Esc)","MAX":"최고","Stars to spend ":"쓸 수 있는 별 ","Keys 1-4 buy · stars come from clearing operations (up to 3 per operation)":"1~4 키로 강화 · 별은 작전을 깨면 얻습니다 (작전마다 최대 3개)","Upgrades (U)":"강화 (U)","Buy ":"강화 ","ZOOM":"확대","Night assault":"야간 공략","Clear both islands while N1K fighters attack":"N1K 전투기의 공격을 받으며 두 섬을 소탕하세요","Clear both islands in the dark and fly home":"어둠 속에서 두 섬을 소탕하고 귀환하세요","Fight off the Zero swarm and clear the island":"몰려오는 제로센을 물리치고 섬을 소탕하세요","Pull up now! Press ▲":"지금 상승하세요! ▲ 를 누르세요","Rockets":"로켓","48 heavy rockets":"로켓 48발","Bunkers, ship guns":"벙커, 군함의 포","Bombs":"폭탄","90 small bombs (250 kg)":"폭탄 90발","Buildings, barracks, parked aircraft":"건물, 막사, 지상의 적기","Torpedoes":"어뢰","6 torpedoes":"어뢰 6발","Sinking ships":"군함 격침","Stalled by turning too slowly! Falling until you gain speed":"너무 느리게 돌아 실속! 속도를 되찾을 때까지 추락합니다","Climbed too steeply and stalled! The nose drops":"너무 가파르게 올라 실속! 기수가 떨어집니다","Speed regained, out of the stall":"속도를 되찾아 실속에서 벗어났습니다","Maximum altitude ":"최대 고도 ","Air too thin, stalling! Lower the nose and build speed":"공기가 희박해 실속합니다! 기수를 내려 속도를 붙이세요","Stalling! Lower the nose and build speed":"실속 중! 기수를 내려 속도를 붙이세요","Overshot the wires and rolled off the deck. Touch down at the front of the yellow striped zone.":"와이어를 지나쳐 갑판 밖으로 굴러 나갔습니다. 노란 줄무늬 구역 앞쪽에 내리세요.","Ran out of deck and fell into the sea. Touch down near the middle of the deck.":"갑판이 모자라 바다로 떨어졌습니다. 갑판 가운데 쪽에 내리세요.","Not enough takeoff speed, dropped off the end of the deck.":"이륙 속도가 모자라 갑판 끝에서 떨어졌습니다.","UNDER":"속도 부족","FAST":"너무 빠름","LOW":"너무 낮음","HIGH":"너무 높음","ROGER":"양호","Crashed.":"추락했습니다.","Flew into an enemy ship.":"적 군함에 충돌했습니다.","The crash knocked out ":"추락으로 "," ship guns":"문의 함포가 파괴되었습니다","a ship gun":"함포 하나가 파괴되었습니다","Crashed onto an enemy ship":"적 군함 위로 추락했습니다","Flew into the island hills.":"섬의 언덕에 충돌했습니다.","Flew too low, clipped a tree and crashed.":"너무 낮게 날다 나무에 걸려 추락했습니다.","Flew into an enemy ground unit and blew up.":"적 지상 유닛에 부딪혀 폭발했습니다.","Out of gun ammo! Land on the carrier to rearm":"기관총탄이 떨어졌습니다! 항모에 내려 보급받으세요","Caught in the blast of your own bomb, dropped too low.":"너무 낮게 떨어뜨린 내 폭탄의 폭발에 휘말렸습니다.","Too low! Your own bomb blast hit you":"너무 낮습니다! 내 폭탄의 폭발에 맞았습니다","Ditched in the sea. A destroyer rescued the pilot.":"바다에 불시착했습니다. 구축함이 조종사를 구조했습니다.","Crashed into the sea.":"바다로 추락했습니다.","Hit the hull. Too low.":"선체에 부딪혔습니다. 너무 낮았습니다.","A wing hit the deck mid-turn. You cannot land while turning.":"선회 중 날개가 갑판에 닿았습니다. 선회하면서는 착함할 수 없습니다.","Touched down on something other than the wheels.":"바퀴가 아닌 곳으로 닿았습니다.","Landed too hard. Come down gently.":"너무 세게 착함했습니다. 부드럽게 내리세요.","Not level. Nose too ":"수평이 아닙니다. 기수가 너무 ","high.":"높습니다.","low.":"낮습니다.","Stopped on wheel brakes alone, no wire.":"와이어 없이 바퀴 브레이크만으로 멈췄습니다.","-wire. Smooth and level. Perfect!":"번 와이어. 부드럽고 수평입니다. 완벽!","A little fast.":"조금 빨랐습니다.","A little tilted.":"조금 기울었습니다.","A little hard.":"조금 세게 닿았습니다.","-wire. Thump! But down safely.":"번 와이어. 쿵! 하지만 무사히 착함했습니다.","CUT":"엔진 끄기","WAVEOFF":"착함 취소","Refueled, repaired, loaded: ":"급유·수리·적재 완료: ","Wait until the work is done":"작업이 끝날 때까지 기다리세요","Hangar — choose your load":"격납고 — 무장을 고르세요","Refueled and repaired · every load carries 9,600 gun rounds · ships sink only to torpedoes":"급유·수리 완료 · 모든 무장에 기관총탄 9,600발 · 군함은 어뢰로만 가라앉습니다"," + 9,600 rds":" + 기총 9,600발","Tap a card · or press 1 / 2 / 3 · ◀ ▶ then Space":"카드를 누르거나 1 / 2 / 3 · ◀ ▶ 후 Space","Hangar — repair and rearm":"격납고 — 수리와 재무장","Goes back up once refuel, rearm and repair are done":"급유·재무장·수리가 끝나면 올라갑니다","Refuel":"급유","Fuel ":"연료 ","%  (tank ":"%  (탱크 ","Rearm":"재무장","Repair":"수리","Airframe ":"기체 ","Go up (Space)":"올라가기 (Space)","Working…":"작업 중…","Gooney Bird Island":"알바트로스 섬","Jan 1944":"1944년 1월","Midway Atoll":"미드웨이 환초","Training":"훈련","Take off, hit 3 targets and land on the carrier once":"이륙해서 표적 3개를 맞히고 항모에 한 번 착함하세요","First Flag":"첫 깃발","Jan 31":"1월 31일","Majuro Atoll":"마주로 환초","Island assault":"섬 공략","Destroy every building and soldier on each island to force a surrender":"섬마다 건물과 병사를 모두 없애 항복을 받아 내세요","Two Islands, One Runway":"두 섬, 하나의 활주로","Feb 1":"2월 1일","Kwajalein, Roi-Namur":"콰잘렌, 로이나무르","Destroy every building and soldier on both islands. Keep troops out of wrecked bunkers":"두 섬의 건물과 병사를 모두 없애세요. 병사가 부서진 벙커에 들어가지 못하게 하세요","Cats at Dawn":"새벽의 고양이들","Feb 17":"2월 17일","Truk Atoll":"트럭 환초","Airbase strike":"비행장 공습","Shoot down 12 Zeros and destroy the airfields on both large islands":"제로센 12기를 격추하고 두 큰 섬의 비행장을 파괴하세요","Big Island, Long Day":"큰 섬, 긴 하루","Jun 15":"6월 15일","Saipan":"사이판","Destroy every building and soldier on the big island":"큰 섬의 건물과 병사를 모두 없애세요","Turkey Shoot":"칠면조 사냥","Jun 19":"6월 19일","Philippine Sea":"필리핀 해","Fleet defense":"함대 방어","Stop the incoming dive bombers and torpedo bombers and protect the carrier":"날아오는 급강하 폭격기와 뇌격기를 막아 항모를 지키세요","Return in the Dark":"어둠 속의 귀환","Jun 20":"6월 20일","Carrier strike":"항모 공격","Sink the enemy carrier and fly home in the dark":"적 항모를 가라앉히고 어둠 속에서 귀환하세요","Orote Cliffs":"오로트 절벽","Jul 21":"7월 21일","Guam":"괌","Rocket the cliff concrete bunkers and clear the island":"절벽의 콘크리트 벙커를 로켓으로 부수고 섬을 소탕하세요","Coral Ridge":"산호 능선","Sep 15":"9월 15일","Peleliu":"펠렐리우","Rocket the concrete bunkers and clear the island":"콘크리트 벙커를 로켓으로 부수고 섬을 소탕하세요","Battle of Leyte Gulf":"레이테 만 해전","Oct 24–25":"10월 24~25일","Sibuyan Sea, Cape Engaño":"시부얀 해, 엔가뇨 곶","Naval battle":"해전","Sink the battleship and all 4 carriers, then return":"전함과 항모 4척을 모두 가라앉히고 귀환하세요","one perfect (green) landing":"완벽한(초록) 착함 한 번","no wrecked bunker gets restored":"부서진 벙커가 복구되지 않을 것","shoot down the ace":"에이스 격추","carrier above 80%":"항모 체력 80% 이상","return with over 10% fuel":"연료 10% 이상 남기고 귀환","carrier above 60%":"항모 체력 60% 이상","carrier above 70%":"항모 체력 70% 이상","Majuro":"마주로","Kwajalein":"콰잘렌","Eniwetok":"에니웨톡","Truk":"트럭","Tinian":"티니안","Angaur":"앙가우르","Iwo":"이오","Bougainville":"부건빌","Tarawa":"타라와","Makin":"마킨","Rabaul":"라바울","Palau":"팔라우","Yap":"얍","Wake":"웨이크","Midway":"미드웨이","Solomon":"솔로몬","Gilbert":"길버트","Marshall":"마셜","Caroline":"캐롤라인","Mariana":"마리아나","Bonin":"보닌","Rota":"로타","Ulithi":"울리티","Storm":"폭풍","Lightning":"번개","Hammer":"망치","Spear":"창","Wave":"파도","Eagle":"독수리","Hawk":"매","Flame":"불꽃","Dawn":"새벽","Thunder":"천둥","Shield":"방패","Arrow":"화살","Wind":"바람","Star":"별","Anchor":"닻","Gull":"갈매기","Coral":"산호","Typhoon":"태풍","Day":"낮","Dusk":"해질녘","Night":"밤","Skirmish Lv ":"스커미시 Lv ","Operation ":"작전 ","large battleship":"대형 전함","small battleship":"소형 전함"," small island":"개 작은 섬"," large island":"개 큰 섬","Air raids ":"공습 ","Island + fleet":"섬 + 함대","Clear both islands":"두 섬의","Clear all ":"모든 "," islands":"개 섬의","Clear the island":"섬의"," of every building and soldier":" 건물과 병사를 모두 없애세요"," and sink ":" 그리고 "," with torpedoes":"을(를) 어뢰로 격침하세요"," (strip a battleship of every AA gun and machine gun first)":" (전함은 대공포와 기관총을 먼저 모두 부수세요)"," to force a surrender":"을(를) 없애 항복을 받아 내세요","Shoot down ":"제로센 "," Zeros and destroy every enemy aircraft parked on the airfields":"기를 격추하고 비행장에 세워 둔 적기를 모두 파괴하세요","Fleet strike":"함대 공격","Sink ":"","Stop the incoming bombers and torpedo planes to protect the carrier":"날아오는 폭격기와 뇌격기를 막아 항모를 지키세요","Ensign":"소위","Lieutenant":"대위","Lt Cmdr":"소령","Commander":"중령","Captain":"대령","Admiral":"제독","Finish the previous operation first":"먼저 앞 작전을 끝내세요","All aircraft lost":"모든 항공기를 잃었습니다","Landing begins! Marines head for the beach":"상륙 시작! 해병대가 해변으로 향합니다","Enemy tanks counterattack!":"적 전차가 반격합니다!","The flag is up on the summit!":"정상에 깃발이 올랐습니다!","Landing failed. Destroy more defenses and try again":"상륙 실패. 방어 시설을 더 부수고 다시 시도하세요","Enemy aircraft destroyed on the ground!":"지상의 적기를 파괴했습니다!","The carrier is hit!":"항모가 피격되었습니다!","Shot down.":"격추되었습니다.","Japanese troops repaired a wrecked bunker and it is firing again!":"일본군이 부서진 벙커를 고쳐 다시 사격합니다!","Japanese troops restored a wrecked ":"일본군이 부서진 ","AA gun":"대공포","concrete bunker":"콘크리트 벙커","Shot down by infantry rifle fire.":"보병의 소총 사격에 격추되었습니다."," island":" 섬"," retaken — the Japanese surrender and raise a white flag":" 탈환 — 일본군이 항복하고 백기를 올렸습니다","bunker":"벙커","Enemy fighters taking off from the airfield!":"적 비행장에서 제로센이 이륙합니다!","Enemy floatplane catapulted from a battleship!":"전함에서 적 수상기가 사출되었습니다!","Mission complete! Return and land on the carrier":"임무 완료! 귀환해서 항모에 착륙하세요","The carrier is sinking!":"항모가 가라앉고 있습니다!","The carrier sank":"항모가 침몰했습니다","Shot down by enemy fighters.":"적 전투기에 격추되었습니다.","Shot down by ship machine-gun fire.":"군함의 기관총에 격추되었습니다.","Shot down by a guard-tower machine gun.":"보초 타워의 기관총에 격추되었습니다.","Shot down by bunker cannon fire.":"벙커의 포 사격에 격추되었습니다.","Shot down by a howitzer shell.":"곡사포탄에 격추되었습니다.","Shot down by flak.":"대공포 파편에 격추되었습니다.","Enemy carrier":"적 항모","Enemy battleship":"적 전함"," sunk!":" 격침!","Ships sink only to torpedoes · rockets knock out their guns":"군함은 어뢰로만 가라앉습니다 · 로켓은 포를 부숩니다","Concrete bunker: it takes 2 rocket hits":"콘크리트 벙커: 로켓 2발이 필요합니다","Bombs do not hurt concrete bunkers — use rockets!":"폭탄은 콘크리트 벙커에 듣지 않습니다 — 로켓을 쓰세요!","Out of ":""," loaded":" 다 떨어졌습니다"," — land on the carrier to rearm":" — 항모에 착륙해 재무장하세요","Last ":"마지막 "," away — land on the carrier to rearm (the gun still works)":" 발사 — 항모에 착륙해 재무장하세요 (기관총은 아직 됩니다)","too high":"너무 높음","not level":"수평이 아님","Near miss! A bomb only damages what it hits directly":"빗나갔습니다! 폭탄은 직격한 것만 부숩니다","The torpedo broke on the water (":"어뢰가 물에 부딪혀 부서졌습니다(","too fast":"너무 빠름",") — fly level, below ":") — 수평으로, 높이 ","The battleship shrugs it off — knock out every AA gun and machine gun first":"전함은 끄떡없습니다 — 대공포와 기관총을 먼저 모두 부수세요","Dud! The torpedo hit the bow head-on and failed to explode — hit the stern instead":"불발! 어뢰가 뱃머리에 정면으로 맞아 터지지 않았습니다 — 고물 쪽을 노리세요","Landings ":"착함 ","/1 · Targets ":"/1 · 표적 ","Ships sunk ":"격침한 군함 ","Retaken ":"탈환 "," islands · Troops ":"개 섬 · 병사 "," · Buildings ":" · 건물 ","Kills ":"격추 "," · Parked aircraft left ":" · 남은 지상 적기 "," · Carrier ":" · 항모 ","Capital ships ":"주력함 ","Mission complete — return to the carrier and land":"임무 완료 — 항모로 귀환해 착륙하세요","Carrier hull ":"항모 선체 ","AA guns ":"대공포 ","Gun":"기관총","Space":"Space","Rocket":"로켓","Bomb":"폭탄","Torpedo":"어뢰","Blue Wings":"푸른날개","An island in the Pacific, 1942":"태평양의 섬, 1942","Fly from the carrier, retake the islands and sink the enemy fleet":"항모에서 출격해 섬을 되찾고 적 함대를 격침하세요","Tap the screen or press any key to start":"화면을 누르거나 아무 키나 눌러 시작","Demo flight":"데모 비행","FLY":"비행","▲ ▼ nose up / down · the arrow in your flight direction = full power · the opposite arrow = U-turn":"▲ ▼ 기수 위/아래 · 날아가는 방향의 화살표 = 최대 출력 · 반대 화살표 = 유턴","Hands off and the plane holds its path. Too slow, too steep (over 60°) or too high and it stalls: let it dive to recover.":"손을 떼면 비행기가 진로를 유지합니다. 너무 느리거나, 너무 가파르거나(60° 초과), 너무 높으면 실속합니다. 기수를 내려 회복하세요.","DECK":"갑판","Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.":"◀ 또는 ▶ 를 누른 채 활주해 이륙합니다. 반대 화살표는 브레이크이고 이어서 기체를 돌립니다.","Stop on the elevator and press Space (or the button): refuel, repair and choose one weapon load.":"엘리베이터 위에 멈추고 Space(또는 버튼)를 누르면 급유·수리하고 무장을 하나 고릅니다.","LAND":"착함","Come in low, slow and level and touch down on the yellow zone. The hook catches a wire.":"낮고 느리고 수평으로 들어와 노란 구역에 닿으세요. 후크가 와이어를 겁니다.","GUN":"기관총","Space — machine gun: hurts planes, soldiers, buildings, trees and ship AA guns (rockets and bombs hit far harder)":"Space — 기관총: 비행기, 병사, 건물, 나무, 군함의 대공포에 피해 (로켓과 폭탄이 훨씬 강함)","WEAPON":"무기","C — first weapon (rockets, or bombs if no rockets) · X — second weapon (bombs carried with rockets)":"C — 첫 번째 무기 (로켓, 로켓이 없으면 폭탄) · X — 두 번째 무기 (로켓과 함께 실은 폭탄)","ROCKETS":"로켓","48 heavy rockets: one direct hit wrecks almost any building, and rockets break concrete bunkers fastest. Range 2,000 m, then the motor cuts out":"대형 로켓 48발: 직격 한 발이면 거의 모든 건물이 부서지고, 콘크리트 벙커도 로켓이 가장 빨리 부숩니다. 사거리 2,000m","BOMBS":"폭탄","90 small 250 kg bombs: direct hits only (a near miss just throws up debris), a few per building, two for a concrete bunker":"250kg 소형 폭탄 90발: 직격만 유효(빗나가면 파편만 튐), 건물마다 몇 발, 콘크리트 벙커는 2발","TORPEDOES":"어뢰","The only way to sink a ship. Release fairly level, below 60 m. Range 1,500 m":"군함을 가라앉히는 유일한 방법. 수평에 가깝게, 60m 아래에서 투하. 사거리 1,500m","ISLANDS":"섬","An island surrenders when every building and soldier is gone.":"건물과 병사가 모두 없어지면 섬이 항복합니다.","A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.":"부서진 막사에서 병사가 뛰쳐나와 부서진 벙커와 포를 고칩니다. 먼저 쏘세요.","Large islands have an airfield that launches Zeros.":"큰 섬에는 제로센이 이륙하는 비행장이 있습니다.","FINISH":"끝내기","After \"Mission complete\", land and ride the elevator down. You get 3 aircraft per operation.":"\"임무 완료\" 뒤에 착함해서 엘리베이터로 내려가세요. 작전마다 항공기가 3대 주어집니다.","KEYS":"키","P pause · M sound · Esc leave the operation (press twice)":"P 일시정지 · M 소리 · Esc 작전 나가기(두 번)","How to play":"조작법","Tap or press any key to close":"누르거나 아무 키나 눌러 닫기","BLUE WINGS":"푸른 날개","OF THE PACIFIC":"태평양의","DISTINGUISHED FLYING CROSS":"수훈 비행 십자훈장","Awarded to the pilot who freed every island of the Pacific":"태평양의 모든 섬을 해방한 조종사에게 수여합니다","THE END":"끝","Thank you for flying · Stars ":"비행해 주셔서 감사합니다 · 별 "," · Press any key":" · 아무 키나 누르세요","◀ ▶ difficulty · R random mission · M campaign · Enter launch · H how to play · Esc title":"◀ ▶ 난이도 · R 무작위 임무 · M 캠페인 · Enter 출격 · H 조작법 · Esc 처음으로","Enter start · U arsenal · H how to play · S settings · Esc title":"Enter 시작 · U 정비창 · H 조작법 · S 설정 · Esc 처음으로","Enter continue · N new game · U arsenal · H how to play · S settings · Esc title":"Enter 이어하기 · N 새 게임 · U 정비창 · H 조작법 · S 설정 · Esc 처음으로","Rank ":"계급 "," · Best: Mission ":" · 최고: 미션 "," · Stars ":" · 별 ","Campaign":"캠페인","Skirmish":"스커미시","Skirmish · Level ":"스커미시 · 레벨 ","Free play · random level and map · no campaign progress saved":"자유 대전 · 무작위 레벨과 지도 · 캠페인 기록은 저장되지 않음","  cleared":"  클리어","New operation":"새 작전","Not cleared yet":"아직 클리어하지 못함"," · Enemy planes ":" · 적기 ","★3: lose no aircraft and ":"★3: 항공기를 잃지 않고 ","R rolls a new random mission · ◀ ▶ sets the difficulty (1-20)":"R 새 무작위 임무 · ◀ ▶ 난이도(1-20)","Campaign: levels 1-20 get harder in order · clear Level 20 for the medal ceremony":"캠페인: 1~20레벨이 차례로 어려워집니다 · 20레벨을 깨면 훈장 수여식","Launch (Enter)":"출격 (Enter)","New map (R)":"새 지도 (R)","How to play (H)":"조작법 (H)","Mission Success":"임무 성공","Mission Failed":"임무 실패"," · Targets ":" · 표적 "," · Landings ":" · 착함 "," · Aircraft lost ":" · 잃은 항공기 ","★1: complete · ★2: lose at most 1 aircraft · ★3: lose none and ":"★1: 완료 · ★2: 항공기를 1대까지만 잃음 · ★3: 잃지 않고 ","Next: Op ":"다음: 작전 ","Retry (new map)":"다시 도전 (새 지도)","Operations (Enter)":"작전 목록 (Enter)","Leveling out before the turn":"선회 전에 수평을 잡습니다","Ops":"작전","Main menu":"메인화면","Go to the main menu?":"메인화면으로 갈까요?","Tap Main menu again (or press Esc) to go · tap anywhere else to keep flying":"메인화면 버튼을 한 번 더 누르면(또는 Esc) 갑니다 · 다른 곳을 누르면 계속 비행","Sound":"소리","Pause":"일시정지","Arresting zone":"어레스팅 구역","Elevator":"엘리베이터","Space — take the elevator down to finish":"Space — 엘리베이터로 내려가 끝내기","Taxi to the elevator with ◀▶ and press Space":"◀▶ 로 엘리베이터까지 가서 Space를 누르세요","Space: elevator down — refuel, repair and choose your weapons":"Space: 엘리베이터 내리기 — 급유·수리하고 무장 고르기","Hold ◀ or ▶ to speed up and take off · Air: Space gun, C weapon":"◀ 또는 ▶ 를 누르고 가속해 이륙 · 공중: Space 기관총, C 무기","Elevator moving":"엘리베이터 이동 중","Good! Lifting off at the deck end":"좋아요! 갑판 끝에서 떠오릅니다","Rolling… reach ":"활주 중… 갑판 끝 전에 "," km/h before the deck end to lift off":"km/h에 도달해야 이륙합니다","Turning — you lose a little speed and height":"선회 중 — 속도와 고도를 조금 잃습니다","Climbing gently — ▲ to climb more":"완만하게 상승 중 — ▲ 로 더 오르기","Fuel is low":"연료가 부족합니다","Out of ammo":"탄약이 없습니다",". Return to the carrier to resupply":". 항모로 돌아와 보급받으세요","Press the opposite arrow to turn back to the carrier":"반대쪽 화살표로 항모 쪽으로 돌아가세요","STALL!":"실속!","◀ Target ":"◀ 표적 ","Target ▶ ":"표적 ▶ ","Fuel":"연료","Carrier ":"항모 ","Sound off":"소리 끔","Effects off":"효과음 끔","Effects on":"효과음 켬","Music off":"음악 끔","Music on":"음악 켬","Sound on":"소리 켬","Elevator down (Space)":"엘리베이터 내리기 (Space)","Start landing (V)":"상륙 시작 (V)","NEWS":"속보","Leave this operation?":"이 작전을 나갈까요?","Paused":"일시정지","Tap Ops again (or press Esc) to leave · tap anywhere else to keep flying":"나가려면 작전 버튼을 다시 누르세요(또는 Esc) · 다른 곳을 누르면 계속 비행","Tap the screen or press any key to continue":"화면을 누르거나 아무 키나 눌러 계속","Perfect":"완벽","Good":"좋음","Fair":"보통","Danger":"위험","Barrier":"방벽","Touchdown ":"착함 ","Ditched":"불시착","Crashed":"추락","Tap here to fly again (Enter) · Planes left ":"여기를 눌러 다시 비행 (Enter) · 남은 항공기 ","All aircraft lost (Enter)":"모든 항공기를 잃었습니다 (Enter)","Destroy every building and soldier ":"건물과 병사를 모두 없애세요 ","Dud!":"불발!","Wingman":"윙맨","Wingman HP ":"윙맨 체력 ","My plane":"내 비행기","Speed ":"속도 ","Altitude ":"고도 ","Torp ":"어뢰 ","Go around! Full throttle":"착함 취소! 전속력","Ship machine guns shot down your torpedo — knock out the bow and stern guns first":"군함의 기관총이 어뢰를 격추했습니다 — 선수와 선미의 포를 먼저 부수세요","Your wingman was shot down! A replacement is being readied":"윙맨이 격추되었습니다! 교체 기체를 준비 중입니다","Custom ":"사용자 ","Custom":"사용자","Your own campaign · difficulty ":"나만의 캠페인 · 난이도 "," · no progress saved":" · 진행은 저장되지 않음","No custom missions yet":"아직 사용자 임무가 없습니다","Open editor.html in a browser, build a campaign, press Save, then come back here":"브라우저에서 editor.html을 열어 캠페인을 만들고 저장한 뒤 돌아오세요","Missions come from editor.html · ◀ ▶ chooses which one":"임무는 editor.html에서 만듭니다 · ◀ ▶ 로 고르기","◀ ▶ pick a mission · Enter launch · M campaign · H how to play · Esc title · Build missions in editor.html (PC)":"◀ ▶ 임무 고르기 · Enter 출격 · M 캠페인 · H 조작법 · Esc 처음으로 · editor.html(PC)에서 임무 만들기","No custom missions yet — build some in editor.html":"아직 사용자 임무가 없습니다 — editor.html에서 만드세요"};
 const trCache = new Map(); let trRe = null;
 const KO_SHIP = { 'large battleship': '대형 전함', 'small battleship': '소형 전함', 'battleship': '전함', 'carrier': '항공모함', 'transport': '수송선', 'destroyer': '구축함' };
 const koShips = x => x.replace(/(\d+) (large battleship|small battleship|battleship|carrier|transport|destroyer)s?/g, (m, n, k) => KO_SHIP[k] + ' ' + n + '척');
@@ -133,7 +133,7 @@ Object.assign(KO, {
   'J1N Gekko': 'J1N 겟코', 'A twin-engine night fighter: a tough airframe and a rear gunner who shoots back': '쌍발 야간 전투기. 기체가 튼튼하고 뒷자리 사수가 반격합니다', 'Do not sit on its tail. Attack from the side or from above': '꼬리 뒤에 붙지 말고 옆이나 위에서 공격하세요', 'Two engines in the dark, and an eye looking backward': '어둠 속의 엔진 두 개, 그리고 뒤를 보는 눈', 'Shot down by a Gekko tail gunner.': '겟코의 후방 사수에게 격추되었습니다.',
   'Flying boat gunship': '거대 비행정', 'A huge four-engine flying boat bristling with gun turrets. Bring it down for a huge bounty': '기관총좌로 무장한 거대한 4발 비행정. 떨어뜨리면 엄청난 현상금', 'Attack from below or the side, away from the nose and tail guns': '기수와 꼬리의 총좌를 피해 아래나 옆에서 공격하세요', 'A whale is swimming through the sky': '고래 한 마리가 하늘을 헤엄친다', 'An enemy flying boat is coming!': '적 거대 비행정 접근! 엄청난 현상금', 'Flying boat shot down!': '거대 비행정 격추! 엄청난 현상금', 'Shot down by flying boat gunners.': '비행정 사수에게 격추되었습니다.', 'Collided with an enemy flying boat.': '적 비행정과 충돌했습니다.',
   'Camouflaged gun': '위장 포대', 'A quad autocannon hidden under a net and bushes. It shows itself only when you fly close': '그물과 수풀 아래 숨은 4연장 기관포. 가까이 와야 모습을 드러냅니다', 'Fly high over ground you have not checked': '확인하지 않은 땅 위는 높이 지나가세요', 'Not every bush on the island is a bush': '섬의 수풀이 모두 수풀은 아니다', 'A hidden gun throws off its net!': '숨어 있던 포가 그물을 걷어냈습니다!',
-  'Tetsujin pair': '테츠진 두 대', 'Two walking war machines guard the final operation': '마지막 작전에는 보행 병기 두 대가 버티고 있습니다', 'Take the elevator often to reload rockets, then come back': '엘리베이터로 자주 내려가 로켓을 채워 다시 오세요', 'This time the ground shakes twice as hard': '이번에는 땅이 두 배로 흔들린다',
+  'Tetsujin pair': '테츠진 두 대', 'Two walking war machines guard the final operation': '마지막 작전에는 보행 병기 두 대가 버티고 있습니다', 'Land often to reload rockets, then come back': '자주 착륙해 로켓을 채워 다시 오세요', 'This time the ground shakes twice as hard': '이번에는 땅이 두 배로 흔들린다',
   'Enemy files': '적 도감', 'Close (Esc)': '닫기 (Esc)', 'Tap or press any key to go back': '누르면 돌아갑니다', 'ENEMY FILE': '적 도감', 'NOT MET YET': '아직 못 만남', 'NEW': 'NEW',
   'Stop on the elevator and press Space (or the button): refuel, repair, and buy rockets and bombs in the hangar.': '엘리베이터 위에 서서 Space(또는 버튼): 급유·수리하고 격납고에서 로켓을 삽니다.',
   'Space — machine gun (ammo refilled free on the carrier): hurts planes, soldiers and most buildings': 'Space — 기관총 (탄약은 항모에서 무료 보급): 적기·병사·대부분의 건물에 피해',
@@ -170,7 +170,7 @@ Object.assign(KO, {
   'Daily bonus ready: +$1,000 for your first win today': '오늘 첫 승리 보너스 대기 중: +$1,000',
   'Storm Crow': '폭풍 까마귀', 'White Tiger': '흰 호랑이', 'Ghost Falcon': '유령 매', 'Red Lantern': '붉은 등불', 'Sea Viper': '바다 독사', 'Blue Moon': '푸른 달',
   'Tap or press any key to go back': '누르면 돌아갑니다',
-  'Badly damaged — land and take the elevator down to repair': '기체 손상 심각 — 착함해서 엘리베이터로 내려가 수리하세요', 'Carrier: you are trailing smoke, Blue Leader. Bring her home!': '항모: 블루 리더, 연기가 난다. 귀환하라!',
+  'Badly damaged — land on the carrier for repairs': '기체 손상 심각 — 항모에 착륙해 수리받으세요', 'Carrier: you are trailing smoke, Blue Leader. Bring her home!': '항모: 블루 리더, 연기가 난다. 귀환하라!',
   'Version': '버전',
   'Convoy raid': '수송대 차단', 'no truck gets through': '트럭을 한 대도 놓치지 않을 것', 'Too many supply trucks got through': '보급 트럭을 너무 많이 놓쳤습니다', 'Supply convoy on the road!': '보급 수송대가 도로에 나타났다!', 'Carrier: enemy supply trucks on the island road. Stop that convoy!': '항모: 섬 도로에 적 보급 트럭이다. 수송대를 막아라!', 'Strafe the trucks in a line with guns; one rocket kills a truck outright': '줄지어 가는 트럭은 기관총으로 훑으세요. 로켓 한 발이면 한 대가 터집니다',
   'Convoy Breaker': '수송대 파괴자', 'Destroy 20 supply trucks': '보급 트럭 20대 파괴', 'Airfield Raider': '비행장 습격자', 'Destroy 15 parked aircraft': '지상 적기 15대 파괴', '18 long-term goals with cash rewards': '상금이 걸린 장기 목표 18개',
@@ -971,7 +971,7 @@ function finish() {
   else if (td.sink < 5.2 * TOL && td.kt < 142 * TOL && td.pitch > -0.06 && td.pitch < 0.2) { grade = 'green'; note = wn + '-wire. Smooth and level. Perfect!'; }
   else if (td.sink < 6.6 * TOL) { grade = 'yellow'; note = td.kt >= 142 * TOL ? 'A little fast.' : (td.pitch <= -0.06 || td.pitch >= 0.2) ? 'A little tilted.' : 'A little hard.'; }
   else { grade = 'brown'; note = wn + '-wire. Thump! But down safely.'; }
-  G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
+  G.fmTask = 'elev'; p.mode = 'taxi'; p.landing = false; p.vr = 0; p.flip = 0; p.pushT = 0; p.lock = G.t + 1.6; svcStart(); if (grade !== 'green' && grade !== 'yellow') sfx(grade); p.relT = G.t + 0.8;
   // 착함 성적과 상관없이 체력은 줄지 않는다 (예전에는 거칠게 내리면 깎였다)
   G.stickers.push(grade); if (G.stickers.length > 12) G.stickers.shift();
   if (G.m) { G.m.landings++; if (grade === 'green') G.m.greens++; radio('land'); if (G.scene === 'play') statAdd('landings'); }
@@ -1119,12 +1119,12 @@ const SBD = {   // [길이(초), 표본율, 변형 수, 만드는 법]
   far: [4.2, 16000, 4, (b, s) => { sLy(b, s, { att: 0.03, d: 0.25, f0: 260, f1: 70, g: 1.0, sat: 1.4 }); sTo(b, s, { att: 0.02, f0: 58, f1: 30, fd: 0.2, d: 0.4, g: 0.7 }); sLy(b, s, { at: 0.12, att: 0.25, d: 0.9, f0: 190, f1: 50, g: 0.7, mod: 6 }); }],
   fmg: [2.6, 16000, 3, (b, s) => { const n = 7 + Math.floor(Math.random() * 11), r = 0.085 + Math.random() * 0.05; for (let i = 0; i < n; i++) sLy(b, s, { at: i * r * (0.97 + Math.random() * 0.06), d: 0.022, f0: 1500, f1: 420, fd: 0.015, hp: 170, g: 0.7 + Math.random() * 0.3 }); sEch(b, s, [[0.11, 0.45, 750], [0.27, 0.3, 480], [0.5, 0.18, 330]]); }],
   rkt: [1.25, 44100, 4, (b, s) => {   // 로켓: 점화약이 "칙" 터지고, 거칠게 타닥거리는 분사음이 앞으로 뻗어 나가며 낮고 어두워진다. 포성 같은 굉음(저음)은 없다 (사용자 요청)
-    sLy(b, s, { d: 0.004, f0: 15000, f1: 6000, hp: 1800, g: 0.75, sat: 2 }); sLy(b, s, { d: 0.028, f0: 6500, f1: 1100, fd: 0.02, hp: 420, g: 0.8, sat: 2.4 });
+    sLy(b, s, { d: 0.006, f0: 9000, f1: 3800, hp: 1100, g: 0.4, sat: 1.3 }); sLy(b, s, { d: 0.035, f0: 4600, f1: 900, fd: 0.026, hp: 360, g: 0.6, sat: 1.6 });
     const n = Math.floor(1.2 * s), T0 = 0.2 + Math.random() * 0.05, h2 = Math.exp(-6.283 * 330 / s); let y1 = 0, y2 = 0, cr = 0, h = 0, hx = 0, w = 1, wt = 1, nx = 0;
-    for (let i = 0; i < n; i++) { const t = i / s, far = Math.max(0, t - 0.09), fc = 900 + 6800 * Math.exp(-far / 0.24), k = 1 - Math.exp(-6.283 * fc / s);
+    for (let i = 0; i < n; i++) { const t = i / s, far = Math.max(0, t - 0.09), fc = 760 + 4300 * Math.exp(-far / 0.24), k = 1 - Math.exp(-6.283 * fc / s);
       if (i >= nx) { cr = (0.5 + Math.random() * 1.6) * (Math.random() < 0.5 ? -1 : 1); nx = i + Math.floor(s * (0.0009 + Math.random() * 0.0045)); wt = 0.55 + Math.random() * 0.9; } cr *= 0.955; w += (wt - w) * 0.02;
-      const u = (Math.random() * 2 - 1) * 0.85 * w + cr * 0.8; y1 += k * (u - y1); y2 += k * (y1 - y2); let v = (y1 * 0.45 + y2 * 0.75) * 1.5; h = h2 * (h + v - hx); hx = v; v = Math.tanh(h * 2.1);
-      b[i] += v * 0.8 * Math.min(1, t / 0.012) * (t < 0.1 ? 1 : 0.86 * Math.exp(-(t - 0.1) / T0) + 0.14 * Math.exp(-(t - 0.1) / 0.45)); } }],
+      const u = (Math.random() * 2 - 1) * 0.95 * w + cr * 0.42; y1 += k * (u - y1); y2 += k * (y1 - y2); let v = (y1 * 0.45 + y2 * 0.75) * 1.5; h = h2 * (h + v - hx); hx = v; v = Math.tanh(h * 1.55);
+      b[i] += v * 0.85 * Math.min(1, t / 0.028) * (t < 0.1 ? 1 : 0.86 * Math.exp(-(t - 0.1) / T0) + 0.14 * Math.exp(-(t - 0.1) / 0.45)); } }],
   snap: [0.4, 44100, 3, (b, s) => { sLy(b, s, { d: 0.0022, f0: 18000, f1: 12000, hp: 3500, g: 1.2, sat: 2 }); sTo(b, s, { at: 0.002, f0: 4200 + Math.random() * 1500, f1: 1500, fd: 0.05, d: 0.035, g: 0.14 }); sLy(b, s, { at: 0.003, att: 0.006, d: 0.05, f0: 5000, f1: 900, hp: 900, g: 0.25 }); }],
   met: [0.6, 44100, 4, (b, s) => { sLy(b, s, { d: 0.004, f0: 12000, f1: 3000, hp: 1200, g: 0.9, sat: 2 }); sLy(b, s, { d: 0.02, f0: 1800, f1: 300, g: 0.7, sat: 1.8 }); const f = 900 + Math.random() * 700;[1, 1.63, 2.41, 3.87, 5.2].forEach((m, i) => sTo(b, s, { f0: f * m, f1: f * m, d: 0.07 / (1 + i * 0.5), g: 0.2 / (1 + i * 0.4) })); sGr(b, s, { n: 4, a: 0.02, b: 0.16, f: 4200, g: 0.12, d: 0.004 }); }],
   ric: [0.8, 44100, 2, (b, s) => { sLy(b, s, { d: 0.003, f0: 14000, f1: 6000, hp: 2500, g: 0.8 }); const f = 2600 + Math.random() * 1400; sTo(b, s, { f0: f * 1.5, f1: f * 0.55, fd: 0.22, d: 0.13, g: 0.35, att: 0.006 }); sLy(b, s, { att: 0.01, d: 0.12, f0: 6000, f1: 1500, hp: 1800, g: 0.12 }); }],
@@ -1378,10 +1378,10 @@ function updateSound(dt) {
   if (p.mode === 'air' && p.turn <= 0 && kts() < stallKt() * 1.04 && sound.stallT <= 0) { sfx('stall'); sound.stallT = 0.28; }
 }
 
-// ───────── 갑판 위 이동과 엘리베이터 ─────────
+// ───────── 갑판 위 이동 ─────────
 const DECK_FLIP_T = 1.8;   // 갑판에서 돌아서는 시간(초): 전보다 3배 느리게
 function startFlip(dir, hold) { p.flipFrom = p.s; p.flipTo = dir; p.flip = DECK_FLIP_T; p.vr = 0; p.flipHold = !!hold; }   // hold: 키를 누르고 있는 동안만 돈다 (자동조종은 끝까지 돈다)
-function startTakeoff() { G.depX = p.xr - p.s * 30; p.mode = 'deck'; p.landing = false; p.held = false; p.go = true; p.flagT = 0; p.vr = Math.sign(p.vr) === p.s ? p.vr : 0; p.pushT = 0; p.rollT = 0; }
+function startTakeoff() { if (p.svc) svcReady(); G.depX = p.xr - p.s * 30; p.mode = 'deck'; p.landing = false; p.held = false; p.go = true; p.flagT = 0; p.vr = Math.sign(p.vr) === p.s ? p.vr : 0; p.pushT = 0; p.rollT = 0; }
 function taxiStep(dt) {
   p.y = DECK_Y + WH; p.vy = 0;
   if (G.t < p.lock) p.vr = 0;
@@ -1391,23 +1391,34 @@ function taxiStep(dt) {
     if (p.flip <= 0) { p.flip = 0; p.s = p.flipTo; } else if (p.flip >= DECK_FLIP_T) { p.flip = 0; p.s = p.flipFrom; }
   }
   else {
-    const dir = ctl.right ? 1 : ctl.left ? -1 : 0, x0 = p.xr;
+    const dir = p.svc && !p.svc.rel ? 0 : ctl.right ? 1 : ctl.left ? -1 : 0, x0 = p.xr;   // 착륙하며 누르고 있던 키는 손을 뗄 때까지 무시한다 (수리 중에 저절로 출발하지 않게)
+   
     if (dir && dir !== p.s) { if (Math.abs(p.vr) > 0.3) { p.vr -= Math.sign(p.vr) * Math.min(Math.abs(p.vr), 12 * dt); p.xr += p.vr * dt; } else startFlip(dir, true); }   // 반대 방향 키: 먼저 멈추고, 멈추면 돌아선다
     else {
       p.vr += (dir * TAXI_V - p.vr) * Math.min(1, dt * 3); p.xr += p.vr * dt;
       if (p.xr < 6) { p.xr = 6; p.vr = 0; } if (p.xr > DECK_L - 4) { p.xr = DECK_L - 4; p.vr = 0; }
-      if (dir && dir === p.s && !overElev()) startTakeoff();   // ▶ 를 누르면 그 자리에서 바로 가속한다 (엘리베이터 위만 빼고)
+      if (dir && dir === p.s) startTakeoff();   // ▶ 를 누르면 그 자리에서 바로 가속한다
     }
   }
   const tail = tailSit(Math.abs(p.vr + ship.v)); p.th = p.s > 0 ? tail : Math.PI - tail;
   p.x = ship.x + p.xr; p.vx = p.vr + ship.v;
 }
-const ELEV_BTN = { x: 330, y: 452, w: 300, h: 56 };
-const elevBtnOn = () => overElev() && (p.tookOff || (G.m && G.m.obj));   // 격납고에서 막 올라왔을 때는 다시 내려가는 단추를 감춘다 (처음 하는 사람이 헷갈리지 않게)
 const HG_CARDS = [].map(i => ({ x: 440 + (i % 2) * 230, y: 112 + Math.floor(i / 2) * 150, w: 215, h: 136 })), HG_GO = { x: 340, y: 446, w: 280, h: 46 };
-const SV = e => { const d1 = 2.2, d2 = 1.8, d3 = 0.4 + (100 - e.hp0) * 0.03; return { d1, d2, d3, tot: d1 + d2 + d3 }; };
 const smooth = k => k * k * (3 - 2 * k);
-function overElev() { return p.mode === 'taxi' && p.flip <= 0 && G.t >= p.lock && Math.abs(p.xr - ELEV_C) <= ELEV_R && (p.xr - ELEV_C) * p.s <= 3; }   // 중앙을 3m 넘게 지나쳤으면 안 된다: 돌아서서 다시 와야 한다 (뒤로 가지 않는다)
+// ───────── 갑판 정비: 착륙해 멈추면 갑판 사람들이 달려와 급유·재장전·수리를 한꺼번에 해 준다. 다 끝나기 전에도 언제든 이륙할 수 있다 ─────────
+function svcStart() { p.svc = { t: 0, rel: false, rk: p.ammo.rk || 0, gn: p.ammo.gun || 0, f: p.fuel / p.fuelMax, h: p.hp / 100, a: 0 }; }
+function svcStep(dt) {
+  const e = p.svc; if (!e) return; if (!ctl.left && !ctl.right) e.rel = true;
+  if (p.mode !== 'taxi' || G.t < p.lock - 0.8 || p.flip > 0 || Math.abs(p.vr) > 0.5) return;
+  e.t += dt; const at = (...ids) => e.t > 5 || CREW.some(m => ids.includes(m.id) && Math.abs(m.x - p.xr) < 11 && Math.abs(m.v) < 1.5), n0 = Math.floor(p.ammo.rk);   // 일하는 사람이 도착해야 시작된다
+  const rm = shopMax('rk'), gm = gunMax(); p.fuelMax = fuelCap(0);
+  if (at('fuel')) p.fuel = Math.min(p.fuelMax, p.fuel + p.fuelMax * dt / 2.8);
+  if (at('mech', 'mech2')) p.hp = Math.min(100, p.hp + 100 * dt / 4);
+  if (at('ord1', 'ord2')) { e.gn = Math.min(gm, Math.max(e.gn, p.ammo.gun) + gm * dt / 3); p.ammo.gun = Math.max(p.ammo.gun, Math.floor(e.gn + 1e-6)); e.rk = Math.min(rm, Math.max(e.rk, p.ammo.rk) + rm * dt / 3); p.ammo.rk = Math.max(p.ammo.rk, Math.floor(e.rk + 1e-6)); if (p.ammo.rk > n0 && p.ammo.rk % 4 === 0) sfx('click'); }
+  e.f = p.fuel / p.fuelMax; e.h = p.hp / 100; e.a = Math.min(rm > 0 ? p.ammo.rk / rm : 1, p.ammo.gun / gm);
+  if (e.f >= 0.999 && e.h >= 0.999 && e.a >= 0.999) { p.fuel = p.fuelMax; p.hp = 100; svcReady(); sfx('clunk'); }
+}
+function svcReady() { p.svc = null; p.heat = 0; p.ovh = false; p.loaded = { rk: p.ammo.rk > 0, bm: false }; G.fmTask = 'depart'; }   // 정비 끝: 출격 준비
 function hangarOpen() { return p.mode === 'lift' && !!p.el && p.el.st === 'pick'; }
 // ───────── 돈은 없앴다 (사용자 요청): 보급은 모두 무료, 무기·엔진·기체는 미션을 성공하면 받는 보급상자에서 나온다 ─────────
 const money = () => 0;
@@ -1424,11 +1435,12 @@ function shopBuy(k, n) {   // 격납고에서 로켓을 싣거나(+) 내린다(-
   } else { const back = Math.min(-n, p.ammo.rk); if (back <= 0) return; p.ammo.rk -= back; G.shopMsg = ''; }
 }
 function fillRk() { if (p.ammo && hangarOpen()) { p.ammo.rk = shopMax('rk'); G.shopMsg = ''; } }   // 격납고에 들어오거나 장비를 바꾸면 로켓을 가득 실어 준다
-function shopGo() {   // 보급을 마치고 올라간다 (급유·수리는 무료)
+function onDeckReady() { p.mode = 'taxi'; p.el = null; p.lock = G.t + 0.4; p.pushT = 0; p.y = DECK_Y + WH; G.fmTask = 'depart'; }
+function shopGo() {   // 정비창에서 장비를 고르고 갑판으로 나온다
   const e = p.el; if (!e || e.st !== 'pick') return; saveProg(); G.shopMsg = '';
   p.loaded = { rk: p.ammo.rk > 0, bm: p.ammo.bm > 0 };
   p.fuelMax = fuelCap(0); p.fuel = p.fuelMax; p.hp = 100; p.heat = 0; p.ovh = false; p.ammo.gun = gunMax();
-  e.st = 'up'; e.t = 0; sfx('lift'); G.toast = G.brief ? { text: G.brief, grade: 'green', until: G.t + 7 } : { text: 'Refueled, repaired, rearmed', grade: 'green', until: G.t + 2.5 }; G.brief = null;
+  onDeckReady(); sfx('clunk'); G.brief = null;
 }
 function autoShop() { fillRk(); shopGo(); }   // 자동 조종의 보급: 로켓을 가득 싣고 올라간다
 // 격납고 보급 화면 배치: 왼쪽 로켓, 오른쪽 폭탄. 종류는 모두 칩으로 펼쳐 놓고 눌러서 고른다
@@ -1454,7 +1466,7 @@ function shopPick(k, id) {   // 종류 칩을 눌렀다
   G.shopMsg = ''; if (had > 0) shopBuy(k, had);   // 실려 있던 만큼 새 종류로 바꿔 싣는다 (돈이나 무게가 모자라면 되는 만큼)
   sfx('click');
 }
-const SHOP_ARS = { x: 548, y: 12, w: 140, h: 56 };   // 격납고 보급 화면의 '정비창' 버튼
+const SHOP_ARS = { x: 696, y: 12, w: 240, h: 56 };   // 격납고 보급 화면의 '정비창' 버튼
 function shopTap(m) {
   if (inR(m, SHOP_ARS)) { G.upg = true; G.upMsg = ''; G.inv = false; sfx('click'); return; }
   const L = shopLayout();
@@ -2626,7 +2638,7 @@ function drawChat(m) {
     chatWrap(c, l.text, CHAT_W - 34 - tagW).forEach((t, k) => rows.push({ l, t, k, a, tagW }));
   }
   while (rows.length > 7) rows.shift();   // 너무 길면 오래된 줄부터 자른다
-  const bottom = elevBtnOn() && p.mode === 'taxi' ? ELEV_BTN.y - 8 : 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
+  const bottom = 528, h = rows.length * CHAT_LH + 12, x0 = 527 - CHAT_W / 2, y0 = bottom - h;   // 십자 버튼(오른쪽 끝 266)과 발사 버튼(왼쪽 끝 788) 사이 가운데
   const boxA = Math.max(...rows.map(r => r.a));
   c.globalAlpha = boxA; c.fillStyle = 'rgba(6,14,26,0.38)'; c.beginPath(); c.roundRect(x0, y0, CHAT_W, h, 10); c.fill();   // 반투명 바탕
   c.strokeStyle = 'rgba(170,205,255,0.18)'; c.lineWidth = 1; c.stroke();
@@ -2657,35 +2669,12 @@ function drawLootBanner_old(m) {   // 아이템을 얻으면 화면 가운데에
   c.restore();
 }
 
-function pickLoad_old(i) {   // (예전) 무장을 고르면 실고 올라간다
-  const e = p.el; if (!e || e.st !== 'pick') return;
-  G.loadout = i; G.pickSel = i; p.ammo = loadAmmo(i); p.fuelMax = fuelCap(i); p.fuel = p.fuelMax; p.hp = 100;
-  e.st = 'up'; e.t = 0; sfx('lift'); G.toast = G.brief ? { text: G.brief, grade: 'green', until: G.t + 7 } : { text: 'Refueled, repaired, loaded: ' + LOADS[i].name, grade: 'green', until: G.t + 2.5 }; G.brief = null;
+function startInHangar(first) {   // 미션 시작(first): 정비창에서 장비와 로켓을 고른다. 잃은 뒤의 새 비행기는 같은 장비로 가득 채워 갑판에서 바로 출발한다
+  reset(); p.xr = SPAWN_XR; p.x = ship.x + p.xr; p.vr = 0; p.svc = null; p.y = DECK_Y + WH;
+  if (first) { p.mode = 'lift'; p.el = { st: 'pick', t: 0 }; fillRk(); return; }
+  p.fuelMax = fuelCap(0); p.fuel = p.fuelMax; p.hp = 100; p.ammo.rk = shopMax('rk'); svcReady(); onDeckReady();
 }
-function startInHangar() {   // 작전 시작·새 항공기: 엘리베이터 아래 격납고에서 무장부터 고른다
-  reset(); p.mode = 'lift'; p.xr = ELEV_C; p.x = ship.x + p.xr; p.vr = 0; p.el = { st: 'pick', t: 0, y: -ELEV_DEPTH, sv: 0, fuel0: p.fuel, hp0: p.hp }; p.y = DECK_Y + WH - ELEV_DEPTH; G.pickSel = G.loadout; fillRk();
-}
-function startLift() { if (!overElev()) return; p.mode = 'lift'; p.vr = 0; p.el = { st: 'slide', t: 0, y: 0, sv: 0, fuel0: p.fuel, hp0: p.hp }; sfx('clunk'); }
-function liftUp() {
-  const e = p.el; if (!e || e.st !== 'svc') return;
-  if (e.sv < SV(e).tot) { G.msg = { text: 'Wait until the work is done', until: G.t + 1.2 }; return; }
-  p.fuelMax = fuelCap(G.loadout); p.fuel = p.fuelMax; p.hp = 100; p.ammo = loadAmmo(G.loadout); e.st = 'up'; e.t = 0; sfx('lift');
-}
-function liftStep(dt) {
-  const e = p.el; if (!e) { p.mode = 'taxi'; return; }
-  e.t += dt; p.vx = ship.v; p.vy = 0; p.th = p.s > 0 ? 0.2 : Math.PI - 0.2;
-  if (e.st === 'slide') { const ahead = (ELEV_C - p.xr) * p.s > 0; if (ahead) p.xr += clamp(ELEV_C - p.xr, -8 * dt, 8 * dt); p.vr = ahead ? p.s * Math.min(8, Math.abs(ELEV_C - p.xr) * 4) : 0; if (!ahead || Math.abs(ELEV_C - p.xr) < 0.05) { if (ahead) p.xr = ELEV_C; p.vr = 0; e.st = 'down'; e.t = 0; sfx('lift'); } }
-  else if (e.st === 'down') { const k = clamp(e.t / 1.3, 0, 1); e.y = -ELEV_DEPTH * smooth(k); if (k >= 1) {
-    if (G.m && G.m.obj) { e.st = 'svc'; e.t = 0; sfx('clunk'); }   // 임무 달성 뒤면 여기서 작전 끝
-    else {   // 내려가자마자 급유·재장전·수리를 끝내고 바로 올라온다
-      p.fuel = p.fuelMax; p.hp = 100; e.st = 'pick'; e.t = 0; G.pickSel = G.loadout; fillRk(); sfx('clunk');   // 무장 고르기
-    } } }
-  else if (e.st === 'svc') {   // 급유 → 무기 장전 → 수리
-    e.sv += dt; const sv = SV(e); p.fuelMax = fuelCap(G.loadout);
-    p.fuel = lerp(e.fuel0, p.fuelMax, clamp(e.sv / sv.d1, 0, 1)); p.hp = lerp(e.hp0, 100, clamp((e.sv - sv.d1 - sv.d2) / sv.d3, 0, 1));
-  } else if (e.st === 'up') { const k = clamp(e.t / 1.3, 0, 1); e.y = -ELEV_DEPTH * (1 - smooth(k)); if (k >= 1) { G.fmTask = 'depart'; p.mode = 'taxi'; p.el = null; p.lock = G.t + 0.3; p.pushT = 0; } }
-  p.x = ship.x + p.xr; p.y = DECK_Y + WH + (p.el ? p.el.y : 0);
-}
+function liftStep(dt) { if (!p.el || p.el.st !== 'pick') { onDeckReady(); return; } p.el.t += dt; p.vx = ship.v; p.vy = 0; p.th = p.s > 0 ? 0.2 : Math.PI - 0.2; p.x = ship.x + p.xr; p.y = DECK_Y + WH; }   // 정비창 화면이 떠 있는 동안
 const PICK_CARDS = [0, 1, 2].map(i => ({ x: 165 + i * 215, y: 150, w: 200, h: 200 }));
 const HGM = [{ col: 'red', S: 1.25, act: 'idle', prop: 'cart', up: 'push', at: 0, r: 0.4, v: 0, z: 0, dir: 1, x: -3.6, gp: 0 }, { col: 'green', S: 1.25, act: 'high', prop: 'wrench', at: 0, r: 0.8, v: 0, z: 0, dir: -1, x: 8.2, gp: 0 }, { col: 'brown', S: 1.25, act: 'wipe', at: 0, r: 0.2, v: 0, z: 0, dir: 1, x: -9.4, gp: 0 }];
 function wsMini(c, t, w) {   // 군함을 작은 그림으로 (가로 w, 뱃머리가 오른쪽)
@@ -2715,9 +2704,7 @@ function drawPick(c) {   // 격납고 보급: 모두 무료. 로켓은 가득 �
   { const k = Math.max(VW / 350, VH / 322); c.fillStyle = '#0b131e'; c.fillRect(-OX, -OY, VW, VH); const y0 = Math.min(-OY, Math.max(H + OY - 322 * k, 425 - 234 * k)); c.drawImage(hangarArt(), -OX + (VW - 350 * k) / 2, y0, 350 * k, 322 * k); let g = c.createLinearGradient(60, 0, 620, 0); g.addColorStop(0, 'rgba(7,14,25,0.3)'); g.addColorStop(1, 'rgba(7,14,25,0.74)'); c.fillStyle = g; c.fillRect(-OX, -OY, VW, VH); g = c.createLinearGradient(0, 30, 0, 130); g.addColorStop(0, 'rgba(7,14,25,0.75)'); g.addColorStop(1, 'rgba(7,14,25,0)'); c.fillStyle = g; c.fillRect(-OX, -OY, VW, 130 + OY); g = c.createLinearGradient(0, 415, 0, 460); g.addColorStop(0, 'rgba(7,14,25,0)'); g.addColorStop(1, 'rgba(7,14,25,0.82)'); c.fillStyle = g; c.fillRect(-OX, 415, VW, H + OY - 415); try { drawPickPlane(c); } catch (e) {} }
   c.textAlign = 'left'; c.fillStyle = '#ffd23f'; c.font = F(900, 26); c.fillText(ko ? '격납고 보급' : 'Hangar supply', 26, 40);
   c.fillStyle = '#9fb0c4'; { const sub = ko ? '급유·수리·탄약을 모두 채웠습니다 · 기관총: ' + GN().k + ' ' + gunMax().toLocaleString() + '발' : 'Fueled, repaired and rearmed · gun: ' + GN().n + ' · ' + gunMax().toLocaleString() + ' rds'; fitFont(c, sub, 15, '600', 500); c.fillText(sub, 26, 63); }
-  plate(c, SHOP_ARS, 'rgba(160,110,20,0.95)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 17); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 13.5); c.fillText(ko ? '무기·기체·엔진' : 'gear · planes', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 46);
-  rr(700, 12, 236, 56, 12, 'rgba(94,227,122,0.14)', 'rgba(94,227,122,0.55)');
-  c.textAlign = 'center'; c.fillStyle = '#a5f5bb'; c.font = F(900, 21); c.fillText(ko ? '✔ 보급은 모두 무료' : '✔ All supplies free', 818, 47);
+  plate(c, SHOP_ARS, 'rgba(160,110,20,0.95)', '#ffd23f'); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = F(900, 20); c.fillText(ko ? '🔧 정비창' : '🔧 Workshop', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 26); c.fillStyle = '#ffe2a0'; c.font = F(700, 14.5); c.fillText(ko ? '무기·기체·엔진 바꾸기' : 'change gear', SHOP_ARS.x + SHOP_ARS.w / 2, SHOP_ARS.y + 46);
   // 무기 카드 두 장
   const icon = (k, x, y) => { c.save(); c.translate(x, y); if (k === 'rk') { for (let j = -1; j <= 1; j++) { c.fillStyle = '#cfd5da'; c.fillRect(-14, j * 7 - 1.5, 22, 3); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(8, j * 7 - 2); c.lineTo(13, j * 7); c.lineTo(8, j * 7 + 2); c.fill(); } } else { for (let j = -1; j <= 1; j++) { c.fillStyle = '#3a4048'; c.beginPath(); c.ellipse(j * 10, 1, 4.5, 8, 0, 0, 7); c.fill(); c.fillStyle = '#5a626c'; c.fillRect(j * 10 - 2.5, -10, 5, 3); } } c.restore(); };
   for (const k of SHOP_KINDS) {
@@ -2764,21 +2751,6 @@ function drawPick(c) {   // 격납고 보급: 모두 무료. 로켓은 가득 �
   drawGoalCard(c, ko);
   btn(L.go, ko ? '출격 ▶' : 'Take off ▶', true, 'rgba(46,150,82,0.98)', IS_TOUCH ? '' : 'Space');
   c.textAlign = 'left';
-}
-
-function drawHangar(c) {
-  const e = p.el, sv = SV(e), L = LOADS[G.loadout];
-  c.fillStyle = 'rgba(6,12,20,0.82)'; c.fillRect(-OX, -OY, VW, VH);
-  c.fillStyle = 'rgba(30,44,62,0.97)'; c.beginPath(); c.roundRect(40, 36, 880, 470, 16); c.fill(); c.strokeStyle = '#4f647d'; c.lineWidth = 2; c.stroke();
-  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 24px system-ui,sans-serif'; c.fillText('Hangar — repair and rearm', 72, 82);
-  c.fillStyle = '#9fb0c4'; c.font = '600 13px system-ui,sans-serif'; c.fillText('Goes back up once refuel, rearm and repair are done', 72, 106);
-  const row = (y, name, prog, txt) => { c.fillStyle = '#cfd8e3'; c.font = '700 15px system-ui,sans-serif'; c.fillText(name, 72, y); c.fillStyle = '#243447'; c.fillRect(72, y + 10, 330, 14); c.fillStyle = prog >= 1 ? '#59d37a' : '#ffd23f'; c.fillRect(72, y + 10, 330 * prog, 14); c.fillStyle = '#fff'; c.font = '600 13px system-ui,sans-serif'; c.fillText(txt, 72, y + 46); };
-  row(150, 'Refuel', clamp(e.sv / sv.d1, 0, 1), 'Fuel ' + Math.round(p.fuel / p.fuelMax * 100) + '%  (tank ' + L.fuel + ')');
-  row(236, 'Rearm', clamp((e.sv - sv.d1) / sv.d2, 0, 1), L.ammo);
-  row(322, 'Repair', clamp((e.sv - sv.d1 - sv.d2) / sv.d3, 0, 1), 'Airframe ' + Math.round(p.hp) + '%');
-  const ok = e.sv >= sv.tot, g = HG_GO;
-  c.fillStyle = ok ? 'rgba(52,150,84,0.95)' : 'rgba(70,82,98,0.9)'; c.beginPath(); c.roundRect(g.x, g.y, g.w, g.h, 12); c.fill();
-  c.fillStyle = '#fff'; c.font = '800 18px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(ok ? 'Go up (Space)' : 'Working…', g.x + g.w / 2, g.y + 29); c.textAlign = 'left';
 }
 
 // ───────── 작전, 섬, 표적, 적기, 무기 ─────────
@@ -3217,7 +3189,7 @@ const INTEL = [
   { k: 'j1n', lv: 10, n: 'J1N Gekko', d: 'A twin-engine night fighter: a tough airframe and a rear gunner who shoots back', tip: 'Do not sit on its tail. Attack from the side or from above', q: 'Two engines in the dark, and an eye looking backward', pt: { plane: 'j1n', z: 5.2 } },
   { k: 'flyboat', lv: 6, n: 'Flying boat gunship', d: 'A huge four-engine flying boat bristling with gun turrets. Bring it down for a huge bounty', tip: 'Attack from below or the side, away from the nose and tail guns', q: 'A whale is swimming through the sky', pt: { fn: c => drawFlyBoat(c, false), z: 3.9 } },
   { k: 'camo', lv: 9, n: 'Camouflaged gun', d: 'A quad autocannon hidden under a net and bushes. It shows itself only when you fly close', tip: 'Fly high over ground you have not checked', q: 'Not every bush on the island is a bush', pt: { t: 'camo', z: 7, ex: { open: true, openT: -99 } } },
-  { k: 'twin', lv: 12, n: 'Tetsujin pair', d: 'Two walking war machines guard the final operation', tip: 'Take the elevator often to reload rockets, then come back', q: 'This time the ground shakes twice as hard', pt: { fn: c => { [[-11, 1.15, 1], [11, 2.7, 0.86]].forEach(([x, an, k]) => { c.save(); c.translate(x, -13.5); c.scale(k, k); drawStrider(c, { an, x: 0, y: 0, dir: 1, hp: 1, hp0: 1, alive: true, bk: 'strider', t: 0 }); c.restore(); }); }, z: 3.6 } },
+  { k: 'twin', lv: 12, n: 'Tetsujin pair', d: 'Two walking war machines guard the final operation', tip: 'Land often to reload rockets, then come back', q: 'This time the ground shakes twice as hard', pt: { fn: c => { [[-11, 1.15, 1], [11, 2.7, 0.86]].forEach(([x, an, k]) => { c.save(); c.translate(x, -13.5); c.scale(k, k); drawStrider(c, { an, x: 0, y: 0, dir: 1, hp: 1, hp0: 1, alive: true, bk: 'strider', t: 0 }); c.restore(); }); }, z: 3.6 } },
   { k: 'n1k', lv: 6, n: 'N1K Shiden', d: 'A fast, tough new fighter that out-climbs a Zero', tip: 'Never chase it into a climb', q: 'A faster fighter has reached the front', pt: { plane: 'n1k', z: 6.4 } }
 ];
 INTEL.sort((a, b) => a.lv - b.lv);   // 도감 번호는 처음 나오는 레벨 순서
@@ -3616,7 +3588,7 @@ function startMission(i) {
     ISLANDS.forEach(q => { a = Math.min(a, q.a); b = Math.max(b, q.b); }); TARGETS.forEach(t => { a = Math.min(a, t.x - BOX[t.type].w); b = Math.max(b, t.x + BOX[t.type].w); });
     G.map = { a: a - 200, b: b + 300 };
   }
-  startInHangar();
+  startInHangar(true);
   G.toast = null; G.brief = mLabel(M) + ' — ' + M.brief;
   G.intro = null; G.newKs = [];
   if (G.scene === 'play' && M.gen) { const L = M.lvl, list = INTEL.filter(it => it.lv <= L && !intelSeen(it.k) && (M.goal === 'duel' ? ['ace', 'squad', 'n1k'].includes(it.k) : it.k !== 'ace' && it.k !== 'squad') && (it.k !== 'strider' || L === unitLv('strider') || L >= MAX_LVL) && (it.k !== 'flyboat' || L === unitLv('flyboat'))).sort((a, b) => (b.lv === L) - (a.lv === L) || b.lv - a.lv).slice(0, 3); if (list.length) { G.save.seen = G.save.seen || {}; for (const it of list) G.save.seen[it.k] = 1; saveProg(); } }   // 새 적 소개 카드와 머리 위 'NEW' 표시는 없앴다 (사용자 요청): 적 도감에만 조용히 기록한다   // 작전 설명은 무장을 고른 뒤에 보여 준다
@@ -4359,8 +4331,9 @@ function missionStep(dt) {
     FX.push({ k: 'smoke', x: ex, y: ey, vx: p.vx * 0.2, vy: 2, life: 1.3, t: 0, s: 1.5, c: 'black' }); }
   const bossLeft = !!(m.bp && m.bp.lair) && (!m.bossDone || TARGETS.some(t => t.boss && t.alive) || BIGS.some(b => b.alive));   // 지역 보스가 아직 살아 있다
   if (!m.obj && bossLeft && !m.bossNag && GOALS[M.goal](m, M)) { m.bossNag = true; G.toast = { text: LANG === 'ko' ? '⚠ 아직 보스가 남았습니다! 지도의 BOSS 섬으로 가세요' : '⚠ The boss still stands! Head for the BOSS island on the map', grade: 'red', until: G.t + 6 }; sfx('siren'); }   // 한 번 알려 준다
-  if (!m.obj && !bossLeft && GOALS[M.goal](m, M)) { m.obj = true; G.toast = { text: 'Mission complete! Return, land on the carrier and take the elevator down', grade: 'green', until: G.t + 6 }; }
-  if (m.obj && p.mode === 'lift' && p.el && p.el.st === 'svc') endMission(true);   // 귀환해서 엘리베이터로 격납고까지 내려가면 끝
+  if (!m.obj && !bossLeft && GOALS[M.goal](m, M)) { m.obj = true; G.toast = { text: 'Mission complete! Return and land on the carrier', grade: 'green', until: G.t + 6 }; }
+  m.homeT = m.obj && p.mode === 'taxi' && G.t >= p.lock && p.flip <= 0 && Math.abs(p.vr) < 0.5 ? (m.homeT || 0) + dt : 0;
+  if (m.homeT > 2.2) endMission(true);   // 임무를 마치고 갑판에 내려 멈추면, 갑판 사람들이 환호하고 끝난다
   else if (G.carrierHp <= 0) {   // 체력이 0이 되면 항모가 서서히 가라앉고, 마지막에 함교만 물 위에 남았다가 사라진다
     if (!G.sink) { G.sink = { t0: G.t }; sfx('boom', { k: 'big', x: ship.x + DECK_L / 2 }); G.toast = { text: 'The carrier is sinking!', grade: 'red', until: G.t + 5 }; }
     else {
@@ -5038,7 +5011,7 @@ const rkAng = () => { const [vx, vy] = fireVel(); return Math.atan2(vy + Math.si
 const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 이 시간 안에 GUN_RANGE를 넘으면 그 자리에서 사라진다
 const GUN_RANGE = 800;   // 기관총 사거리(m): 쏜 자리에서 800m를 넘으면 사라지고, 절반(400m)을 넘으면 위력이 30% 줄어든다
 const GUN_HEAT_T = 4.5, GUN_COOL = 0.32, GUN_RESUME = 0.3;   // 예전 과열 수치 (지금은 총열이 뜨거워지지 않는다: 열이 쌓이지 않아 과열도 없다)
-const gunTrig = () => (keys.Space && !(p.mode !== 'air' && overElev())) || keys.KeyZ || touch.on.gun > 0 || G.demoFire;
+const gunTrig = () => keys.Space || keys.KeyZ || touch.on.gun > 0 || G.demoFire;
 function gunCool(dt, firing) {   // 쏘지 않는 동안 총열이 식는다 (과열이 풀리면 알린다)
   p.heat = p.heat || 0; if (!firing) p.heat = Math.max(0, p.heat - GUN_COOL * dt);
   if (p.ovh && p.heat <= GUN_RESUME) { p.ovh = false; sfx('clunk'); chatPush(LANG === 'ko' ? '기관총이 식었습니다 — 다시 쏠 수 있습니다' : 'Machine gun cooled — ready to fire', { col: '#59d37a', life: 3 }); }
@@ -5051,7 +5024,7 @@ function fireStep(dt) {
   const rkSlot = !!((p.loaded && p.loaded.rk) || p.ammo.rk > 0);   // 첫 번째 무기(C): 로켓이 있으면 로켓, 없으면 폭탄. 두 번째 무기(X): 로켓과 함께 실은 폭탄
   if ((touch.on.rocket > 0 || (keys.KeyC && rkSlot)) && p.ammo.rk > 0) fireRocket();
   if ((touch.on.bomb > 0 || (keys.KeyX && rkSlot) || (keys.KeyC && !rkSlot)) && p.ammo.bm > 0) dropBomb();   // 폭탄 버튼(또는 C·X 키)을 누르고 있으면 연속 투하   // 로켓 버튼(또는 C 키)을 누르고 있으면 쿨다운마다 연속 발사
-  if (gunTrig() && !p.ovh && (p.ammo.gun >= gunPer() || CHEAT.ammo)) {   // 기관총: 탄약은 기종별로 정해져 있고(항모에서 무료 보급), 오래 쏘면 과열 (엘리베이터 위에서는 Space 가 엘리베이터 키)
+  if (gunTrig() && !p.ovh && (p.ammo.gun >= gunPer() || CHEAT.ammo)) {   // 기관총: 탄약은 기종별로 정해져 있고(항모에서 무료 보급), 오래 쏘면 과열 (갑판에서도 쏠 수 있다)
     p.gunT -= dt;
     while (p.gunT <= 0 && !p.ovh && (p.ammo.gun >= gunPer() || CHEAT.ammo)) {
       const GW = GN(); p.gunT += 1 / GW.rate; if (!CHEAT.ammo) { p.ammo.gun -= gunPer(); if (p.ammo.gun < gunPer()) { p.ammo.gun = Math.max(0, p.ammo.gun); sfx('clunk'); G.msg = { text: 'Out of gun ammo! Land on the carrier to rearm', until: G.t + 3 }; } } p.gsn = (p.gsn || 0) + 1; G.gunFireT = G.t;
@@ -5068,7 +5041,7 @@ function noAmmo(i) {   // 없는 무기를 눌렀다
   if (G.scene !== 'play') return;
   G.msg = { text: 'No ' + WPN[i][2] + ' aboard — load them in the hangar', until: G.t + 2.2 };
 }
-function lastShot(i) { if (G.scene === 'play') G.msg = { text: 'Last ' + WPN[i][1] + ' away — land and take the elevator to rearm (the gun still works)', until: G.t + 3.5 }; }
+function lastShot(i) { if (G.scene === 'play') G.msg = { text: 'Last ' + WPN[i][1] + ' away — land on the carrier to rearm (the gun still works)', until: G.t + 3.5 }; }
 function fireWeapon() {   // C 키: 이번에 실은 무기 하나(로켓, 폭탄, 어뢰 중)를 쏜다
   if ((p.loaded && p.loaded.rk) || p.ammo.rk > 0) fireRocket(); else if ((p.loaded && p.loaded.bm) || p.ammo.bm > 0) dropBomb(); else noAmmo(0);   // C: 첫 번째 무기
 }
@@ -5270,7 +5243,7 @@ function missionLines() {
   else if (M.goal === 'convoy') { const cv = m.cv || { kill: 0, esc: 0 }; out.push('Trucks destroyed ' + Math.min(cv.kill, M.cvN) + '/' + M.cvN + ' · Got through ' + cv.esc + '/' + M.cvMax); }
   else if (M.goal === 'defend') out.push('Air raids ' + Math.min(m.wave, M.waves.length) + '/' + M.waves.length + ' · Carrier ' + Math.round(G.carrierHp) + '%');
   else { const fl = TARGETS.filter(t => M.fleet.includes(t.type)); out.push('Capital ships ' + fl.filter(t => !t.alive).length + '/' + fl.length); }
-  if (m.obj) out.push('Mission complete — return to the carrier and take the elevator down');
+  if (m.obj) out.push('Mission complete — return to the carrier and land');
   if (M.goal !== 'defend' && G.carrierHp < 100) out.push('Carrier hull ' + Math.round(G.carrierHp) + '%');
   return out;
 }
@@ -5520,7 +5493,7 @@ function warmUp(reg) {   // 무거운 그림들은 갑판에 있는 동안 조�
   const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(() => { if (!G.cur) return; const late = [], L = f => late.push(f); for (const k of new Set(TREES.map(t => t.kind))) for (let v = 0; v < 4; v++) L(() => treeSprite(k, v, true)); for (const f of [PILLS, towerSp, tentSp, howSp, ROCK, () => rwTile(false), () => rwTile(true), () => truckSp('rkt'), () => truckSp('truck')]) L(f); if (TARGETS.some(t => t.type === 'runway')) for (let v = 0; v < 2; v++) { L(() => revSp(v)); L(() => pkDead(G.cur && G.cur.gen ? afType(G.cur.lvl || 1) : 'zero', v)); } for (let v = 0; v < 6; v++) L(() => fuelSp(v)); for (let i = 0; i < 20; i++) W(() => skinTex(SKINC[i % 4], i % 5)); for (let v = 0; v < 2; v++) { L(() => towerRuin(v)); L(() => pillRuin(v)); } const d = document.createElement('canvas').getContext('2d'); d.scale(0.01, 0.01); for (const y of new Set(TARGETS.map(t => t.type))) { const t = TARGETS.find(q => q.type === y); L(() => { d.save(); try { drawTarget(d, t, false); } finally { d.restore(); } }); } for (const k in APL) if (APL[k].kind !== 'us') L(() => { d.save(); try { apSide(d, APL[k]); d.scale(-1, 1); apSide(d, APL[k]); } finally { d.restore(); } }); WARM.push(...late); }); { const K = APL[myPal().kind || 'f6f'] || APL.f6f; for (const k of ['tail', 'body', 'body2', 'cowl', 'wing']) W(() => apBit(K, k, 0)); W(() => apWreck(K, false)); W(() => apWreck(K, true)); W(() => apWreck(APL.zero, true)); W(() => apWreck(APL.zero, false)); } for (let v = 0; v < 8; v++) W(seaStrip); for (let v = 0; v < 8; v++) W(() => jetFire(v)); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
   for (let k = 0; k < 3; k++) W(() => bdEnemy(k)); W(() => { bdPack(); bdBoot(); bdRifle(); bdHead('bdhcap', 'field', TCOL[0]); }); W(() => { bdHead('bdhnet', 'net', '#69693e'); bdHead('bdhdead', 'net', '#69693e', 1); }); for (const q in CCOL) W(() => { bdCrew(q); bdHead('bdhcloth' + q, 'cloth', CCOL[q][0]); }); for (const q of ['cap', 'dixie', 'mask']) W(() => bdHead('bdh' + q, q, CCOL.khaki[0]));
   for (const k in MIPS) if (k.startsWith('ws_') && !k.startsWith('ws_t') && !TARGETS.some(t => k.startsWith('ws_' + t.type + '_'))) delete MIPS[k]; for (const t of TARGETS) if (WS[t.type]) { const S = WS[t.type], n = Math.ceil(S.L / 2 / WST); W(() => wsUp(t.type)); for (let i = -n; i < n; i++) W(() => wsTile(t.type, i)); for (const u of t.tur) W(() => wsTurSp(u.k, S.col)); }
-  for (let v = 0; v < 8; v++) W(() => pierSp(v)); W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); for (let v = 0; v < 3; v++) W(() => rollTex(v)); for (let v = 0; v < 2; v++) W(() => { if (isStorm()) ceilTex(v); }); for (let v = 0; v < 5; v++) W(() => { drumTex(v, 0); drumTex(v, 1); }); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(elevSp); W(elevPad); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
+  for (let v = 0; v < 8; v++) W(() => pierSp(v)); W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); for (let v = 0; v < 3; v++) W(() => rollTex(v)); for (let v = 0; v < 2; v++) W(() => { if (isStorm()) ceilTex(v); }); for (let v = 0; v < 5; v++) W(() => { drumTex(v, 0); drumTex(v, 1); }); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
   if (warmOn) return; warmOn = true; const go = () => { const f = WARM.shift(); if (!f) { warmOn = false; return; } try { f(); } catch (_) {} setTimeout(go, IS_PHONE ? 40 : 14); }; setTimeout(go, 200);
 }
 const cMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], cRgb = (a, al) => 'rgba(' + a.map(v => Math.round(clamp(v, 0, 255))).join(',') + ',' + (al === undefined ? 1 : al) + ')';
@@ -6682,20 +6655,15 @@ function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가
   if (best === null) for (const e of ENE) if (!e.dead) { const d = Math.abs(e.x - cx); if (d < bd) { bd = d; best = e.x; } }
   return best === null ? cx + 2000 : best;
 }
-function autoDeck(D, dt, K) {   // 갑판·엘리베이터 위
+function autoDeck(D, dt, K) {   // 갑판 위
   K(0);
   if (p.mode === 'lift') { if (hangarOpen()) autoShop(); return; }   // 지난번에 산 무기를 다시 산다
   if (p.mode === 'deck') { if (!p.landing) { const f = p.s > 0; K(kts() >= TAKEOFF_KT ? 1 : 0, !f, f); } return; }
   if (p.mode !== 'taxi' || p.flip > 0 || G.t < p.lock) return;
-  const taxi = dir => { p.vr = dir * TAXI_V; p.xr += p.vr * dt; p.x = ship.x + p.xr; };
-  if (D.rearm || autoNeedHome()) {   // 엘리베이터로 가서 내려간다
-    if (overElev()) { startLift(); D.rearm = false; return; }
-    const dir = ELEV_C >= p.xr ? 1 : -1; if (dir !== p.s) { startFlip(dir); return; }
-    taxi(dir); if ((ELEV_C - p.xr) * dir < 0) { p.xr = ELEV_C; p.x = ship.x + p.xr; } return;
-  }
-  const dir = autoGoalX() >= ship.x + DECK_L / 2 ? 1 : -1;   // 목표 쪽으로 이륙
+  D.rearm = false; if (G.m && G.m.obj) return; if (p.svc) { p.svc.rel = true; return; }   // 정비가 끝날 때까지, 임무를 마쳤으면 끝날 때까지 기다린다
+  if (autoNeedHome()) { svcStart(); return; }
+  let dir = autoGoalX() >= ship.x + DECK_L / 2 ? 1 : -1; const room = d => (d > 0 ? DECK_L - p.xr : p.xr); if (room(dir) < 215 && room(-dir) > room(dir)) dir = -dir;   // 목표 쪽으로 이륙. 달릴 갑판이 짧으면 긴 쪽으로
   if (dir !== p.s) { startFlip(dir); return; }
-  if (Math.abs(p.xr - ELEV_C) <= ELEV_R + 3) { taxi(dir); return; }   // 엘리베이터에서 먼저 벗어난다
   K(0, dir < 0, dir > 0);
 }
 function autoLand(D, dt, K) {   // 항모로 돌아가 착함: 멀리서 3도쯤 미끄러지듯 내려와 와이어 앞에 닿는다. 지나치면 다시 돌아온다
@@ -7050,17 +7018,17 @@ const HELP = [   // [영문 제목, 한글 제목, 영문, 한글, (터치 영�
   ["","","Hands off holds your path. Too slow, too steep (over 60°) or too high stalls: dive to recover.","손을 떼면 그대로 날아갑니다. 너무 느리거나, 너무 가파르거나(60° 넘게), 너무 높으면 실속: 기수를 내려 속도를 붙이세요."],
   ["LOOP","공중제비","At 250 km/h+ hold ▲ to loop. At the top, press the arrow for the new direction (or ▼) to roll out","250km/h 이상에서 ▲를 계속 누르면 공중제비. 꼭대기에서 갈 쪽 화살표(또는 ▼)를 누르면 바로 섭니다."],
   ["DECK","갑판","Hold ◀ or ▶ to roll and take off. The opposite arrow brakes, then turns the plane around.","◀ 또는 ▶를 누르고 있으면 달려서 이륙합니다. 반대 화살표는 브레이크, 멈춘 뒤에는 방향을 돌립니다."],
-  ["","","Stop on the elevator and press Space: refuel, repair and load rockets in the hangar.","엘리베이터 위에 멈추고 Space: 격납고로 내려가 연료·수리·로켓을 채웁니다.","Stop on the elevator and tap the elevator button: refuel, repair and load rockets in the hangar.","엘리베이터 위에 멈추고 엘리베이터 버튼: 격납고로 내려가 연료·수리·로켓을 채웁니다."],
+  ["","","After you land and stop, the deck crew repairs, refuels and rearms the plane. You can take off any time.","착륙해서 멈추면 갑판 사람들이 수리하고 연료와 탄약을 채워 줍니다. 다 끝나기 전에도 언제든 이륙할 수 있습니다."],
   ["LAND","착함","Come in slow and level and touch down on the yellow zone.","천천히 수평으로 내려와 노란 구역에 닿으세요."],
-  ["GUN","기관총","Space or Z — machine gun. Ammo is refilled free on the carrier. Hurts planes, soldiers and most buildings","Space 또는 Z — 기관총. 총알은 항모에서 공짜로 채워집니다. 비행기·병사·대부분의 건물에 맞습니다.","Gun button — ammo is refilled free on the carrier. Hurts planes, soldiers and most buildings","기관총 버튼 — 총알은 항모에서 공짜로 채워집니다. 비행기·병사·대부분의 건물에 맞습니다."],
+  ["GUN","기관총","Space or Z — machine gun. Ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","Space 또는 Z — 기관총. 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다.","Gun button — ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","기관총 버튼 — 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다."],
   ["ROCKETS","로켓","C — fire a rocket. Hold it to keep firing","C — 로켓 쏘기. 누르고 있으면 이어서 나갑니다.","Rocket button above the gun button. Hold it to keep firing","기관총 버튼 위의 로켓 버튼. 누르고 있으면 이어서 나갑니다."],
   ["","","Only rockets crack concrete bunkers. Machine-gun bullets lose power beyond 400 m and vanish at 800 m","콘크리트 벙커는 로켓으로만 부서집니다. 기관총은 400m가 넘으면 약해지고 800m까지만 날아갑니다."],
   ["AUTO","자동","Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back","자동 버튼(또는 A): 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표를 누르면 다시 내가 조종합니다.","Auto button: the AI flies, fights, lands and rearms for you. Any arrow button takes control back","자동 버튼: 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표 버튼을 누르면 다시 내가 조종합니다."],
   ["MISSIONS","미션","33 missions, harder as you go. Capture enemy islands, or sink enemy battleships and carriers","미션은 33개이고 갈수록 어려워집니다. 적의 섬을 점령하거나, 적 전함과 항공모함을 격침하세요. 섬의 건물과 병사를 모두 없애면 점령합니다."],
   ["","","A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.","막사를 부수면 병사가 나와 부서진 벙커와 포를 고칩니다. 병사부터 쏘세요."],
-  ["ARSENAL","정비창","Main menu → Arsenal (U): tap a bay on the plane and pick which gun, rocket, engine or airframe to use","메인화면 → 정비창(U): 비행기 그림의 칸을 눌러 가지고 있는 기관총·로켓·엔진·기체 중에서 골라 답니다."],
-  ["ITEMS","아이템","Every mission you win gives you one random item: a new gun, rocket, engine, airframe or special gear. Supplies are always free","미션을 성공할 때마다 아이템을 무작위로 하나 받습니다: 새 기관총·로켓·엔진·기체나 특수 장비. 보급은 언제나 무료입니다."],
-  ["FINISH","마무리","After \"Mission complete\", land and ride the elevator down. You have 3 aircraft for the whole campaign: lose them all and it starts over.","\"미션 완료\"가 뜨면 착함해서 엘리베이터로 내려가세요. 비행기는 모두 3대뿐이고, 다 잃으면 처음부터 다시 시작합니다."],
+  ["ARSENAL","정비창","At the start of each mission (or Main menu → Arsenal, U): tap a bay on the plane and pick which gun, rocket, engine or airframe to use","미션을 시작할 때(또는 메인화면 → 정비창, U): 비행기 그림의 칸을 눌러 가지고 있는 기관총·로켓·엔진·기체 중에서 골라 답니다."],
+  ["ITEMS","아이템","Every mission you win gives you one random item: a new gun, rocket, engine, airframe or special gear.","미션을 성공할 때마다 아이템을 무작위로 하나 받습니다: 새 기관총·로켓·엔진·기체나 특수 장비."],
+  ["FINISH","마무리","After \"Mission complete\", land on the carrier and stop. You have 3 aircraft for the whole campaign: lose them all and it starts over.","\"미션 완료\"가 뜨면 항모에 착륙해 멈추세요. 비행기는 모두 3대뿐이고, 다 잃으면 처음부터 다시 시작합니다."],
   ["KEYS","키","P pause · M sound · N wingman view · Esc main menu (press twice) · music and effects: Settings or the pause screen","P 일시정지 · M 소리 · N 동료기 화면 · Esc 메인화면(두 번) · 배경음악·효과음은 설정이나 일시정지 화면에서","Pause button · Main menu button (tap twice) · Wingman button: wingman view · music and effects: Settings or the pause screen","일시정지 버튼 · 메인화면 버튼(두 번) · 동료기 버튼: 동료기 화면 · 배경음악·효과음은 설정이나 일시정지 화면에서"]
 ];
 const HELP_SPLIT = 9;   // 조작법 첫 쪽: 비행·갑판·착함·무기 / 둘째 쪽: 자동·미션·정비창·돈·키
@@ -7238,7 +7206,7 @@ function wingHurt(d) {
   if (w.hp <= 0) { w.st = 'wreck'; w.vx = Math.cos(w.h) * w.v; w.vy = Math.sin(w.h) * w.v * 0.5; w.turn = 0; G.toast = { text: 'Your wingman was shot down! A replacement is being readied', grade: 'brown', until: G.t + 3.5 }; }
 }
 function newWing() { const nw = newWing0(); wingArm(nw); return nw; }
-function newWing0() { return { s: 1, pitch: 0, turn: 0, hp: WING_HP, m: G.m, st: 'hangar', t: 0.5, xr: ELEV_C, ey: -ELEV_DEPTH, goal: LAUNCH_XR, vrel: 0, x: ship.x + ELEV_C, y: DECK_Y + WH - ELEV_DEPTH, h: 0, v: ship.v, fl: 1, ammo: { gun: 1500, rk: 8, tp: 2 }, fuel: 100, tg: null, ph: 'ing', gT: 0, rT: 0, tT: 0, idle: 0 }; }
+function newWing0() { return { s: 1, pitch: 0, turn: 0, hp: WING_HP, m: G.m, st: 'hangar', t: 0.5, xr: WING_XR, goal: LAUNCH_XR, vrel: 0, x: ship.x + WING_XR, y: DECK_Y + WH, h: 0.2, v: ship.v, fl: 1, ammo: { gun: 1500, rk: 8, tp: 2 }, fuel: 100, tg: null, ph: 'ing', gT: 0, rT: 0, tT: 0, idle: 0 }; }
 const wingDang = x => TARGETS.reduce((n, t) => n + (t.alive && AA_N[t.type] && Math.abs(t.x - x) < 700 ? AA_N[t.type] : 0), 0);   // x 근처 대공 화력
 function wingLoad() {   // 사람처럼 출격 때 무장 하나를 고른다: 0 로켓, 1 폭탄, 2 어뢰
   let soft = 0, bombable = 0, hard = 0, torp = 0;
@@ -7291,20 +7259,14 @@ function wingStep(dt) {
   if (WG.st === 'gone') { WG.t -= dt; if (WG.t <= 0) WG = newWing(); return; }
   if (G.t < (WG.smokeT || 0) || WG.hp < 40) { const w = WG; if ((w.st === 'hunt' || w.st === 'app' || w.st === 'final') && Math.random() < dt * (w.hp < 40 ? 14 : 8)) FX.push({ k: 'smoke', x: w.x - Math.cos(w.h) * 5, y: w.y - Math.sin(w.h) * 5, vx: 0, vy: 2, life: 0.9, t: 0, s: 1.4 }); }
   const w = WG, deck = DECK_Y + WH, sgn = Math.cos(w.h) >= 0 ? 1 : -1;
-  const elevFree = () => p.mode !== 'lift' && !(p.mode === 'taxi' && Math.abs(p.xr - ELEV_C) < 30);
-  if (w.st === 'hangar') {   // 격납고: 정비 후 대기. 엘리베이터가 비면 올라온다
-    w.ey = -ELEV_DEPTH; w.xr = ELEV_C; w.x = ship.x + w.xr; w.y = deck + w.ey; w.v = ship.v; w.vrel = 0; w.h = 0; w.s = 1; w.turn = 0;
+  const elevFree = () => p.mode !== 'lift' && !(p.mode === 'taxi' && p.xr > WING_XR - 12 && p.xr < LAUNCH_XR + 40) && !(p.mode === 'deck' && !p.landing);   // 내 비행기가 앞에 서 있거나 달리는 중이면 기다린다
+  if (w.st === 'hangar') {   // 갑판 정비 자리: 정비하고 기다리다가 앞이 비면 출발한다
+    w.xr = WING_XR; w.x = ship.x + w.xr; w.y = deck; w.v = ship.v; w.vrel = 0; w.s = w.s || 1; w.h = w.s > 0 ? 0.2 : Math.PI - 0.2; w.turn = 0;
     w.t -= dt; if (w.t > 0) return;
-    if (!elevFree()) { w.wait = (w.wait || 0) + dt; if (w.wait < 12) return; }   // 내 비행기가 엘리베이터를 쓰는 동안은 기다린다 (너무 오래면 그냥 올라온다)
+    if (!elevFree()) { w.wait = (w.wait || 0) + dt; return; }
     w.wait = 0;
     wingArm(w);   // 그때그때 남은 목표를 보고 무장을 다시 고른다
-    if (w.fuel >= 60 && wingPick(w)) { w.st = 'eup'; w.t2 = 0; sfx('lift', { x: w.x }); } else w.t = 2;
-    return;
-  }
-  if (w.st === 'eup' || w.st === 'edown') {   // 엘리베이터: 갑판으로 올라오거나 격납고로 내려간다
-    w.t2 += dt; const k = clamp(w.t2 / 1.3, 0, 1); w.ey = -ELEV_DEPTH * (w.st === 'eup' ? 1 - smooth(k) : smooth(k));
-    w.xr = ELEV_C; w.x = ship.x + w.xr; w.y = deck + w.ey; w.v = ship.v; w.h = w.s > 0 ? 0.2 : Math.PI - 0.2;
-    if (k >= 1) { if (w.st === 'eup') { w.ey = 0; w.st = 'taxi'; w.goal = LAUNCH_XR; } else { w.st = 'hangar'; w.t = 3.5; wingArm(w); w.fuel = 100; w.hp = WING_HP; w.tg = null; } }   // 내려간 동안 급유·장전·수리
+    if (w.fuel >= 60 && wingPick(w)) { w.st = 'taxi'; w.goal = LAUNCH_XR; } else w.t = 2;
     return;
   }
   if (w.st === 'tflip') {   // 갑판 위에서 제자리 돌아서기 (뒤로 미끄러지지 않는다)
@@ -7313,11 +7275,11 @@ function wingStep(dt) {
     if (w.turn <= 0) { w.turn = 0; w.st = 'taxi'; w.h = w.s > 0 ? 0.2 : Math.PI - 0.2; }
     return;
   }
-  if (w.st === 'taxi') {   // 갑판 위 이동: 엘리베이터 ↔ 발진선. 앞으로만 구르고, 지나쳤으면 돌아선다
+  if (w.st === 'taxi') {   // 갑판 위 이동: 정비 자리 ↔ 발진선. 앞으로만 구르고, 지나쳤으면 돌아선다
     w.ey = 0; w.s = w.s || 1; const d = w.goal - w.xr, ahead = d * w.s > 0; w.y = deck; w.v = ship.v; w.h = w.s > 0 ? 0.2 : Math.PI - 0.2;
     if (d * w.s < -3) { w.st = 'tflip'; w.turn = TURN_T; w.s0 = w.s; w.flipped = false; w.tp = 0; return; }
     if (ahead) w.xr += clamp(d, -26 * dt, 26 * dt); w.x = ship.x + w.xr;
-    if (!ahead || Math.abs(d) < 0.05) { if (w.goal === LAUNCH_XR) { w.st = 'roll'; w.vrel = 0; w.h = 0; } else if (elevFree() || (w.wait = (w.wait || 0) + dt) > 12) { w.wait = 0; w.st = 'edown'; w.t2 = 0; sfx('lift', { x: w.x }); } }
+    if (!ahead || Math.abs(d) < 0.05) { if (w.goal === LAUNCH_XR) { w.st = 'roll'; w.vrel = 0; w.h = 0; } else { w.st = 'hangar'; w.t = 5; wingArm(w); w.fuel = 100; w.hp = WING_HP; w.tg = null; } }
     return;
   }
   if (w.st === 'roll') {   // 이륙 활주
@@ -7329,7 +7291,7 @@ function wingStep(dt) {
   if (w.st === 'rollout') {   // 착함 후 감속하며 정위치로
     w.vrel = Math.max(0, w.vrel - (w.wire !== undefined ? 48 : 7) * dt); w.xr += w.vrel * dt;   // 와이어에 걸리면 급감속, 아니면 바퀴 브레이크만
     w.x = ship.x + w.xr; w.y = deck; w.v = ship.v + w.vrel; w.h = 0.15;
-    if (w.vrel <= 0.5 || w.xr > DECK_L - 30) { w.st = 'taxi'; w.goal = ELEV_C; }
+    if (w.vrel <= 0.5 || w.xr > DECK_L - 30) { w.st = 'taxi'; w.goal = WING_XR; }
     return;
   }
   // ── 공중 ──
@@ -7462,8 +7424,7 @@ function wingStep(dt) {
 }
 function drawWing(c) {
   const w = WG; if (!w || G.scene !== 'play' || w.st === 'gone') return;
-  if (w.st === 'hangar') return;
-  const onDeck = w.st === 'tflip' || w.st === 'roll' || w.st === 'rollout' || w.st === 'taxi' || w.st === 'eup' || w.st === 'edown', low = w.st === 'final' || w.st === 'app' || onDeck;
+  const onDeck = w.st === 'hangar' || w.st === 'tflip' || w.st === 'roll' || w.st === 'rollout' || w.st === 'taxi', low = w.st === 'final' || w.st === 'app' || onDeck;
   world(w.x, w.y, () => { if (w.turn > 0) { const f = clamp(1 - w.turn / TURN_T, 0, 1), ph = (w.s0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((w.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f), false); return; } c.rotate(w.h); c.scale(1, w.s === -1 ? -1 : 1); drawPlane({ gear: low && (onDeck || w.st === 'final'), flaps: w.st === 'final' || onDeck, hook: w.st === 'final' || w.st === 'rollout', thr: onDeck && w.st === 'park' ? 0 : 1 }); });
   const X = sx(w.x), Y = sy(w.y) - 30;
   { c.save(); c.font = '700 12px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.fillStyle = '#9fd8ff'; c.strokeText('Wingman', X, Y); c.fillText('Wingman', X, Y);
@@ -7491,7 +7452,7 @@ function update(dt) {
   if (!G.manual) autoFly(dt); p.flaps = p.gear;
   if (p.mode === 'deck') deckStep(dt);
   else if (p.mode === 'air') { airStep(dt); checkContact(); }
-  else if (p.mode === 'taxi') taxiStep(dt);
+  else if (p.mode === 'taxi') { taxiStep(dt); svcStep(dt); }
   else if (p.mode === 'lift') liftStep(dt);
   else if (p.mode === 'fall' || p.mode === 'slide') crashStep(dt);
   else if (p.mode === 'dslide') dslideStep(dt);
@@ -7536,7 +7497,7 @@ addEventListener('keydown', e => {
     else if (e.code === 'Digit5') shopBuy('rk', -shopStep('rk')); else if (e.code === 'Digit6') shopBuy('bm', -shopStep('bm'));
     else if (e.code === 'Space' || e.code === 'Enter') shopGo();
     e.preventDefault(); return;
-  } else if (e.code === 'Space') startLift();
+  }
   if (e.code === 'KeyC') fireWeapon();
   if (e.code === 'KeyX' && ((p.loaded && p.loaded.rk) || p.ammo.rk > 0)) dropBomb();   // X: 두 번째 무기 (로켓과 함께 실은 폭탄)
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -7580,7 +7541,6 @@ cv.addEventListener('pointerdown', e => {
   if (G.paused) { const quit = G.askQuit && inR(m, BTN[0]); G.paused = false; G.askQuit = false; if (quit) goMenu(); return; }   // 멈춘 동안에는 어디를 눌러도 다시 시작 (나가기를 물은 뒤 Ops 를 또 누르면 나간다)
   if (hangarOpen()) { if (G.upg) arsTap(m); else shopTap(m); return; }
   if (!G.paused && logBoxTap(m)) return;   // 기록창
-  if (elevBtnOn() && inR(m, ELEV_BTN)) { startLift(); return; }
   if (p.mode === 'air' || onDeckArm()) for (const b of fireBtns()) if (inR(m, b)) { if (b.k === 'gun') { touch.ids[e.pointerId] = 'gun'; touch.on.gun++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'rocket') { fireRocket(); touch.ids[e.pointerId] = 'rocket'; touch.on.rocket++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } else if (b.k === 'torp') fireTorpedo(); else { dropBomb(); touch.ids[e.pointerId] = 'bomb'; touch.on.bomb++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} } return; }
   { const hit = DPAD.filter(d => inR(m, d)).sort((a, b) => Math.hypot(m.x - a.x - a.w / 2, m.y - a.y - a.h / 2) - Math.hypot(m.x - b.x - b.w / 2, m.y - b.y - b.h / 2))[0];
     if (hit) { if (G.auto) autoToggle(false); touch.ids[e.pointerId] = hit.k; touch.on[hit.k]++; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; } }
@@ -7935,12 +7895,6 @@ const cvTower = () => mipSprite('cvtw', 126, -0.2, 172, 38, IS_PHONE ? 12 : 20, 
   wth(g, 126, -0.2, 172, 38, { lit: 0.14, dark: 0.2, gy: -20, grit: 0.18, drip: 0.26 });
 });
 const cvRadar = () => mipSprite('cvrd', -7, -0.4, 7, 5, 18, g => { const L = (a, b, c2, d, w, k) => { g.strokeStyle = k || '#39434d'; g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); }; for (let x = -6.6; x <= 6.61; x += 0.88) L(x, 0, x, 4.5, 0.09); for (let y = 0; y <= 4.51; y += 0.64) L(-6.6, y, 6.6, y, 0.09); g.strokeStyle = '#2f3942'; g.lineWidth = 0.28; g.strokeRect(-6.6, 0, 13.2, 4.5); L(-6.6, 4.55, 6.6, 4.55, 0.08, '#aab5bf'); L(-6.6, 0, 0, 4.5, 0.13); L(6.6, 0, 0, 4.5, 0.13); for (let x = -6; x <= 6; x += 1.76) for (let y = 0.4; y < 4.5; y += 1.28) L(x, y, x + 0.5, y, 0.14, '#7f8b96'); });
-const elevSp = () => mipSprite('elev', ELEV_A, 4.5, ELEV_A + ELEV_W, DECK_Y0, IS_PHONE ? 12 : 20, g => {   // 승강기 통로: 안쪽 격벽과 레일, 등불, 소화기, 뒤편에 세워 둔 비행기
-  const K = facKit(g, 77), { rect, line } = K, x0 = ELEV_A, w = ELEV_W, D = DECK_Y0; let l = g.createLinearGradient(0, D, 0, 4.5); l.addColorStop(0, '#0d1118'); l.addColorStop(0.3, '#232a34'); l.addColorStop(0.8, '#353c45'); l.addColorStop(1, '#1c2128'); g.fillStyle = l; g.fillRect(x0, 4.5, w, D - 4.5);
-  for (let x = x0 + 1.8; x < x0 + w - 1; x += 2.55) { rect(x, 4.5, 0.3, D - 4.5, 'rgba(120,136,156,0.24)'); rect(x + 0.3, 4.5, 0.18, D - 4.5, 'rgba(0,0,0,0.4)'); } for (const y of [8.2, 12, 15.8]) { rect(x0, y, w, 0.34, '#454f5b'); rect(x0, y + 0.3, w, 0.07, 'rgba(255,255,255,0.22)'); rect(x0, y - 0.3, w, 0.3, 'rgba(0,0,0,0.35)'); }
-  for (const x of [x0 + 4.4, x0 + w / 2, x0 + w - 4.4]) { l = g.createRadialGradient(x, 15.4, 0, x, 15.4, 6.5); l.addColorStop(0, 'rgba(255,216,146,0.8)'); l.addColorStop(0.1, 'rgba(255,200,120,0.36)'); l.addColorStop(1, 'rgba(255,190,100,0)'); g.fillStyle = l; g.fillRect(x0, 4.5, w, D - 4.5); rect(x - 0.4, 15.35, 0.8, 0.2, '#fff3cf'); }
-  rect(x0 + 2.4, 5.6, 0.5, 1.2, '#a8322a'); rect(x0 + w - 3, 5.6, 0.5, 1.2, '#a8322a'); rect(x0 + w - 6.2, 4.7, 2.2, 1.3, '#4a5240'); rect(x0 + w - 5.9, 6, 1.5, 0.8, '#6a5a34'); for (const x of [x0 + 0.5, x0 + w - 1.1]) { rect(x, 4.5, 0.6, D - 4.5, '#66727f'); rect(x, 4.5, 0.18, D - 4.5, '#a5b1bd'); for (let y = 5; y < D; y += 0.7) rect(x + 0.24, y, 0.2, 0.3, '#2a323c'); } rect(x0, 4.5, w, 0.5, '#4a5460'); for (let x = x0; x < x0 + w; x += 1.6) rect(x, 4.5, 0.8, 0.5, '#c79a1c'); l = g.createLinearGradient(0, D, 0, D - 4); l.addColorStop(0, 'rgba(0,0,0,0.75)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x0, D - 4, w, 4);
-});
 function carrierBody(c) {
   const DY = DECK_Y, half = VW / cam.z / 2 + 6, x0 = cam.x - ship.x - half, x1 = cam.x - ship.x + half, dk = G.m && (G.cur.tint === 'dusk' || G.cur.tint === 'night'); let built = 0;
   for (let i = Math.max(-1, Math.floor(x0 / CVT)); i <= Math.min(9, Math.floor(x1 / CVT)); i++) { if (!MIPS[cvKey(i)]) { if (built++ > 1) { c.save(); cvHull(c); c.clip(); c.fillStyle = '#7d8995'; c.fillRect(i * CVT, -4, CVT, DY + 4); c.restore(); continue; } } mipDraw(c, cvTile(i)); }
@@ -8074,7 +8028,7 @@ function crewInit() {
 function crewPhase() {
   const near = Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 300; if (sinkProg() > 0.02) return 'alarm';
   if (near && (p.off || p.mode === 'dslide' || p.mode === 'down' || p.mode === 'fall' || p.mode === 'slide')) return 'alarm';
-  if (p.mode === 'deck') return p.landing ? 'recv' : p.go && Math.abs(p.vr || 0) > 1.5 ? 'launch' : 'prep'; if (p.mode === 'taxi') return G.fmTask === 'elev' ? 'recv' : 'prep'; if (p.mode === 'lift') return 'lift';
+  if (p.mode === 'deck') return p.landing ? (p.eng && Math.abs(p.vr || 0) < 45 ? (G.m && G.m.obj ? 'cheer' : 'svc') : 'recv') : p.go && Math.abs(p.vr || 0) > 1.5 ? 'launch' : 'prep'; if (p.mode === 'taxi') return p.svc ? (G.m && G.m.obj ? 'cheer' : 'svc') : 'prep'; if (p.mode === 'lift') return 'lift';
   if (p.liftT !== undefined && G.t - p.liftT < 5) return 'cheer'; const xr = p.x - ship.x, cl = (xr < DECK_L / 2 ? 1 : -1) * (p.vx - ship.v) > 0; if (p.mode === 'air' && p.gear && p.y - DECK_Y < 150 && xr > -900 && xr < DECK_L + 900 && (cl || Math.abs(xr - DECK_L / 2) < DECK_L / 2 + 60)) return 'clear';
   return 'work';
 }
@@ -8082,8 +8036,13 @@ function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면�
   const s = p.s >= 0 ? 1 : -1, PX = () => p.xr, R = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], slot = 263 + (m.i % 13) * 2.05, np = Math.min(2, Math.max(0, G.lives - 1)), pk = np ? 224 - Math.floor(Math.random() * np) * 15 : 274, toP = () => (p.xr >= m.x ? 1 : -1), id = m.id;
   const G1 = (go, o) => ({ go, ...o }), A = (act, t, o) => ({ act, t, ...o });
   if (ph === 'alarm') return [A(pick(['watch', 'point', 'brace']), R(2, 4), { face: toP })];   // 사고가 나도 그 자리에서 지켜본다
+  if (ph === 'svc') {   // 착륙한 내 비행기: 저마다 맡은 자리로 달려가 급유·장전·수리를 한다 (o: 비행기 가운데에서 기수 쪽으로 몇 m)
+    const at = o => () => p.xr + s * o, to = o => () => (o > 0 ? -s : s), J = { fuel: [-5.6, 'nozzle', { up: 'drag', prop: 'nozzle', hose: 1, hx: 1 }], ord1: [4.4, 'load', { up: 'push', prop: 'cart' }, 'load'], ord2: [-2.6, 'high', { up: 'shoulder', prop: 'rocket' }, 'rocket'], mech: [7.4, 'high', { prop: 'wrench' }], mech2: [2.2, p.hp < 95 ? 'weld' : 'wrench', {}, p.hp < 95 ? 'torch' : 'wrench'], cap: [-0.4, 'wipe', { prop: 'rag' }], chk1: [-7.6, 'chock', { up: 'carry', prop: 'chock' }], chk2: [5.8, 'chock', { up: 'carry', prop: 'chock' }], fire: [-11, 'idle', { up: 'hold', prop: 'ext' }], off: [11.5, 'clip', { up: 'clip', prop2: 'clip' }] }[id];
+    if (J) { const [o, act, w, pr] = J; return [G1(at(o), { run: 1, fast: 1, ...w }), A(act, 3.6 * 3, { ...w, prop: pr || w.prop, face: to(o) })]; }
+    return [G1(id === 'hook1' ? 162 : id === 'hook2' ? 95 : slot, { run: 1 }), A(pick(['watch', 'idle', 'point']), R(4, 7), { face: toP })];
+  }
   if (ph === 'cheer') return [A(pick(['cheer', 'wave', 'cheer', 'point']), R(2, 4), { face: toP }), A('idle', 2, { face: toP })];
-  if (ph === 'clear') { const x = id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
+  if (ph === 'clear') { const x = /fuel|ord|mech|cap|chk/.test(id) ? 246 + (m.i % 9) * 1.9 : id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
   // 평소: 세워 둔 비행기와 갑판을 돌보며 오간다
   const sd = Math.random() < 0.5 ? 1 : -1, W = [];
   if (/chk/.test(id)) W.push([G1(pk + sd * 4, { up: 'carry', prop: 'chock' }), A('chock', R(3, 5), { prop: 'chock', face: () => -sd }), A('idle', 2)], [G1(R(264, 290)), A('chat', R(4, 7), { face: () => sd })], [G1(R(120, 200), { run: 1 }), A('hammer', R(3, 5), { prop: 'hammer' })]);
@@ -8101,14 +8060,14 @@ function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면�
 }
 function crewStep() {
   if (!CREW.length) crewInit(); const dt = clamp(G.t - CRS.t, 0, 0.05); CRS.t = G.t; if (G.t < 0.2) { crewInit(); }
-  let ph = crewPhase(); if (/prep|launch|recv|lift/.test(ph)) ph = 'work'; const chg = ph !== CRS.ph; if (chg) { CRS.ph = ph; }
+  let ph = crewPhase(); if (/prep|launch|recv|lift/.test(ph)) ph = 'work'; const chg = ph !== CRS.ph, was = CRS.ph; if (chg) { CRS.ph = ph; }
   const wash = (p.mode === 'deck' || p.mode === 'taxi') ? clamp(p.thr || 0, 0, 1) : 0;
   for (const m of CREW) {
     if (m.id === 'dir') { crewDir(m, dt); continue; }
-    if (chg && ph !== 'work') { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; }
-    if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
+    if (chg && (ph !== 'work' || was === 'svc')) { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; }
+    if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.hx = q.hx; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
     const q = m.st; let tv = 0;
-    if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 20 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
+    if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 23 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
     else if (q && G.t >= m.until) m.st = null;
     m.v += clamp(tv - m.v, -(m.ride ? 5 : 22) * dt, (m.ride ? 5 : 22) * dt); m.x += m.v * dt;
     if (q && q.go !== undefined && Math.abs(m.v) > 0.3) m.dir = m.v >= 0 ? 1 : -1; else if (q && q.face && Math.abs(m.v) < 0.6) m.dir = q.face() || 1;
@@ -8127,7 +8086,7 @@ function crewDir(m, dt) {   // 신호수: 비행기에 맞춰 자리를 옮겨 �
 CACT.kneel = t => POSE(0.86, 0.02, 0.16, -0.06, [0.6, 0], [-0.78, 0.16, -1.1], [1.4, 0.1], [0.2, 0.4]);
 function drawCrew(c, side) {   // side: -1 비행기 뒤(먼 쪽), 1 비행기 앞(가까운 쪽)
   const half = VW / cam.z / 2 + 8, mid = cam.x - ship.x; for (const m of CREW) if ((m.z > 0 ? 1 : -1) === side && m.P && (m.hose || Math.abs(m.x - mid) < half)) {
-    if (m.hose && m.hN) { const hx = m.x + m.hN[0] * m.S * m.dir, hy = DECK_Y + m.hN[1] * m.S, x0 = 283, g = DECK_Y + 0.12, bk = Math.sign(x0 - m.x) || 1, wv = Math.sin(G.t * 2) * 0.2; c.lineCap = 'round'; for (const [w, col] of [[0.5, '#1c1a18'], [0.2, '#5c4a3a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, DECK_Y + 2.2); c.quadraticCurveTo(x0 - bk * 1, g, x0 - bk * 4, g); c.bezierCurveTo(lerp(x0, m.x, 0.4), g + 0.5 + wv, lerp(x0, m.x, 0.7), g - 0.1, m.x + bk * 3.5, g); c.quadraticCurveTo(m.x + bk * 1.4, g, hx, hy); c.stroke(); } c.lineCap = 'butt'; }
+    if (m.hose && m.hN) { const hx = m.x + m.hN[0] * m.S * m.dir, hy = DECK_Y + m.hN[1] * m.S, x0 = m.hx ? p.xr - (p.s >= 0 ? 1 : -1) * 24 : 283, g = DECK_Y + 0.12, bk = Math.sign(x0 - m.x) || 1, wv = Math.sin(G.t * 2) * 0.2; c.lineCap = 'round'; for (const [w, col] of [[0.5, '#1c1a18'], [0.2, '#5c4a3a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, DECK_Y + (m.hx ? 0.3 : 2.2)); c.quadraticCurveTo(x0 - bk * 1, g, x0 - bk * 4, g); c.bezierCurveTo(lerp(x0, m.x, 0.4), g + 0.5 + wv, lerp(x0, m.x, 0.7), g - 0.1, m.x + bk * 3.5, g); c.quadraticCurveTo(m.x + bk * 1.4, g, hx, hy); c.stroke(); } c.lineCap = 'butt'; }
     drawMan(c, m);
   }
 }
@@ -8167,21 +8126,10 @@ function deckSig0() {
   if (p.mode === 'deck') {   // 발진 활주 (출격·터치 앤 고): 한쪽 무릎을 꿇고 깃발로 이륙 방향을 가리킨다
     return S('launch', here, p.s >= 0 ? 1 : -1, -0.14 + Math.sin(t * 5) * 0.03, -1.25, 1, true);
   }
-  if (p.mode === 'lift') {   // 엘리베이터: 내려가고 올라오는 동안 "정지", 격납고에 있는 동안은 옆에서 기다린다
-    const x = ELEV_A + ELEV_W + 7, st = p.el ? p.el.st : '';
-    if (st === 'pick' || st === 'svc') return S('wait', x, -1, -0.9, -1.75, 0);
-    return stop(x);
-  }
+  if (p.mode === 'lift') return rest('wait', p.xr + 16);
   if (p.mode === 'taxi') {
-    if (G.t < p.lock && G.fmTask === 'elev') return stop();   // 막 멈췄다: 후크를 풀 때까지 "정지"
-    if (G.fmTask === 'elev') {   // 엘리베이터로 유도: 엘리베이터 너머에 서서 비행기를 부른다
-      const dist = ELEV_C - p.xr, sg = dist >= 0 ? 1 : -1, x = ELEV_C + sg * 17, face = -sg;
-      if (p.flip > 0 || (Math.abs(dist) > ELEV_R && dist * p.s < 0) || (Math.abs(dist) <= ELEV_R && (p.xr - ELEV_C) * p.s > 3)) return S('turn', x, face, PI / 2 + Math.sin(t * 4) * 0.9, 0.05, 0);   // 반대를 보고 있다: "돌아서라"
-      if (overElev() && Math.abs(dist) < 1.5) return stop(x);   // 엘리베이터 한가운데: "정지"
-      if (Math.abs(dist) < 28) return S('slow', x, face, -0.35 + Math.sin(t * 6) * 0.25, -0.45 + Math.sin(t * 6) * 0.25, 0.15);   // 가까워졌다: "천천히"
-      return S('come', x, face, 0.85 + Math.sin(t * 6) * 0.55, 0.75 + Math.sin(t * 6) * 0.55, 0);   // "이리 오라": 두 팔을 들어 앞뒤로 흔든다
-    }
-    // 출격 준비 (엘리베이터에서 올라왔다): 비행기 앞쪽에 서서 깃발을 머리 위에서 돌린다 → ▶ 를 누르면 발진 신호
+    if (p.svc) return G.t < p.lock ? stop() : rest('wait', p.xr + (p.s >= 0 ? 1 : -1) * 18);   // 막 멈췄다: "정지", 정비하는 동안은 앞에서 기다린다
+    // 출격 준비: 비행기 앞쪽에 서서 깃발을 머리 위에서 돌린다 → ▶ 를 누르면 발진 신호
     const x = p.xr + (p.s >= 0 ? 1 : -1) * 16;
     if (p.flip > 0) return S('turn', x, faceP(x), PI / 2 + Math.sin(t * 4) * 0.9, 0.05, 0);
     if (Math.abs(p.vr) > 0.5) return S('come', x, faceP(x), 0.85 + Math.sin(t * 6) * 0.55, 0.75 + Math.sin(t * 6) * 0.55, 0);
@@ -8196,24 +8144,12 @@ function deckSig0() {
   return rest();
 }
 function drawShip(front) { const k = DECK_Y; DECK_Y = DECK_Y0; try { if (!front) crewStep(); drawShip0(front); } finally { DECK_Y = k; } }   // 그림은 기준 높이로 그리고 출렁임만큼 통째로 옮긴다
-const elevPad = () => mipSprite('evpad', 0, -1.7, ELEV_W, 0.1, IS_PHONE ? 14 : 26, g => {   // 승강기 바닥판: 널빤지 갑판, 노랑·검정 테두리, 철골, 고정 고리
-  const R = rngOf(4411), W = ELEV_W; g.fillStyle = '#28324a'; g.fillRect(0, -0.85, W, 0.85); for (let x = 0; x < W; x += 1.1 + R() * 1.4) for (const y of [-0.85, -0.57, -0.29]) { const k = R(); g.fillStyle = k < 0.5 ? 'rgba(8,12,24,' + (0.12 + k * 0.4) + ')' : 'rgba(150,172,208,' + (k - 0.5) * 0.34 + ')'; g.fillRect(x + R() * 0.8, y, 1.6 + R(), 0.27); } g.fillStyle = 'rgba(4,8,18,0.6)'; for (const y of [-0.57, -0.29]) g.fillRect(0, y, W, 0.035);
-  g.save(); g.beginPath(); g.rect(0, -0.26, W, 0.2); g.clip(); g.fillStyle = '#16181c'; g.fillRect(0, -0.26, W, 0.2); g.fillStyle = '#e8b11a'; for (let x = -0.5; x < W; x += 1.2) { g.beginPath(); g.moveTo(x, -0.26); g.lineTo(x + 0.6, -0.26); g.lineTo(x + 0.8, -0.06); g.lineTo(x + 0.2, -0.06); g.fill(); } g.restore(); g.fillStyle = 'rgba(228,238,250,0.6)'; g.fillRect(0, -0.06, W, 0.06);
-  g.fillStyle = '#5b6878'; g.fillRect(0, -1.7, W, 0.85); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(0, -0.95, W, 0.08); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, -1.7, W, 0.12); for (let x = 1; x < W; x += 2) { g.fillStyle = 'rgba(6,10,18,0.55)'; g.beginPath(); g.ellipse(x, -1.3, 0.5, 0.22, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x + 0.92, -1.6, 0.05, 0.65); g.fillStyle = 'rgba(110,60,34,0.4)'; g.fillRect(x + 0.98, -1.62, 0.09, 0.4 + R() * 0.3); }
-});
-const elevY = () => Math.min(p.mode === 'lift' && p.el ? p.el.y : 0, WG && (WG.st === 'eup' || WG.st === 'edown') ? WG.ey : 0);
-function elevRim(c, near) {   // 승강기가 내려가 있을 때: 구멍 옆 갑판 통로와, 올라오는 안전 난간 (갑판원은 이 위로 지나다닌다)
-  const ey = elevY(); if (ey > -0.05) return; const k = clamp(-ey / 3, 0, 1), a = ELEV_A, w = ELEV_W, y = DECK_Y; c.save(); if (!near) c.globalAlpha = 0.85;
-  c.fillStyle = '#2c3648'; c.fillRect(a - 0.1, y - 0.72, w + 0.2, 0.72); c.fillStyle = '#4d5c74'; c.fillRect(a - 0.1, y - 0.3, w + 0.2, 0.3); c.fillStyle = 'rgba(225,236,248,0.5)'; c.fillRect(a - 0.1, y - 0.07, w + 0.2, 0.07);
-  c.beginPath(); for (let i = 0; i < 16; i++) { const x = a + i * 1.5; c.moveTo(x, y - 0.72); c.lineTo(x + 0.75, y - 0.72); c.lineTo(x + 1.1, y - 0.34); c.lineTo(x + 0.35, y - 0.34); c.closePath(); } c.fillStyle = '#e3ac12'; c.fill();
-  const h = 1.55 * k; c.strokeStyle = near ? '#c9d1d9' : '#7f8b98'; c.lineWidth = 0.13; c.beginPath(); for (let i = 0; i <= 6; i++) { const x = a + 0.3 + i * (w - 0.6) / 6; c.moveTo(x, y); c.lineTo(x, y + h); } c.stroke(); c.lineWidth = 0.07; c.beginPath(); for (const q of [1, 0.55]) for (let i = 0; i < 6; i++) { const x = a + 0.3 + i * (w - 0.6) / 6, d = (w - 0.6) / 6; c.moveTo(x, y + h * q); c.quadraticCurveTo(x + d / 2, y + h * q - 0.22 * k, x + d, y + h * q); } c.stroke(); c.restore();
-}
 function drawShip0(front) {
   const c = ctx;
   { const half = VW / cam.z / 2; if (ship.x + DECK_L + 60 < cam.x - half || ship.x - 320 > cam.x + half) return; }   // 화면 밖이면 그리지 않는다
   const su = sinkProg(); if (su >= 1) return;   // 완전히 가라앉았다
   const sinkDy = -SINK_DEPTH * Math.pow(su, 1.5) + shipBob, tilt = 0.1 * clamp(su * 1.6, 0, 1);
-  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } elevRim(c, true); drawCrew(c, 1); }); return; }
+  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCrew(c, 1); }); return; }
   if (!su && sy(0) < H + OY) world(ship.x, 0, () => {   // 물에 비친 선체와 흘수선 그늘
     const h = 15, k = 0.5; c.save(); c.beginPath(); c.rect(-20, -h, DECK_L + 60, h); c.clip(); c.save(); c.globalAlpha = 0.3; c.translate(Math.sin(G.t * 1.1) * 0.3, -shipBob * k); c.scale(1, -k); carrierBody(c); c.restore();
     c.scale(1, -k); const g = c.createLinearGradient(0, 0, 0, h / k * 0.9); g.addColorStop(0, 'rgba(6,20,32,0.66)'); g.addColorStop(0.14, 'rgba(6,24,38,0.36)'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; cvHull(c); c.fill(); c.restore();
@@ -8225,16 +8161,7 @@ function drawShip0(front) {
     [ZONE_A, ZONE_B].forEach((x, i) => { const d = i ? -1 : 1, T = G.t * 7 + i * 2, f = (u, v) => [x + d * (0.1 + u * 3), DECK_Y + 2.5 + v * (1 - u * 0.12) + Math.sin(u * 6 - T) * 0.26 * u - u * u * 0.18]; c.fillStyle = '#8b949c'; c.fillRect(x - 0.13, DECK_Y, 0.26, 4.1); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x - 0.09, DECK_Y, 0.07, 4.1); c.fillStyle = '#d8b23a'; c.beginPath(); c.arc(x, DECK_Y + 4.2, 0.2, 0, 7); c.fill(); c.fillStyle = '#4a525a'; c.fillRect(x - 0.45, DECK_Y, 0.9, 0.25); for (let k = 0; k < 9; k++) { const a = k / 9, b = (k + 1.15) / 9, q = [f(a, 1.45), f(b, 1.45), f(b, 0), f(a, 0)], e = Math.cos(a * 6 - T) * a; c.fillStyle = (k >> 1) % 2 && k > 5 ? cRgb(cMix([30, 28, 24], [70, 66, 58], 0.5 + e * 0.5), 1) : cRgb(cMix([196, 138, 6], [255, 214, 70], 0.55 + e * 0.45), 1); c.beginPath(); q.forEach(z => c.lineTo(z[0], z[1])); c.closePath(); c.fill(); } });   // 경계 표지
     c.strokeStyle = 'rgba(36,44,56,0.9)'; c.lineWidth = 0.18;
     for (let x = 2; x < DECK_L + 2; x += 9) { if (x > ZONE_A - 1 && x < ZONE_B + 1) continue; c.beginPath(); c.moveTo(x, DECK_Y); c.lineTo(x, DECK_Y + 1); c.stroke(); }   // 안전망 지지대
-    {   // 가운데 엘리베이터와 발진선
-      const ey = elevY();
-      if (ey < -0.05) {   // 내려가는 중: 승강기 통로 단면을 보여 준다
-        mipDraw(c, elevSp());
-        c.strokeStyle = '#aeb8c2'; c.lineWidth = 0.09; for (const x of [ELEV_A + 1.35, ELEV_A + ELEV_W - 1.35]) { c.beginPath(); c.moveTo(x, DECK_Y + ey); c.lineTo(x, DECK_Y); c.stroke(); }
-        c.save(); c.translate(ELEV_A + 0.6, DECK_Y + ey); c.scale((ELEV_W - 1.2) / ELEV_W, 1); mipDraw(c, elevPad()); c.restore(); elevRim(c, false);
-      } else {
-        c.save(); c.translate(ELEV_A, DECK_Y); mipDraw(c, elevPad()); c.restore();
-        c.fillStyle = '#1b1b1b'; c.fillRect(ELEV_A - 0.2, DECK_Y - 1.6, 0.4, 1.6); c.fillRect(ELEV_A + ELEV_W - 0.2, DECK_Y - 1.6, 0.4, 1.6);
-      }
+    {   // 발진선
       c.fillStyle = '#f4f6f8'; c.fillRect(LAUNCH_XR - 0.25, DECK_Y - 1.6, 0.5, 1.6);
       c.beginPath(); c.moveTo(LAUNCH_XR + 1, DECK_Y - 0.4); c.lineTo(LAUNCH_XR + 3.4, DECK_Y - 0.8); c.lineTo(LAUNCH_XR + 1, DECK_Y - 1.2); c.closePath(); c.fill();   // 발진선
     }
@@ -8401,14 +8328,12 @@ function panel(x, y, w, h, a) { hudBox(ctx, x, y, w, h, 9, Math.min(0.92, (a || 
 function hint() {
   if (G.result || p.mode === 'fall' || p.mode === 'slide' || p.mode === 'dslide' || p.mode === 'down') return '';
   if (G.msg && G.t < G.msg.until) return G.msg.text;
-  if (p.mode === 'taxi' && G.m && G.m.obj) return overElev() ? (IS_PHONE ? 'Tap the elevator button to go down and finish' : 'Space — take the elevator down to finish') : (IS_PHONE ? 'Taxi to the elevator with ◀▶ and tap its button' : 'Taxi to the elevator with ◀▶ and press Space');
   if (p.mode === 'taxi') {
     if (G.t < p.lock) return '';
-    if (overElev() && p.tookOff) return IS_PHONE ? 'Elevator button: go down — refuel, repair and choose your weapons' : 'Space: elevator down — refuel, repair and choose your weapons';
     if (G.m) { if (G.m.tipT0 === undefined) G.m.tipT0 = performance.now(); if (performance.now() - G.m.tipT0 > 10000) return ''; }   // 조작 안내는 처음 10초만
-    return IS_PHONE ? 'Hold ◀ or ▶ to speed up and take off · in the air, hold the fire buttons on the right' : 'Hold ◀ or ▶ to speed up and take off · Space on elevator: service · Air: Space gun, C weapon';
+    return IS_PHONE ? 'Hold ◀ or ▶ to speed up and take off · in the air, hold the fire buttons on the right' : 'Hold ◀ or ▶ to speed up and take off · Air: Space gun, C weapon';
   }
-  if (p.mode === 'lift') return p.el && (p.el.st === 'svc' || p.el.st === 'pick') ? '' : 'Elevator moving';
+  if (p.mode === 'lift') return '';
   const xr = p.x - ship.x;
   if (p.mode === 'deck' && !p.landing) {
 
@@ -8418,8 +8343,8 @@ function hint() {
   if (p.turn > 0) return '';   // 선회 중 안내는 띄우지 않는다
   if (G.lso) return '';
   if (G.t - p.liftT < 5) return 'Climbing gently — ▲ to climb more';
-  if (G.m && p.hp < 35 && !CHEAT.god) { radio('dmg'); return 'Badly damaged — land and take the elevator down to repair'; }
-  if (G.m) { const low = p.fuel / p.fuelMax < 0.3, empty = false; if (low) radio('fuel'); if (low || empty) return (low ? 'Fuel is low' : 'Out of ammo') + '. Return to the carrier and resupply on the elevator'; if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return ''; }
+  if (G.m && p.hp < 35 && !CHEAT.god) { radio('dmg'); return 'Badly damaged — land on the carrier for repairs'; }
+  if (G.m) { const low = p.fuel / p.fuelMax < 0.3, empty = false; if (low) radio('fuel'); if (low || empty) return (low ? 'Fuel is low' : 'Out of ammo') + '. Return to the carrier to resupply'; if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return ''; }
   if (Math.abs(xr - DECK_L / 2) > APP_R + 400) return 'Press the opposite arrow to turn back to the carrier';
   return '';
 }
@@ -8626,9 +8551,9 @@ function drawHUD() {
     c.fillStyle = HUD_C.text; c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center';
     { const lb = b.id === 'snd' ? (sound.muted ? 'Effects off' : 'Effects on') : b.id === 'mus' ? (sound.musOff ? 'Music off' : 'Music on') : b.id === 'wing' ? (G.camWing ? 'My plane' : 'Wingman') : b.id === 'auto' ? (G.auto ? 'Auto ON' : 'Auto') : b.label; fitFont(c, lb, 13, '800', b.w - 14); c.fillText(lb, b.x + b.w / 2 + 2, b.y + b.h / 2 + 5); }
   }
-  if (!wv && elevBtnOn()) {   // 엘리베이터 버튼
-    const b = ELEV_BTN; c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = '#9fd0ff'; c.lineWidth = 2; c.stroke();
-    c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Elevator down (Space)', b.x + b.w / 2, b.y + 34);
+  if (!wv && p.svc && p.mode === 'taxi' && !(G.m && G.m.obj)) {   // 갑판 정비 진행: 수리·급유·장전
+    const e = p.svc, ko = LANG === 'ko', B = [[ko ? '수리' : 'Repair', e.h, '#6fe08a'], [ko ? '급유' : 'Fuel', e.f, '#ffd24a'], [ko ? '장전' : 'Rearm', e.a, '#ff9a4a']], x = 318, y = 462, w = 324; hudBox(c, x, y, w, 50, 10, 0.8); c.textAlign = 'center';
+    B.forEach(([t, v, col], i) => { const X = x + 12 + i * 102, k = clamp(v, 0, 1), ok = k >= 0.999; c.fillStyle = ok ? col : '#e8eff7'; c.font = '800 15px system-ui,sans-serif'; c.fillText(t + (ok ? ' ✓' : ''), X + 48, y + 21); c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.roundRect(X, y + 30, 96, 9, 4.5); c.fill(); if (k > 0.03) { c.fillStyle = col; c.beginPath(); c.roundRect(X, y + 30, 96 * k, 9, Math.min(4.5, 48 * k)); c.fill(); } });
   }
   // 알림·속보·아이템·안내는 drawChat 이 아래쪽 채팅창에 그린다
   if (!wv && (p.mode === 'air' || onDeckArm())) fireBtns().forEach(b => {   // 발사 버튼 (갑판 위에서도 보인다: 기관총·로켓은 기수가 수평 이상일 때만, 폭탄·어뢰는 날 때만)
@@ -8680,7 +8605,7 @@ function drawHUD() {
 const ZOOM_MIN = 0.6;   // 가장 많이 축소했을 때 (화면에 약 1.6km 폭)
 function updateCam(dt) {
   if (G.camWing && WG && G.scene === 'play') {   // 동료기 시점
-    const w = WG, zt = Math.max(ZOOM_MIN, Math.min(w.st === 'hangar' || w.st === 'eup' || w.st === 'edown' || w.st === 'roll' || w.st === 'rollout' || w.st === 'taxi' || w.st === 'tflip' ? 2.9 : 1.6, 0.5 * H / Math.max(w.y, 40)));
+    const w = WG, zt = Math.max(ZOOM_MIN, Math.min(w.st === 'hangar' || w.st === 'roll' || w.st === 'rollout' || w.st === 'taxi' || w.st === 'tflip' ? 2.9 : 1.6, 0.5 * H / Math.max(w.y, 40)));
     cam.z = lerp(cam.z, zt, Math.min(1, dt * (zt < cam.z ? 6 : 1.5)));
     const dir = Math.cos(w.h) >= 0 ? 1 : -1, tx = w.x + dir * 0.2 * VW / cam.z, ty = Math.max(w.y * 0.92, H * 0.27 / cam.z);
     cam.x = lerp(cam.x, tx, Math.min(1, dt * 5)); cam.y = lerp(cam.y, ty, Math.min(1, dt * 6)); cam.y = Math.min(cam.y, Math.max(0.4 * H / cam.z, w.y - 0.3 * H / cam.z)); return;

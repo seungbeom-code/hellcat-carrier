@@ -5355,7 +5355,7 @@ function seaStrip() {   // 바다 결 여덟 줄: 여러 방향 너울의 높이
 }
 function drawSeaWaves(c, seaY) {
   const bot = H + OY; if (seaY >= bot) return; const tex = seaStrip(), t = G.m ? G.cur.tint : 'day', L = -OX, Rr = -OX + VW; const z = cam.z; let y = seaY, m = 0.8, k = 0; c.save(); c.beginPath(); c.rect(L, seaY, VW, bot - seaY); c.clip();   // m: 물결 한 줄의 높이(미터)
-  while (y < bot && k < 60) { const h = m * z; if (y + h * 2 > -OY) { const wm = m * 57 * (m < 2 ? 2 : 1), w = wm * z, o = fhs(k * 3.7) * wm + Math.sin(G.t * (0.5 + 0.13 * (k % 3)) + k * 1.9) * m * 0.5; let X = sx(Math.floor((cam.x - (W / 2 + OX) / z - o) / wm) * wm + o); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 60, 1024, 60, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; m = Math.min(8.7, m * 1.17); k++; }   // 물결은 섬과 같은 땅에 붙어 있고, 제자리에서만 살짝 일렁인다
+  while (y < bot && k < 60) { const h = m * z; if (y + h * 2 > -OY) { const wm = m * 57 * (m < 2 ? 2 : 1), w = wm * z, o = fhs(k * 3.7) * wm + Math.sin(G.t * (0.5 + 0.13 * (k % 3)) + k * 1.9) * m * 0.5; let X = sx(Math.floor((cam.x - (W / 2 + OX) / z - o) / wm) * wm + o); c.globalAlpha = 0.95 * Math.min(1, 0.5 + k * 0.07) * (t === 'night' ? 0.45 : 1); for (; X < Rr; X += w) c.drawImage(tex, 0, ((k * 5) % 8) * 60, 1024, 60, X, y - h, w + 0.6, h * 2 + 0.5); } y += h; m = Math.min(26, m * 1.14); k++; }   // 물결은 섬과 같은 땅에 붙어 있고, 제자리에서만 살짝 일렁인다
   c.restore();
 }
 const SHALC = { day: ['126,238,214', 0.5], dawn: ['236,196,170', 0.3], dusk: ['226,150,104', 0.28], night: ['60,120,140', 0.3] };

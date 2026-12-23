@@ -5341,7 +5341,7 @@ function drawLand(c, s, half) {   // 보이는 조각을 그린다. 아직 없�
 // ───────── 하늘과 바다: 해·달과 빛무리, 원근이 있는 잔물결 (가까울수록 크고 빨리 흐른다) ─────────
 const SUNP = { day: [0.76, 0.14, '255,250,225', 0.55, 0], dawn: [0.24, 0.78, '255,205,150', 0.95, 1], dusk: [0.74, 0.8, '255,170,95', 1, 1], night: [0.72, 0.2, '210,225,255', 0.42, 2] };
 function drawSunSky(c, seaY) {   // 해(달)와 지평선의 뿌연 빛
-  const t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, X = -OX + VW * S[0], h = Math.max(60, seaY + OY), Y = -OY + (S[4] === 1 ? Math.max(0.3 * H, h - 90 - 0.02 * h) : h * S[1]), R = S[4] === 1 ? 420 : 300;
+  const t = G.m ? G.cur.tint : 'day', S = SUNP[t] || SUNP.day, X = -OX + VW * S[0], h = Math.max(60, seaY + OY), Y = -OY + (S[4] === 1 ? Math.max(0.3 * H, h - 90 - 0.02 * h) : h * S[1]), R = S[4] === 1 ? 420 : 300; G.sunY = Y;
   if (Y < H + OY) { if (S[4] === 2) { c.fillStyle = 'rgba(230,238,255,0.8)'; for (let i = 0; i < 60; i++) { const q = fhs(i * 3.1), y = fhs(i * 7.7) * h * 0.8 - OY; c.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(G.t * 0.7 + i)); c.fillRect(-OX + q * VW, y, 1.4, 1.4); } c.globalAlpha = 1; }
     const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(' + S[2] + ',' + S[3] + ')'); g.addColorStop(0.12, 'rgba(' + S[2] + ',' + S[3] * 0.5 + ')'); g.addColorStop(0.4, 'rgba(' + S[2] + ',' + S[3] * 0.17 + ')'); g.addColorStop(1, 'rgba(' + S[2] + ',0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); if (!isStorm()) c.fillStyle = S[4] === 2 ? 'rgba(236,242,255,0.95)' : 'rgba(255,252,238,' + (S[4] ? 0.95 : 0.9) + ')'; c.beginPath(); c.arc(X, Y, S[4] === 2 ? 15 : S[4] ? 26 : 17, 0, 7); c.fill(); }
   if (seaY > -OY && seaY < H + OY + 200) { const g = c.createLinearGradient(0, seaY - 150, 0, seaY); g.addColorStop(0, 'rgba(' + S[2] + ',0)'); g.addColorStop(1, 'rgba(' + S[2] + ',' + (t === 'night' ? 0.1 : 0.34) + ')'); c.fillStyle = g; c.fillRect(-OX, seaY - 150, VW, 150); }
@@ -5397,21 +5397,21 @@ function drawReflect(c) {
   for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > sp * 0.6) continue; const el = G.t - (t.deadT || -99), T = burnFor(t); if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type] * (0.5 + 0.5 * k); for (let i = 0; i < 6; i++) { const fl = 0.7 + 0.3 * Math.sin(G.t * (7 + i) + t.x + i * 2), ww = w * (2.3 - i * 0.2) * (0.8 + 0.3 * Math.sin(G.t * 3.1 + i * 2.4)), y = 0.5 + i * (2 + w * 0.12), hh = 4.2 + w * 0.2; c.globalAlpha = dk * k * fl * (1 - i / 7); c.drawImage(gt, t.x - ww / 2 + Math.sin(G.t * 2.3 + i * 1.7) * (0.6 + i * 0.3), y - hh / 2, ww, hh); } }
   c.restore();
 }
-function hillPaint(g, W2, HH, N, base, sky, t, sd) {   // 먼 산: 골짜기마다 햇빛과 그늘, 숲의 우듬지 결, 아래쪽 물안개, 가끔 폭포
-  const px = g.getTransform().a, W = Math.ceil(W2 * px), H = Math.ceil((HH * 1.3 + 4) * px), im = g.createImageData(W, H), D = im.data, A = nzLat(35), B = nzLat(37), C = nzLat(39), dark = cMix(base, [10, 26, 34], 0.55), lit = cMix(base, [206, 214, 128], 0.42), top = HH * 1.3 + 4, falls = [], Y = new Float32Array(W);
-  for (let i = 0; i < W; i++) { const x = i / px; Y[i] = N(x) + (nz2(C, x / 2.6 + sd, 3, 64) - 0.4) * 1.5 * Math.min(1, x / 20, (W2 - x) / 20); }
+function hillPaint(g, W2, HH, N, base, sky, t, sd, X0, X1) {   // 먼 산: 골짜기마다 햇빛과 그늘, 숲의 우듬지 결, 아래쪽 물안개, 가끔 폭포
+  const px = g.getTransform().a, W = Math.ceil((X1 - X0) * px), H = Math.ceil((HH * 1.3 + 4) * px), im = g.createImageData(W, H), D = im.data, A = nzLat(35), B = nzLat(37), C = nzLat(39), dark = cMix(base, [10, 26, 34], 0.55), lit = cMix(base, [206, 214, 128], 0.42), top = HH * 1.3 + 4, falls = [], Y = new Float32Array(W);
+  for (let i = 0; i < W; i++) { const x = X0 + i / px; Y[i] = N(x) + (nz2(C, x / 2.6 + sd, 3, 64) - 0.4) * 1.5 * Math.min(1, x / 20, (W2 - x) / 20); }
   const rf = rngOf(sd * 53 + 7); for (let k = 0; k < 40 && falls.length < 2; k++) { const x = W2 * (0.15 + 0.7 * rf()), h = N(x); if (h > HH * 0.5 && N(x - 9) > h - 3 && N(x + 9) > h - 3) falls.push([x, h * 0.8, h * (0.12 + rf() * 0.15), 0.7 + rf() * 0.8]); }
   const rel = (x, y) => { const w = (nz2(A, x / 40 + sd, y / 17, 64) - 0.5) * 34 + (nz2(B, x / 60 + sd, 7, 64) - 0.5) * y * 1.5, u = 1 - Math.abs(nz2(A, (x + w) / 25, y / 42 + sd, 64) * 2 - 1), v = 1 - Math.abs(nz2(B, (x + w * 0.8) / 11, y / 13 + sd, 64) * 2 - 1); return u * 8 + v * 3.8; };
-  for (let i = 0; i < W; i++) { const x = i / px, hy = Y[i], sl = (N(x + 3) - N(x - 3)) / 6; for (let j = Math.max(0, Math.floor((top - hy) * px) - 1); j < H; j++) { const y = top - j / px, al = clamp((hy - y) * px, 0, 1); if (al <= 0) continue; const q = (j * W + i) * 4, d = rel(x + 1.2, y) - rel(x - 1.2, y), cn = nz2(C, x / 1.5, y / 1.15 + sd, 64) * 0.6 + nz2(B, x / 3.4 + 9, y / 2.6, 64) * 0.4; let k = 0.46 - d * 0.42 - sl * 0.22 + (cn - 0.5) * 0.62 + clamp(1 - (hy - y) / 3.5, 0, 1) * 0.22; k = clamp(k, 0, 1);
+  for (let i = 0; i < W; i++) { const x = X0 + i / px, hy = Y[i], sl = (N(x + 3) - N(x - 3)) / 6; for (let j = Math.max(0, Math.floor((top - hy) * px) - 1); j < H; j++) { const y = top - j / px, al = clamp((hy - y) * px, 0, 1); if (al <= 0) continue; const q = (j * W + i) * 4, d = rel(x + 1.2, y) - rel(x - 1.2, y), cn = nz2(C, x / 1.5, y / 1.15 + sd, 64) * 0.62 + nz2(B, x / 3.4 + 9, y / 2.6, 64) * 0.38 + (nz2(C, x / 1.5 - 0.35, y / 1.15 + sd + 0.45, 64) - nz2(C, x / 1.5 + 0.35, y / 1.15 + sd - 0.45, 64)) * -0.55; let k = 0.46 - d * 0.42 - sl * 0.22 + (cn - 0.5) * 0.62 + clamp(1 - (hy - y) / 3.5, 0, 1) * 0.22; k = clamp(k, 0, 1);
     const hz = clamp(t * 0.86 + 0.5 * Math.pow(clamp(1 - y / (HH * 0.55), 0, 1), 1.5) * (0.75 + 0.5 * nz2(A, x / 46, y / 9 + 5, 64)), 0, 0.95); for (let c = 0; c < 3; c++) { const v = dark[c] + (lit[c] - dark[c]) * k; D[q + c] = v + (sky[c] - v) * hz; } D[q + 3] = 255 * al; } }
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const h = cv.getContext('2d'); h.putImageData(im, 0, 0); h.setTransform(px, 0, 0, -px, 0, top * px); h.lineCap = 'round';
-  for (const [x, y0, y1, w] of falls) { const l = h.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, 'rgba(240,248,252,0.35)'); l.addColorStop(0.2, 'rgba(244,250,254,0.8)'); l.addColorStop(1, 'rgba(236,246,252,0.35)'); h.strokeStyle = l; for (const [o, ww] of [[0, w], [w * 0.5, w * 0.4], [-w * 0.4, w * 0.3]]) { h.lineWidth = ww; h.beginPath(); h.moveTo(x + o, y0); h.quadraticCurveTo(x + o + 0.4, (y0 + y1) / 2, x + o * 1.7, y1); h.stroke(); } const m = h.createRadialGradient(x, y1, 0, x, y1, 7); m.addColorStop(0, 'rgba(240,248,252,0.6)'); m.addColorStop(1, 'rgba(240,248,252,0)'); h.fillStyle = m; h.fillRect(x - 7, y1 - 5, 14, 12); }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const h = cv.getContext('2d'); h.putImageData(im, 0, 0); h.setTransform(px, 0, 0, -px, -X0 * px, top * px); h.lineCap = 'round';
+  for (const [x, y0, y1, w] of falls) { if (x < X0 - 12 || x > X1 + 12) continue; const l = h.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, 'rgba(240,248,252,0.35)'); l.addColorStop(0.2, 'rgba(244,250,254,0.8)'); l.addColorStop(1, 'rgba(236,246,252,0.35)'); h.strokeStyle = l; for (const [o, ww] of [[0, w], [w * 0.5, w * 0.4], [-w * 0.4, w * 0.3]]) { h.lineWidth = ww; h.beginPath(); h.moveTo(x + o, y0); h.quadraticCurveTo(x + o + 0.4, (y0 + y1) / 2, x + o * 1.7, y1); h.stroke(); } const m = h.createRadialGradient(x, y1, 0, x, y1, 7); m.addColorStop(0, 'rgba(240,248,252,0.6)'); m.addColorStop(1, 'rgba(240,248,252,0)'); h.fillStyle = m; h.fillRect(x - 7, y1 - 5, 14, 12); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
 }
 const FCL = [];
 function farShapes() { if (!FCL.length) for (let i = 0; i < 5; i++) { const R = rngOf(6100 + i * 37), w = 150 + R() * 130, h = w * (0.26 + R() * 0.14), n = 7 + Math.floor(R() * 4), puffs = []; for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; puffs.push({ dx: u * w * 0.44 + (R() - 0.5) * w * 0.08, dy: (1 - u * u) * h * 0.4 * (0.5 + R()), r: h * (0.4 + R() * 0.35) * (1 - 0.4 * Math.abs(u)) }); } FCL.push({ x: 700 + i * 211, w, h, puffs, cv: null, s: 0.42 + R() * 0.3, y: 34 + R() * 34 }); } }
 function warmFar(M) {   // 먼 산과 구름은 보급 화면에 있는 동안 미리 만든다
-  const c = document.createElement('canvas').getContext('2d'), ok = () => G.cur === M; for (const l of [0, 1]) WARM.push(() => { if (ok()) drawFarHills(c, l); }); for (let i = 0; i < 5; i++) WARM.push(() => { if (ok()) { farShapes(); cloudSprite(FCL[i], cloudTint()); } }); for (let k = 0; k < 3; k++) WARM.push(() => { if (ok()) escSp(k, G.m ? G.cur.tint : 'day'); });
+  const c = document.createElement('canvas').getContext('2d'), ok = () => G.cur === M; for (const l of [0, 1]) for (let j = 0; j < HILL_N; j++) WARM.push(() => { if (ok()) drawFarHills(c, l, j); }); for (let i = 0; i < 5; i++) WARM.push(() => { if (ok()) { farShapes(); cloudSprite(FCL[i], cloudTint()); } }); for (let k = 0; k < 3; k++) WARM.push(() => { if (ok()) escSp(k, G.m ? G.cur.tint : 'day'); });
 }
 function drawFarClouds(c) {   // 수평선 위 먼 뭉게구름 띠: 아주 멀어서 천천히 흐르고 하늘빛이 섞인다
   const tint = cloudTint(), span = VW / cam.z, q = 0.1; farShapes();
@@ -5419,11 +5419,13 @@ function drawFarClouds(c) {   // 수평선 위 먼 뭉게구름 띠: 아주 멀�
   for (let i = i0; i <= i1; i++) { const h = fhs(i * 7.31 + 3), cl = FCL[Math.floor(h * 4.99)], cv = cloudSprite(cl, tint), k = cl.s * (0.75 + 0.6 * fhs(i * 3.1)) / cl.PX, x = i * gap + off + (h - 0.5) * 90, y = cl.y + fhs(i * 5.7) * 30; c.save(); c.translate(x, y); c.scale(k, -k); c.drawImage(cv, -cv.width / 2, -cv.height / 2); c.restore(); }
   c.restore();
 }
-function drawFarHills(c, only) {   // only: 미리 만들 때 층 번호 (0, 1)
+const HILL_N = 12;   // 산 하나를 옆으로 나눈 조각 수
+function drawFarHills(c, only, part) {   // only, part: 미리 만들 때 층 번호 (0, 1)와 조각 번호
   if (!G.cur) return; const half = VW / cam.z / 2, tn = TINTS[G.m ? G.cur.tint : 'day'], ti0 = G.m ? G.cur.tint : 'day', sky = isStorm() ? [104, 114, 126] : ti0 === 'dusk' ? [186, 120, 112] : ti0 === 'dawn' ? [202, 158, 164] : aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), n1 = nzLat(33);
   ISLANDS.forEach((s, k) => { const m = (s.a + s.b) / 2, w = (s.b - s.a) * 0.42; for (const [f, h, t, sd] of [[0.55, 1.0, 0.74, 3], [0.75, 0.62, 0.55, 9]]) { const cx = cam.x + (m - cam.x) * f, a = cx - w * (1.1 - f * 0.2), b = cx + w * (1.1 - f * 0.2); if (only === undefined ? a > cam.x + half || b < cam.x - half : (f < 0.6 ? 0 : 1) !== only) continue;
-    const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (isStorm() ? 'storm' : G.cur.tint || ''), W2 = b - a, HH = 58 * h, M = mipSprite(key, 0, 0, W2, HH * 1.3 + 4, Math.min(2.2, (IS_PHONE ? 2300 : 3000) / W2), g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.1 + 1.18 * Math.pow(nz2(n1, x / 210 + k * 7 + sd, sd, 64) * 0.58 + (1 - Math.abs(nz2(n1, x / 74 + sd, sd + 4, 64) - 0.5) * 2) * 0.27 + (1 - Math.abs(nz2(n1, x / 27, sd + 8, 64) - 0.5) * 2) * 0.12 + nz2(n1, x / 7, sd + 12, 64) * 0.03, 1.9)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; hillPaint(g, W2, HH, N, base, sky, t, k * 7 + sd); });
-    c.save(); c.translate(a, -0.5); mipDraw(c, M); c.restore(); } });
+    const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (isStorm() ? 'storm' : G.cur.tint || ''), W2 = b - a, HH = 58 * h, PX = Math.min(IS_PHONE ? 1.7 : 2.6, (IS_PHONE ? 7000 : 12000) / W2), cw = W2 / HILL_N, ov = 4 / PX; c.save(); c.translate(a, -0.5);
+    for (let j = 0; j < HILL_N; j++) { if (only === undefined ? a + (j + 1) * cw < cam.x - half - 6 || a + j * cw > cam.x + half + 6 : j !== part) continue; const xa = Math.max(0, j * cw - ov), xb = Math.min(W2, (j + 1) * cw + ov), M = mipSprite(key + '_' + j, xa, 0, xb, HH * 1.3 + 4, PX, g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.1 + 1.18 * Math.pow(nz2(n1, x / 210 + k * 7 + sd, sd, 64) * 0.58 + (1 - Math.abs(nz2(n1, x / 74 + sd, sd + 4, 64) - 0.5) * 2) * 0.27 + (1 - Math.abs(nz2(n1, x / 27, sd + 8, 64) - 0.5) * 2) * 0.12 + nz2(n1, x / 7, sd + 12, 64) * 0.03, 1.9)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; hillPaint(g, W2, HH, N, base, sky, t, k * 7 + sd, xa, xb); }); mipDraw(c, M); }
+    c.restore(); } });
 }
 // 나무: 잎과 줄기 결까지 미리 그려 둔 그림을 쓰고, 바람에는 위쪽이 살짝 기운다
 const TV = { palm: [18, 13], royal: [26, 12], cluster: [12, 12], broad: [12, 9], pandanus: [8, 7], fan: [9, 9], pine: [15, 8], banana: [6.5, 7], bamboo: [14, 6] };
@@ -8059,6 +8061,12 @@ function drawClouds(c) {
     if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.86; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal(), dmg: clamp((75 - p.hp) / 45, 0, 1), rk: p.ammo.rk }); c.globalAlpha = 1; });
   }
 }
+const GOLD = { dusk: ['212,146,120', '255,150,70', 0.2], dawn: ['226,178,176', '255,196,160', 0.16] };
+function lowSun(c, seaY, sunX) {   // 새벽과 노을: 낮은 해가 땅·나무·배·비행기까지 같은 빛으로 물들이고, 해 쪽에는 눈부신 빛무리가 번진다
+  const q = G.m && !isStorm() ? GOLD[G.cur.tint] : null; if (!q) return; const hi = seaY - 125 * cam.z, lo = seaY + 14 * cam.z; if (hi > H + OY || lo < -OY) return;
+  const g = c.createLinearGradient(0, hi, 0, lo), u = (seaY - hi) / (lo - hi); g.addColorStop(0, 'rgba(' + q[0] + ',0)'); g.addColorStop(u * 0.5, 'rgba(' + q[0] + ',0.36)'); g.addColorStop(u * 0.82, 'rgba(' + q[0] + ',1)'); g.addColorStop(u, 'rgba(' + q[0] + ',1)'); g.addColorStop(1, 'rgba(' + q[0] + ',0)');
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.beginPath(); c.rect(-OX, hi, VW, lo - hi); if (G.sunY) c.arc(sunX, G.sunY, 26, 0, 7); c.fill('evenodd'); c.globalCompositeOperation = 'lighter'; c.globalAlpha = q[2] * 1.6; const r = 420; c.drawImage(glowTex('gsun' + G.cur.tint, q[1]), sunX - r, seaY - r * 0.62, r * 2, r); if (G.sunY > hi - 30) { const k = clamp((G.sunY - hi) / 60, 0, 1); c.globalAlpha = 0.5 * k; c.drawImage(glowTex('gsd', '255,204,130'), sunX - 80, G.sunY - 80, 160, 160); } c.restore();
+}
 function drawWorld() {
   const c = ctx, seaY = sy(0);
   const sky = c.createLinearGradient(0, -OY, 0, clamp(seaY, H * 0.35, H * 1.15)); const tn = TINTS[G.m ? G.cur.tint : 'day']; sky.addColorStop(0, tn[0]); sky.addColorStop(1, tn[1]);
@@ -8114,6 +8122,7 @@ function drawWorld() {
   drawShip(true);   // 비행기 앞쪽에 선 갑판 사람들
   drawEnemies(c); { const hs = VW / cam.z / 2 + 30; for (const e of ENE) if (e.dead && !e.slide && Math.abs(e.x - cam.x) < hs && Math.hypot(e.vx, e.vy) > 12) { const a = Math.atan2(e.vy, e.vx); streamFire(c, e.x + Math.cos(a) * 3.5, e.y + Math.sin(a) * 3.5, a, 20, 3.4, Math.floor(e.x) % 7); } }
   drawBosses(c);
+  lowSun(c, seaY, sunX);
   drawClouds(c);
   drawWing(c);
   drawProj(c);

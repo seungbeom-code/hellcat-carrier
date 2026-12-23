@@ -7071,60 +7071,208 @@ function carrierBody(c) {
   c.restore();
 }
 
-// 갑판 승무원: 장화·바지·색 저지·가죽 헬멧과 고글, 팔꿈치가 굽는 두 팔. 오른손에 빨간 깃발(또는 패들)
-function deckCrew(c, x, y, aR, aL, item, cr, one) {   // cr: 웅크림 0(서 있음) ~ 1(무릎을 굽힘)
-  const PI = Math.PI, sh = y + 2.75, k = cr || 0, dy = -0.72 * k;
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.save(); c.translate(0, dy);   // 상체는 웅크린 만큼 내려간다
-  const limb = (x0, y0, a, l1, l2, bend, col, w) => {   // 위팔·아래팔 두 마디
-    const ex = x0 + Math.cos(a + bend) * l1, ey = y0 + Math.sin(a + bend) * l1, hx = ex + Math.cos(a - bend * 0.6) * l2, hy = ey + Math.sin(a - bend * 0.6) * l2;
-    c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
-    c.fillStyle = '#e9bf94'; c.beginPath(); c.arc(hx, hy, w * 0.42, 0, 7); c.fill();
-    return [hx, hy];
-  };
-  // 뒤쪽 팔 (어둡게)
-  const [bh, bv] = limb(x - 0.12, sh, aL, 0.75, 0.7, 0.25, '#b8961f', 0.36);
-  if (item === 'paddle') { c.fillStyle = '#d9662a'; c.beginPath(); c.arc(bh + Math.cos(aL) * 0.5, bv + Math.sin(aL) * 0.5, 0.5, 0, 7); c.fill(); }
-  // 다리와 장화
-  c.save(); c.translate(0, -dy);   // 다리는 땅에 붙어 있고, 웅크리면 무릎이 앞으로 나온다
-  c.strokeStyle = '#6f6a52'; c.lineWidth = 0.42;
-  if (one) {   // 한쪽 무릎만 굽힌 자세: 앞다리는 무릎을 굽혀 내딛고 뒷다리는 곧게 뒤로 뻗는다
-    c.beginPath(); c.moveTo(x - 0.1, y + 1.55 + dy); c.lineTo(x - 0.28 - 0.25 * k, y + 0.8 - 0.1 * k); c.lineTo(x - 0.3 - 0.85 * k, y + 0.25); c.stroke();
-    c.beginPath(); c.moveTo(x + 0.12, y + 1.55 + dy); c.lineTo(x + 0.35 + 0.8 * k, y + 0.85 + 0.1 * k); c.lineTo(x + 0.45 + 0.2 * k, y + 0.25); c.stroke();
-  } else {
-    c.beginPath(); c.moveTo(x - 0.1, y + 1.55 + dy); c.lineTo(x - 0.28 + 0.62 * k, y + 0.8 + 0.1 * k); c.lineTo(x - 0.3, y + 0.25); c.stroke();
-    c.beginPath(); c.moveTo(x + 0.12, y + 1.55 + dy); c.lineTo(x + 0.3 + 0.7 * k, y + 0.82 + 0.1 * k); c.lineTo(x + 0.36, y + 0.25); c.stroke();
-  }
-  c.fillStyle = '#2b2620'; c.fillRect(x - 0.52, y, 0.5, 0.3); c.fillRect(x + 0.18, y, 0.52, 0.3);
+// ───────── 갑판 사람들: 뼈대가 있는 몸 (발은 땅에 붙고, 무릎·팔꿈치가 굽고, 걷기·달리기·일하는 동작이 부드럽게 이어진다) ─────────
+const CM = { S: 1.25, L1: 0.8, L2: 0.78, A1: 0.66, A2: 0.62 }, CREW = [], CRS = { t: -1, ph: '' };
+const CCOL = { yellow: ['#f0bf2c', '#b08414', '#ffe08a'], red: ['#c8392c', '#86211a', '#ec7a66'], blue: ['#3b6cc4', '#25467f', '#82a9ea'], green: ['#3f8a4a', '#265a2f', '#83c58a'], purple: ['#7b4fa8', '#4d2f6e', '#b48fd8'], brown: ['#8a5a32', '#583820', '#c0905e'], white: ['#e6e8ea', '#a4abb2', '#ffffff'], khaki: ['#b9a878', '#85764e', '#ddd0a6'] };
+const cH = (x, y) => { const d = clamp(Math.hypot(x, y), 0.12, 1.26), b = Math.atan2(x, -y), h = Math.acos(d / 1.28); return [b - h, 2 * h]; };   // 손이 갈 자리(어깨에서 앞 x, 위 y) → 어깨·팔꿈치 각도
+//  자세 숫자: 0 골반 높이 1 골반 앞뒤 2 몸 숙임 3 고개 4~6 가까운 발(x,y,발목) 7~9 먼 발 10·11 가까운 팔 12·13 먼 팔 14 어깨 비틀기
+const POSE = (h, hx, ln, hd, f1, f2, a1, a2, tw) => [h, hx, ln, hd, f1[0], f1[1], f1[2] || 0, f2[0], f2[1], f2[2] || 0, a1[0], a1[1], a2[0], a2[1], tw || 0];
+const cS = (a, b, u) => { u = clamp((u - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const F1 = [0.22, 0], F2 = [-0.2, 0], KN1 = [0.52, 0], KN2 = [-0.72, 0.16, -1.1];
+const CACT = {   // 일하는 동작들 (t: 그 동작을 시작한 지 몇 초, r: 사람마다 다른 값)
+  idle(t, r) {
+    const b = Math.sin(t * 1.7 + r) * 0.012, w = Math.sin(t * 0.45 + r * 3) * 0.09, k = Math.floor((t * 0.17 + r) % 5), look = Math.sin(t * 0.6 + r) * 0.12;
+    const a = k === 0 ? [[-0.5, 1.75], [-0.42, 1.7]] : k === 1 ? [cH(0.34, -0.42), cH(0.36, -0.5)] : k === 2 ? [cH(0.24, 0.5), [-0.1, 0.25]] : k === 3 ? [[0.12 + w, 0.22], [-0.12 + w, 0.2]] : [cH(0.2, 0.42 + Math.sin(t * 5) * 0.03 * cS(0, 1, (t * 0.17 + r) % 1 * 3)), [-0.35, 1.4]];
+    return POSE(1.52 + b, w, 0.02 + b, look, [F1[0], 0], [F2[0], 0], a[0], a[1], w * 0.3);
+  },
+  chat(t, r) { const g = Math.max(0, Math.sin(t * 0.8 + r)); return POSE(1.52, Math.sin(t * 0.5 + r) * 0.06, 0.03, Math.sin(t * 2.6 + r) * 0.09 * g, F1, F2, cH(0.42 + 0.14 * Math.sin(t * 3.1), -0.3 + g * (0.3 + 0.16 * Math.sin(t * 4.3))), r % 1 > 0.5 ? [-0.5, 1.75] : [-0.05, 0.3], 0.05 * Math.sin(t * 3.1)); },
+  wrench(t, r) { const u = (t * 0.95 + r) % 1, k = u < 0.4 ? cS(0, 0.4, u) : 1 - cS(0.4, 1, u), rest = ((t * 0.12 + r) % 1) > 0.82; return rest ? POSE(0.86, -0.08, 0.12, -0.05, KN1, KN2, cH(0.2 + 0.1 * Math.sin(t * 4), 0.46), cH(0.45, -0.7)) : POSE(0.82 + 0.02 * k, -0.06 - 0.05 * k, 0.36 + 0.08 * k, 0.22, KN1, KN2, cH(0.86 - 0.3 * k, -0.3 + 0.28 * k), cH(0.72, -0.52), 0.12 * k); },
+  hammer(t, r) { const u = (t * 1.15 + r) % 1, k = u < 0.62 ? cS(0, 0.62, u) : 1 - Math.pow((u - 0.62) / 0.12, 2), q = clamp(k, 0, 1); return POSE(0.83, -0.08 * q, 0.34 - 0.16 * q, 0.2 - 0.1 * q, KN1, KN2, cH(0.92 - 0.62 * q, -0.5 + 1.15 * q), cH(0.78, -0.62), -0.14 * q); },
+  weld(t, r) { return POSE(0.8, 0, 0.42, 0.18, KN1, KN2, cH(0.82 + 0.05 * Math.sin(t * 0.7 + r), -0.42), cH(0.7, -0.5)); },
+  panel(t, r) { const u = Math.sin(t * 3.4 + r), v = Math.sin(t * 0.9 + r); return POSE(1.52, 0.05, 0.1, -0.12, [0.34, 0], [-0.3, 0], cH(0.74 + 0.05 * u, 0.12 + 0.1 * v), cH(0.66, 0.28 - 0.05 * v), 0.05 * u); },
+  high(t, r) { const u = Math.sin(t * 5 + r), v = cS(-0.2, 0.5, Math.sin(t * 0.8 + r)); return POSE(1.52 + 0.1 * v, 0.1, 0.05, -0.38, [0.26, 0.1 * v, -0.45 * v], [-0.22, 0.1 * v, -0.45 * v], cH(0.42 + 0.06 * u, 0.98), cH(0.5, 0.85 + 0.04 * u), 0.04 * u); },
+  wipe(t, r) { const a = t * 5.2 + r, s = Math.sin(t * 0.7 + r) * 0.16; return POSE(1.53, 0.06 + s * 0.4, 0.12, -0.2, [0.32, 0], [-0.26, 0], cH(0.66 + 0.16 * Math.cos(a) + s, 0.42 + 0.2 * Math.sin(a)), cH(0.6, -0.05), 0.08 * Math.cos(a)); },
+  load(t) {   // 몸을 숙여 수레에서 로켓을 들어 → 일어나 어깨 높이로 → 날개 밑에 밀어 넣고 돌려 잠근다
+    const u = (t / 3.6) % 1, dn = cS(0, 0.13, u) - cS(0.2, 0.36, u), up = cS(0.24, 0.46, u) - cS(0.8, 0.95, u), tw = up > 0.9 ? Math.sin(t * 9) * 0.07 : 0;
+    return POSE(1.52 - 0.34 * dn + 0.05 * up, -0.1 * dn, 0.08 + 0.78 * dn - 0.05 * up, 0.1 * dn - 0.34 * up, [0.38, 0], [-0.34, 0], cH(0.72 - 0.12 * up, -0.5 + 1.3 * up + tw), cH(0.56 - 0.1 * up, -0.55 + 1.25 * up - tw), tw);
+  },
+  nozzle(t, r) { return POSE(1.5, 0.05 + 0.02 * Math.sin(t * 1.3 + r), 0.1, -0.15, [0.38, 0], [-0.34, 0], cH(0.74, 0.3 + 0.02 * Math.sin(t * 8)), cH(0.52, 0.02)); },
+  watch(t, r) { return POSE(1.12 + 0.015 * Math.sin(t * 1.8 + r), -0.14, 0.42, -0.25, [0.34, 0], [-0.3, 0], cH(0.52, -0.68), cH(0.46, -0.72)); },
+  brace(t, r) { const j = Math.sin(t * 17 + r) * 0.012; return POSE(1.02 + j, -0.1, 0.5 + j, -0.18, [0.4, 0], [-0.42, 0.05, -0.3], cH(0.2, 0.78), cH(0.5, -0.62)); },
+  cheer(t, r) { const j = Math.max(0, Math.sin(t * 7 + r)), q = Math.max(0, -Math.sin(t * 7 + r)); return POSE(1.5 + 0.26 * j - 0.16 * q, 0, 0.02, -0.25, [0.24, 0.26 * j, -0.6 * j], [-0.22, 0.26 * j, -0.6 * j], cH(0.12, 0.82 + 0.34 * j), r % 1 > 0.4 ? cH(-0.08, 0.76 + 0.36 * j) : [-0.5, 1.7]); },
+  wave(t, r) { return POSE(1.54, 0, 0, -0.22, F1, F2, [2.75 + 0.36 * Math.sin(t * 8 + r), 0.25], [-0.45, 1.7], 0.06 * Math.sin(t * 8 + r)); },
+  point(t) { const k = cS(0, 0.3, t); return POSE(1.52, 0.06, 0.05, -0.05, [0.34, 0], F2, [1.72 * k + 0.02 * Math.sin(t * 9), 0.1], [-0.5, 1.75], 0.12); },
+  clip(t, r) { return POSE(1.52, Math.sin(t * 0.5 + r) * 0.05, 0.05, 0.2 - 0.32 * cS(0.6, 0.9, Math.sin(t * 0.7 + r)), F1, F2, cH(0.48 + 0.03 * Math.sin(t * 13), -0.24), cH(0.46, -0.34)); },
+  salute(t) { const k = cS(0, 0.22, t) - cS(1.5, 1.8, t); return POSE(1.56, 0, -0.03, 0, [0.1, 0], [-0.06, 0], k > 0.02 ? [1.62 * k + 0.05, 2.15 * k + 0.1] : [0.05, 0.12], [0.02, 0.1]); },
+  sweep(t, r) { const u = Math.sin(t * 4.6 + r); return POSE(1.46, 0.02 + 0.05 * u, 0.24 + 0.04 * u, 0.12, [0.36, 0], [-0.32, 0], cH(0.44 + 0.2 * u, -0.05), cH(0.52 + 0.3 * u, -0.5), 0.12 * u); },
+  spray(t, r) { return POSE(1.38, -0.05, 0.16, 0, [0.46, 0], [-0.4, 0], cH(0.74, -0.12 + 0.12 * Math.sin(t * 2.2 + r)), cH(0.5, -0.4)); },
+  unhook(t) { const u = Math.sin(t * 9), k = cS(1.0, 1.25, t); return POSE(0.84 + 0.22 * k, -0.1 - 0.3 * k, 0.62 - 0.4 * k + 0.05 * u, 0.1, KN1, KN2, cH(0.86 - 0.2 * k, -0.58 + 0.06 * u), cH(0.78 - 0.2 * k, -0.66 - 0.06 * u)); },
+  sit(t) { const j = Math.sin(t * 21) * 0.008; return POSE(1.42 + j, -0.1, -0.06, 0, [0.62, 0.78, 0.25], [0.56, 0.74, 0.25], cH(0.68, -0.38 + j), cH(0.72, -0.34)); },
+  thumb(t) { const k = cS(0, 0.3, t); return POSE(1.54, 0, -0.02, -0.1, [0.32, 0], F2, [1.5 * k, 0.75 * k + 0.1], [-0.5, 1.75]); },
+  chock(t, r) { return POSE(0.78, 0, 0.5 + 0.02 * Math.sin(t * 1.5 + r), -0.28, KN1, KN2, cH(0.86, -0.72), cH(0.6, -0.74)); }
+};
+const CUP = {   // 걸으면서 하는 윗몸 동작: [몸 숙임, 고개, 가까운 팔, 먼 팔]
+  push: m => [0.4, -0.25, cH(0.96, -0.08), cH(0.98, -0.12)], carry: m => [-0.04, 0, cH(0.55, -0.2), cH(0.6, -0.25)], shoulder: m => [0.06, 0.05, cH(0.22, 0.34), [0.3 * Math.cos(m.gp * 6.283), 0.3]],
+  drag: m => [0.3, -0.1, cH(-0.5, -0.2), cH(0.1, -0.1)], sweep: m => { const u = Math.sin(G.t * 4.6 + m.r); return [0.22, 0.12, cH(0.44 + 0.2 * u, -0.05), cH(0.52 + 0.3 * u, -0.5)]; }, clip: m => [0.03, 0.15, [-0.4 * Math.cos(m.gp * 6.283), 0.3], cH(0.44, -0.3)], hold: m => [0.1, 0, cH(0.4, -0.45), cH(0.5, -0.5)]
+};
+function crewGait(m, sp) {   // 걷기 ↔ 달리기: 디딘 발은 땅에 붙어 뒤로 가고, 든 발은 무릎을 굽혀 앞으로 나온다
+  const r = clamp((sp - 4.6) / 3.6, 0, 1), L = lerp(2.35, 4.9, r) * lerp(0.62, 1, clamp(sp / 3, 0, 1)), D = lerp(0.6, 0.35, r), A = L * D / 2, lf = lerp(0.2, 0.72, r), P = new Array(15);
+  const foot = o => { const u = ((m.gp + o) % 1 + 1) % 1; if (u < D) { const k = u / D, e = Math.max(0, (k - 0.66) / 0.34), s = Math.max(0, 1 - k / 0.16); return [A - 2 * A * k, 0.2 * e * e, 0.4 * s * (1 - 0.7 * r) - 0.85 * e]; }
+    const k = (u - D) / (1 - D), e = k * k * (3 - 2 * k); return [-A + 2 * A * e, 0.2 * (1 - k) * (1 - k) + lf * Math.sin(Math.PI * Math.pow(k, lerp(0.85, 0.7, r))), lerp(-1.0, 0.38, Math.pow(k, 0.7))]; };
+  const f1 = foot(0), f2 = foot(0.5), c = Math.cos(m.gp * 6.283 - 0.3), bob = Math.cos((m.gp - D / 2) * 12.566);
+  P[0] = lerp(1.46, 1.38, r) + bob * lerp(0.035, -0.075, r); P[1] = 0; P[2] = lerp(0.05, 0.24, r); P[3] = -0.12 * r; P[4] = f1[0]; P[5] = f1[1]; P[6] = f1[2]; P[7] = f2[0]; P[8] = f2[1]; P[9] = f2[2];
+  const am = lerp(0.42, 0.95, r); P[10] = 0.02 - am * c; P[11] = lerp(0.22, 1.5, r) - lerp(0.12, 0.35, r) * c; P[12] = 0.02 + am * c; P[13] = lerp(0.22, 1.5, r) + lerp(0.12, 0.35, r) * c; P[14] = -0.16 * c * (0.6 + r); return [P, L];
+}
+function crewPose(m, dt) {   // 지금 해야 할 자세로 부드럽게 옮겨 간다
+  const sp = Math.abs(m.v), wk = m.ride ? 0 : cS(0.25, 1.4, sp), T = (CACT[m.act] || CACT.idle)(G.t - (m.at || 0), m.r).slice();
+  if (wk > 0) { const [g, L] = crewGait(m, sp); m.gp = (m.gp + m.v * m.dir * dt / (L * m.S) + 10) % 1; const U = m.up && CUP[m.up]; if (U) { const u = U(m); g[2] = Math.max(u[0], g[2] * 0.6); g[3] = u[1]; g[10] = u[2][0]; g[11] = u[2][1]; g[12] = u[3][0]; g[13] = u[3][1]; g[14] *= 0.3; } if (m.arm) { g[10] = m.arm[0]; g[11] = m.arm[1]; g[12] = m.arm[2]; g[13] = m.arm[3]; } for (let i = 0; i < 15; i++) T[i] += (g[i] - T[i]) * wk; }
+  else if (m.arm) { T[10] = m.arm[0]; T[11] = m.arm[1]; T[12] = m.arm[2]; T[13] = m.arm[3]; }
+  if (!m.P) { m.P = T; return; } const k = 1 - Math.exp(-dt * (wk > 0.5 ? 26 : 11)); for (let i = 0; i < 15; i++) m.P[i] += (T[i] - m.P[i]) * k;
+}
+function drawMan(c, m) {   // 한 사람 그리기 (오른쪽을 보는 모습, 단위는 사람 키 3.6)
+  const P = m.P; if (!P) return; const C = CCOL[m.col] || CCOL.blue, pant = m.col === 'khaki' ? ['#a3946a', '#75683f'] : m.col === 'white' ? ['#d2d6da', '#979ea6'] : ['#41527c', '#2b3757'], skin = '#e6b88c', lit = G.dark > 0.2 ? 0.8 : 1;
+  c.save(); c.translate(m.x, DECK_Y - (m.z > 0 ? 0.35 : 0)); c.scale(m.S * (m.dir < 0 ? -1 : 1), m.S); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(8,14,26,0.34)'; c.beginPath(); c.ellipse((P[4] + P[7]) / 2, 0.02, 0.62 + Math.abs(P[4] - P[7]) * 0.35, 0.09, 0, 0, 7); c.fill();   // 발밑 그림자
+  const hx = P[1], hy = P[0] + 0.15 * cS(0.95, 1.5, P[0]), ln = P[2], su = Math.sin(ln), cu = Math.cos(ln), at = (x, y) => [hx + x * cu + y * su, hy - x * su + y * cu];
+  const leg = (fx, fy, fp, off, cA, cB) => {   // 골반 → 무릎 → 발목
+    const x0 = hx + off, y0 = hy, ax = fx + (fp < 0 ? 0.1 * -fp : 0), ay = Math.max(fy, 0) + 0.17 + (fp < 0 ? -fp * 0.12 : 0); let dx = ax - x0, dy = ay - y0, d = Math.hypot(dx, dy); const mx = CM.L1 + CM.L2 - 0.01; if (d > mx) { dx *= mx / d; dy *= mx / d; d = mx; }
+    const a = (CM.L1 * CM.L1 - CM.L2 * CM.L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, CM.L1 * CM.L1 - a * a)), kx = x0 + dx * a / d - dy * h / d, ky = y0 + dy * a / d + dx * h / d, ex = x0 + dx, ey = y0 + dy;
+    c.strokeStyle = cA; c.lineWidth = 0.42; c.beginPath(); c.moveTo(x0, y0); c.lineTo(kx, ky); c.stroke(); c.lineWidth = 0.34; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ex, ey + 0.06); c.stroke();
+    c.strokeStyle = cB; c.lineWidth = 0.1; c.beginPath(); c.moveTo(x0 - 0.13, y0 - 0.05); c.lineTo(kx - 0.12, ky); c.lineTo(ex - 0.1, ey + 0.1); c.stroke();   // 뒤쪽 그늘
+    c.save(); c.translate(ex, ey); c.rotate(fp); c.fillStyle = '#2a211b'; c.beginPath(); c.moveTo(-0.17, 0.16); c.lineTo(0.13, 0.16); c.quadraticCurveTo(0.17, 0.02, 0.38, -0.03); c.lineTo(0.4, -0.17); c.lineTo(-0.2, -0.17); c.closePath(); c.fill(); c.fillStyle = '#0f0c0a'; c.fillRect(-0.21, -0.2, 0.62, 0.06); c.restore(); };
+  const arm = (s, e, ox, cA, cB) => { const q = at(ox, 1.14), a1 = s - ln * 0.35, x1 = q[0] + Math.sin(a1) * CM.A1, y1 = q[1] - Math.cos(a1) * CM.A1, a2 = a1 + e, x2 = x1 + Math.sin(a2) * CM.A2, y2 = y1 - Math.cos(a2) * CM.A2;
+    c.strokeStyle = cA; c.lineWidth = 0.32; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(x1, y1); c.stroke(); c.lineWidth = 0.27; c.beginPath(); c.moveTo(x1, y1); c.lineTo(lerp(x1, x2, 0.82), lerp(y1, y2, 0.82)); c.stroke(); c.strokeStyle = cB; c.lineWidth = 0.08; c.beginPath(); c.moveTo(q[0] - 0.1, q[1]); c.lineTo(x1 - 0.09, y1 - 0.04); c.stroke();
+    c.fillStyle = m.glove || skin; c.beginPath(); c.arc(x2, y2, 0.135, 0, 7); c.fill(); return [x2, y2, a2]; };
+  const tw = P[14], hF = arm(P[12], P[13], -0.04 - tw, C[1], 'rgba(0,0,0,0.2)');
+  if (m.prop2) crewProp(c, m, m.prop2, hF, hF);
+  leg(P[7], P[8], P[9], -0.07, pant[1], 'rgba(0,0,0,0.18)'); leg(P[4], P[5], P[6], 0.05, pant[0], pant[1]);
+  // 몸통: 셔츠 → 구명조끼 → 허리띠, 등 쪽 그늘과 어깨의 빛
+  c.save(); c.translate(hx, hy); c.rotate(-ln); const fl = m.wind ? Math.sin(G.t * 23 + m.r) * 0.05 * m.wind : 0;
+  c.fillStyle = C[0]; c.beginPath(); c.moveTo(-0.27, -0.1); c.quadraticCurveTo(-0.36 - fl, 0.5, -0.32, 1.12); c.quadraticCurveTo(-0.2, 1.36, 0.06, 1.35); c.quadraticCurveTo(0.3, 1.3, 0.33, 1.02); c.quadraticCurveTo(0.35, 0.5, 0.27, -0.1); c.closePath(); c.fill();
+  c.fillStyle = C[1]; c.beginPath(); c.moveTo(-0.27, -0.1); c.quadraticCurveTo(-0.36 - fl, 0.5, -0.32, 1.12); c.quadraticCurveTo(-0.24, 1.3, -0.16, 1.32); c.quadraticCurveTo(-0.2, 0.6, -0.12, -0.1); c.closePath(); c.fill();
+  c.strokeStyle = C[2]; c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.02, 1.31); c.quadraticCurveTo(0.24, 1.27, 0.29, 1.0); c.stroke();
+  if (m.col !== 'khaki' && m.col !== 'white') { c.fillStyle = '#c9a24a'; c.beginPath(); c.moveTo(0.02, 0.42); c.lineTo(0.0, 1.22); c.quadraticCurveTo(0.24, 1.26, 0.32, 1.02); c.lineTo(0.34, 0.46); c.closePath(); c.fill(); c.strokeStyle = '#8d6d28'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(0.0, 0.8); c.lineTo(0.34, 0.8); c.moveTo(0.0, 0.58); c.lineTo(0.34, 0.58); c.stroke(); }   // 구명조끼
+  else { c.strokeStyle = C[1]; c.lineWidth = 0.05; c.beginPath(); c.moveTo(0.2, 0); c.lineTo(0.22, 1.2); c.stroke(); }
+  c.fillStyle = '#3a2f22'; c.fillRect(-0.29, -0.06, 0.58, 0.13); c.fillStyle = '#c8b06a'; c.fillRect(0.16, -0.05, 0.1, 0.11); if (m.belt) { c.fillStyle = '#5a4630'; c.fillRect(-0.3, -0.24, 0.2, 0.24); }
+  // 목과 머리
+  c.translate(0.03, 1.3); c.rotate(-P[3]); c.fillStyle = '#c99a70'; c.fillRect(-0.09, -0.04, 0.2, 0.18); c.fillStyle = skin; c.beginPath(); c.ellipse(0.05, 0.36, 0.23, 0.28, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(0.25, 0.4); c.lineTo(0.33, 0.31); c.lineTo(0.24, 0.28); c.closePath(); c.fill();   // 코
+  c.strokeStyle = '#a06a4a'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(0.16, 0.2); c.lineTo(0.25, 0.21); c.stroke(); c.fillStyle = '#2a1d14'; c.fillRect(0.17, 0.38, 0.05, 0.06);
+  if (m.hat === 'cap') { c.fillStyle = '#ded3b0'; c.beginPath(); c.ellipse(0.0, 0.57, 0.33, 0.13, 0.06, 0, 7); c.fill(); c.fillStyle = '#b39f6c'; c.fillRect(-0.24, 0.45, 0.46, 0.1); c.fillStyle = '#1c1712'; c.beginPath(); c.moveTo(0.18, 0.5); c.lineTo(0.44, 0.42); c.lineTo(0.2, 0.42); c.closePath(); c.fill(); }
+  else if (m.hat === 'dixie') { c.fillStyle = '#6b4a2e'; c.beginPath(); c.ellipse(-0.03, 0.44, 0.24, 0.2, 0, 0.6, 3.6); c.fill(); c.fillStyle = '#f4f4f0'; c.beginPath(); c.moveTo(-0.24, 0.5); c.lineTo(0.27, 0.54); c.lineTo(0.24, 0.72); c.quadraticCurveTo(0, 0.82, -0.22, 0.68); c.closePath(); c.fill(); c.strokeStyle = '#c6c8c8'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(-0.23, 0.6); c.lineTo(0.26, 0.64); c.stroke(); }
+  else if (m.hat === 'mask' || (m.act === 'weld' && Math.abs(m.v) < 0.4)) { c.fillStyle = '#3c4148'; c.beginPath(); c.moveTo(-0.2, 0.6); c.quadraticCurveTo(0.05, 0.76, 0.3, 0.56); c.lineTo(0.38, 0.16); c.lineTo(0.12, 0.06); c.lineTo(0.02, 0.4); c.closePath(); c.fill(); c.fillStyle = '#9fe0c0'; c.fillRect(0.24, 0.36, 0.11, 0.1); }
+  else { c.fillStyle = C[0]; c.beginPath(); c.moveTo(0.22, 0.5); c.quadraticCurveTo(0.17, 0.69, -0.02, 0.69); c.quadraticCurveTo(-0.27, 0.66, -0.25, 0.36); c.lineTo(-0.2, 0.14); c.lineTo(-0.02, 0.12); c.lineTo(0.03, 0.38); c.lineTo(0.12, 0.5); c.closePath(); c.fill(); c.fillStyle = C[1]; c.beginPath(); c.arc(-0.05, 0.3, 0.1, 0, 7); c.fill(); c.strokeStyle = '#22262c'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.24, 0.52); c.lineTo(0.2, 0.56); c.stroke(); c.fillStyle = '#22262c'; c.fillRect(0.06, 0.49, 0.2, 0.13); c.fillStyle = '#a9d6e8'; c.fillRect(0.11, 0.51, 0.13, 0.08); }   // 천 모자·귀마개·고글
   c.restore();
-  // 허리띠와 몸통(노란 저지, 등번호 띠)
-  c.fillStyle = '#4a3b26'; c.fillRect(x - 0.36, y + 1.5, 0.74, 0.16);
-  c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(x - 0.38, y + 1.64); c.lineTo(x - 0.44, sh + 0.05); c.quadraticCurveTo(x, sh + 0.32, x + 0.44, sh + 0.05); c.lineTo(x + 0.38, y + 1.64); c.closePath(); c.fill();
-  c.fillStyle = 'rgba(0,0,0,0.13)'; c.fillRect(x - 0.4, y + 1.66, 0.22, sh - y - 1.66);
-  c.fillStyle = '#1d1d1d'; c.fillRect(x - 0.3, y + 2.2, 0.6, 0.12);
-  // 목·얼굴·가죽 헬멧과 고글
-  c.fillStyle = '#e9bf94'; c.fillRect(x - 0.1, sh + 0.12, 0.2, 0.18);
-  c.beginPath(); c.ellipse(x + 0.05, sh + 0.55, 0.27, 0.32, 0, 0, 7); c.fill();
-  c.fillStyle = '#d4ad22'; c.beginPath(); c.ellipse(x - 0.01, sh + 0.66, 0.31, 0.27, 0, PI * 0.92, PI * 2.12); c.fill();
-  c.fillRect(x - 0.3, sh + 0.32, 0.14, 0.34);   // 귀덮개
-  c.fillStyle = '#3a3a3a'; c.fillRect(x - 0.05, sh + 0.66, 0.36, 0.11); c.fillStyle = '#9fc4d8'; c.fillRect(x + 0.14, sh + 0.64, 0.16, 0.13);
-  // 앞쪽 팔과 든 물건
-  const [hx, hy] = limb(x + 0.15, sh, aR, 0.75, 0.7, -0.2, '#f2c230', 0.38);
-  if (item === 'flag') {
-    const ca = Math.cos(aR), sa = Math.sin(aR), tx = hx + ca * 1.7, ty = hy + sa * 1.7;
-    c.strokeStyle = '#5a4630'; c.lineWidth = 0.12; c.beginPath(); c.moveTo(hx - ca * 0.2, hy - sa * 0.2); c.lineTo(tx, ty); c.stroke();
-    // 빨간 깃발: 막대 끝 쪽 1.1m가 깃대, 천은 바람에 펄럭인다
-    const bx = hx + ca * 0.75, by = hy + sa * 0.75, nx = -sa, ny = ca, side = ny >= 0 ? -1 : 1, L = 1.25;
-    const w1 = Math.sin(G.t * 11) * 0.18, w2 = Math.sin(G.t * 11 + 1.6) * 0.22;
-    const P = (u, v, w) => [bx + ca * u + nx * side * v * L + ca * w, by + sa * u + ny * side * v * L + sa * w];
-    const pts = [P(0.95, 0, 0), P(0.95, 0.5, w1), P(0.9, 1, w2), P(0, 1, w2), P(0, 0.5, w1), P(0, 0, 0)];
-    c.fillStyle = '#d4202c'; c.beginPath(); c.moveTo(...pts[0]); c.quadraticCurveTo(...pts[1], ...pts[2]); c.lineTo(...pts[3]); c.quadraticCurveTo(...pts[4], ...pts[5]); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.moveTo(...P(0.45, 0, 0)); c.quadraticCurveTo(...P(0.45, 0.5, w1), ...P(0.45, 1, w2)); c.lineTo(...P(0, 1, w2)); c.quadraticCurveTo(...P(0, 0.5, w1), ...P(0, 0, 0)); c.closePath(); c.fill();
-  } else if (item === 'paddle') {
-    c.fillStyle = '#ff7a2e'; c.beginPath(); c.arc(hx + Math.cos(aR) * 0.5, hy + Math.sin(aR) * 0.5, 0.5, 0, 7); c.fill();
+  const back = m.prop === 'cart' || m.prop === 'ladder'; if (m.prop && back) crewProp(c, m, m.prop, hF, hF);
+  const hN = arm(P[10], P[11], 0.04 + tw, C[0], C[1]); if (m.prop && !back) crewProp(c, m, m.prop, hN, hF); m.hN = hN;
+  c.restore(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+}
+function crewRocket(c, x, y, L, a) { c.save(); c.translate(x, y); c.rotate(a || 0); c.fillStyle = '#8b939c'; c.fillRect(-L * 0.5, -0.09, L * 0.86, 0.18); c.fillStyle = '#c9d0d6'; c.fillRect(-L * 0.5, 0.02, L * 0.86, 0.05); c.fillStyle = '#c8402e'; c.beginPath(); c.moveTo(L * 0.36, 0.1); c.quadraticCurveTo(L * 0.56, 0.05, L * 0.6, 0); c.quadraticCurveTo(L * 0.56, -0.05, L * 0.36, -0.1); c.closePath(); c.fill(); c.fillStyle = '#4d5660'; c.beginPath(); c.moveTo(-L * 0.5, 0.22); c.lineTo(-L * 0.36, 0.08); c.lineTo(-L * 0.36, -0.08); c.lineTo(-L * 0.5, -0.22); c.closePath(); c.fill(); c.restore(); }
+function crewWheel(c, x, y, r, rot) { c.fillStyle = '#1d1f22'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#8c949c'; c.beginPath(); c.arc(x, y, r * 0.5, 0, 7); c.fill(); c.strokeStyle = '#3a4048'; c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(x - Math.cos(rot) * r * 0.45, y - Math.sin(rot) * r * 0.45); c.lineTo(x + Math.cos(rot) * r * 0.45, y + Math.sin(rot) * r * 0.45); c.stroke(); }
+function crewProp(c, m, k, h, h2) {   // 손에 든 연장과 끄는 물건
+  const x = h[0], y = h[1], a = h[2], st = Math.abs(m.v) < 0.5, L = (x0, y0, x1, y1, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }, rot = -(m.x / m.S) * (m.dir < 0 ? -1 : 1) / 0.24;
+  if (k === 'wrench') { L(x - 0.08, y - 0.05, x + 0.4, y - 0.02, 0.09, '#aab3bc'); c.fillStyle = '#d5dbe0'; c.beginPath(); c.arc(x + 0.42, y - 0.02, 0.1, 0, 7); c.fill(); }
+  else if (k === 'hammer') { const b = a - 0.4; L(x, y, x + Math.sin(b + 1.2) * 0.55, y - Math.cos(b + 1.2) * 0.55, 0.08, '#8a6238'); c.save(); c.translate(x + Math.sin(b + 1.2) * 0.55, y - Math.cos(b + 1.2) * 0.55); c.rotate(b - 0.4); c.fillStyle = '#5a626a'; c.fillRect(-0.18, -0.09, 0.36, 0.18); c.restore(); }
+  else if (k === 'torch') { L(x, y, x + 0.4, y - 0.18, 0.07, '#6d747c'); if (st && m.act === 'weld' && Math.sin(G.t * 1.9 + m.r) > -0.5) { const X = x + 0.52, Y = y - 0.26, f = 0.6 + Math.random() * 0.5; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(X, Y, 0, X, Y, 1.5 * f); g.addColorStop(0, 'rgba(235,248,255,0.95)'); g.addColorStop(0.16, 'rgba(150,205,255,0.6)'); g.addColorStop(1, 'rgba(90,150,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, 1.5 * f, 0, 7); c.fill(); for (let i = 0; i < 6; i++) { const q = Math.random() * 3.1, d = 0.3 + Math.random() * 0.9; L(X + Math.cos(q) * d * 0.6, Y + Math.sin(q) * d * 0.6, X + Math.cos(q) * d, Y + Math.sin(q) * d, 0.04, 'rgba(255,' + (190 + Math.floor(Math.random() * 60)) + ',120,0.9)'); } c.restore(); } }
+  else if (k === 'rag') { c.fillStyle = '#e9e4d4'; c.beginPath(); c.moveTo(x - 0.05, y + 0.14); c.lineTo(x + 0.18, y + 0.06); c.lineTo(x + 0.14, y - 0.24); c.lineTo(x - 0.04, y - 0.18); c.closePath(); c.fill(); }
+  else if (k === 'chock') { c.fillStyle = '#d9a42b'; c.beginPath(); c.moveTo(x - 0.1, y - 0.02); c.lineTo(x + 0.45, y - 0.02); c.lineTo(x + 0.3, y + 0.3); c.lineTo(x + 0.02, y + 0.3); c.closePath(); c.fill(); c.fillStyle = '#1c1c1c'; c.fillRect(x + 0.1, y - 0.02, 0.1, 0.3); L(x + 0.45, y + 0.05, x + 0.7, y - 0.3, 0.05, '#cfc6a8'); }
+  else if (k === 'clip') { c.save(); c.translate(x + 0.1, y + 0.05); c.rotate(0.45); c.fillStyle = '#6f4d2c'; c.fillRect(-0.05, -0.05, 0.42, 0.08); c.fillStyle = '#f7f4e8'; c.fillRect(-0.02, 0.03, 0.36, 0.05); c.restore(); }
+  else if (k === 'broom') { const bx = h2[0] + 0.45, by = 0.1; L(x - 0.15, y + 0.45, bx, by + 0.1, 0.08, '#b08a54'); c.fillStyle = '#c9a45c'; c.beginPath(); c.moveTo(bx - 0.12, by + 0.2); c.lineTo(bx + 0.14, by + 0.2); c.lineTo(bx + 0.3, 0); c.lineTo(bx - 0.26, 0); c.closePath(); c.fill(); if (Math.random() < 0.12 && m.P) { c.fillStyle = 'rgba(210,205,190,0.4)'; c.beginPath(); c.arc(bx + 0.5, 0.15, 0.2, 0, 7); c.fill(); } }
+  else if (k === 'rocket') crewRocket(c, x + 0.1, y + 0.1, 2.3, 0.05);
+  else if (k === 'load') { const u = ((G.t - m.at) / 3.6) % 1; if (u > 0.12 && u < 0.74 && st) crewRocket(c, (x + h2[0]) / 2 + 0.1, (y + h2[1]) / 2 + 0.12, 2.2, 0); crewCart(c, 1.55, m, rot, 2); }
+  else if (k === 'cart') crewCart(c, 2.45, m, rot, 3);
+  else if (k === 'ext') { c.fillStyle = '#c22a20'; c.beginPath(); c.roundRect(h2[0] - 0.16, h2[1] - 0.72, 0.32, 0.72, 0.1); c.fill(); c.fillStyle = '#e8766a'; c.fillRect(h2[0] + 0.02, h2[1] - 0.64, 0.06, 0.5); L(h2[0], h2[1] - 0.02, x, y, 0.07, '#1b1b1b'); L(x, y, x + 0.32, y + 0.02, 0.1, '#2a2a2a'); if (m.act === 'spray' && st) { c.fillStyle = 'rgba(245,250,255,0.5)'; for (let i = 0; i < 9; i++) { const q = (G.t * 2.4 + i / 9) % 1; c.beginPath(); c.arc(x + 0.4 + q * 4.6, y + 0.05 - q * q * 0.9 + Math.sin(i * 7 + G.t * 6) * 0.2 * q, 0.1 + q * 0.6, 0, 7); c.fill(); } } }
+  else if (k === 'paddle') { c.fillStyle = '#ff7a2e'; c.beginPath(); c.arc(x + Math.sin(a) * 0.42, y - Math.cos(a) * 0.42, 0.42, 0, 7); c.fill(); c.strokeStyle = '#ffd9a8'; c.lineWidth = 0.07; c.beginPath(); c.moveTo(x + Math.sin(a) * 0.42 - 0.3, y - Math.cos(a) * 0.42); c.lineTo(x + Math.sin(a) * 0.42 + 0.3, y - Math.cos(a) * 0.42); c.stroke(); }
+  else if (k === 'flag') { const s = Math.sin(a), q = -Math.cos(a); L(x - s * 0.15, y - q * 0.15, x + s * 1.75, y + q * 1.75, 0.09, '#5a4630'); const nx = -q, ny = s, sd = ny >= 0 ? -1 : 1, W1 = Math.sin(G.t * 11) * 0.16, W2 = Math.sin(G.t * 11 + 1.6) * 0.2, Q = (u, v, w) => [x + s * (0.72 + u) + nx * sd * v * 1.15 + s * w, y + q * (0.72 + u) + ny * sd * v * 1.15 + q * w]; c.fillStyle = '#d4202c'; c.beginPath(); c.moveTo(...Q(1, 0, 0)); c.quadraticCurveTo(...Q(1, 0.5, W1), ...Q(0.95, 1, W2)); c.lineTo(...Q(0, 1, W2)); c.quadraticCurveTo(...Q(0, 0.5, W1), ...Q(0, 0, 0)); c.closePath(); c.fill(); c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.moveTo(...Q(0.45, 0, 0)); c.quadraticCurveTo(...Q(0.45, 0.5, W1), ...Q(0.45, 1, W2)); c.lineTo(...Q(0, 1, W2)); c.quadraticCurveTo(...Q(0, 0.5, W1), ...Q(0, 0, 0)); c.closePath(); c.fill(); }
+  else if (k === 'nozzle') { L(x - 0.25, y - 0.18, x + 0.28, y + 0.12, 0.13, '#b7bec5'); L(x + 0.28, y + 0.12, x + 0.5, y + 0.3, 0.07, '#dfe4e8'); }
+  else if (k === 'ladder') { }
+  else if (k === 'mule') crewMule(c, m, rot);
+}
+function crewCart(c, x, m, rot, n) {   // 로켓 수레: 바퀴 둘, 받침, 손잡이
+  c.strokeStyle = '#d0a02c'; c.lineWidth = 0.1; c.beginPath(); c.moveTo(x - 1.25, 0.62); c.lineTo(x + 1.15, 0.62); c.moveTo(x - 1.25, 0.62); c.lineTo(x - 1.55, 1.25); c.stroke(); c.fillStyle = '#8d6f22'; c.fillRect(x - 1.1, 0.5, 2.1, 0.1); for (let i = 0; i < n; i++) crewRocket(c, x - 0.05 + (i % 2) * 0.08, 0.78 + i * 0.2, 2.2, 0); c.strokeStyle = '#d0a02c'; c.beginPath(); c.moveTo(x - 0.7, 0.6); c.lineTo(x - 0.7, 1.15); c.moveTo(x + 0.7, 0.6); c.lineTo(x + 0.7, 1.15); c.stroke(); crewWheel(c, x - 0.75, 0.26, 0.25, rot); crewWheel(c, x + 0.75, 0.26, 0.25, rot);
+}
+function crewMule(c, m, rot) {   // 갑판 견인차: 앉은 운전병 앞뒤로 차체를 덧그린다
+  const j = Math.abs(m.v) > 0.5 ? Math.sin(G.t * 26) * 0.015 : 0; c.save(); c.translate(0, j); c.fillStyle = '#caa02a'; c.beginPath(); c.moveTo(-1.15, 0.35); c.lineTo(-1.15, 1.22); c.lineTo(-0.45, 1.3); c.lineTo(-0.35, 0.62); c.lineTo(0.62, 0.62); c.lineTo(0.72, 1.3); c.lineTo(2.0, 1.16); c.quadraticCurveTo(2.15, 1.1, 2.15, 0.9); c.lineTo(2.15, 0.35); c.closePath(); c.fill(); c.fillStyle = '#93731a'; c.fillRect(-1.15, 0.35, 3.3, 0.18); c.fillStyle = '#e9c85c'; c.beginPath(); c.moveTo(0.72, 1.3); c.lineTo(2.0, 1.16); c.lineTo(2.05, 1.06); c.lineTo(0.74, 1.18); c.closePath(); c.fill(); c.fillStyle = '#2b2f34'; for (let i = 0; i < 4; i++) c.fillRect(1.1 + i * 0.2, 0.62, 0.1, 0.36); c.fillStyle = '#1d1d1d'; c.fillRect(-1.0, 0.92, 0.3, 0.1); c.strokeStyle = '#23272c'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(0.72, 1.3); c.lineTo(0.5, 1.62); c.stroke(); c.lineWidth = 0.07; c.beginPath(); c.ellipse(0.48, 1.64, 0.1, 0.24, 0.45, 0, 7); c.stroke(); c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(2.13, 0.95, 0.11, 0, 7); c.fill(); c.restore(); crewWheel(c, -0.6, 0.34, 0.34, rot * 0.7); crewWheel(c, 1.5, 0.34, 0.34, rot * 0.7);
+  if (m.tow) { c.strokeStyle = '#6b727a'; c.lineWidth = 0.09; c.beginPath(); c.moveTo(-1.15, 0.45); c.lineTo(-2.0, 0.45); c.stroke(); crewCart(c, -3.3, m, rot, 3); }
+}
+// 하는 일: 배의 상황(준비·발진·착함 대기·착함·엘리베이터·평소)에 따라 저마다 할 일을 고른다
+const CREWSET = [['chk1', 'blue', 1, 0], ['chk2', 'blue', -1, 1], ['ord1', 'red', 1, 2], ['ord2', 'red', -1, 3], ['fuel', 'purple', -1, 4], ['mech', 'green', 1, 5], ['cap', 'brown', -1, 6], ['hook1', 'green', 1, 7], ['hook2', 'green', -1, 8], ['fire', 'white', 1, 9], ['off', 'khaki', 1, 10], ['swab', 'blue', 1, 11], ['mule', 'yellow', -1, 12], ['mech2', 'green', -1, 13]];
+function crewInit() {
+  CREW.length = 0; for (const [id, col, z, i] of CREWSET) { const r = (i * 0.618) % 1 + i * 0.37; CREW.push({ id, col, z, i, r, S: CM.S * (0.97 + 0.06 * ((i * 0.37) % 1)), x: 264 + i * 2.1, dir: i % 2 ? 1 : -1, v: 0, gp: r % 1, act: 'idle', at: 0, q: [], hat: id === 'off' ? 'cap' : id === 'swab' ? 'dixie' : '', belt: /mech|hook/.test(id), glove: id === 'fire' ? '#9aa1a8' : id === 'hook1' || id === 'hook2' ? '#6b5a3a' : '' }); }
+  CREW.push({ id: 'dir', col: 'yellow', z: 1, i: 14, r: 0.3, S: 1.4, x: FM_X, dir: 1, v: 0, gp: 0, act: 'idle', at: 0, q: [], prop: 'flag', hat: '' });
+}
+function crewPhase() {
+  const near = Math.abs(p.x - ship.x - DECK_L / 2) < DECK_L / 2 + 300; if (sinkProg() > 0.02) return 'alarm';
+  if (near && (p.off || p.mode === 'dslide' || p.mode === 'down' || p.mode === 'fall' || p.mode === 'slide')) return 'alarm';
+  if (p.mode === 'deck') return p.landing ? 'recv' : p.go && Math.abs(p.vr || 0) > 1.5 ? 'launch' : 'prep'; if (p.mode === 'taxi') return G.fmTask === 'elev' ? 'recv' : 'prep'; if (p.mode === 'lift') return 'lift';
+  if (p.liftT !== undefined && G.t - p.liftT < 5) return 'cheer'; const xr = p.x - ship.x, cl = (xr < DECK_L / 2 ? 1 : -1) * (p.vx - ship.v) > 0; if (p.mode === 'air' && p.gear && p.y - DECK_Y < 150 && xr > -900 && xr < DECK_L + 900 && (cl || Math.abs(xr - DECK_L / 2) < DECK_L / 2 + 60)) return 'clear';
+  return 'work';
+}
+function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면서 하는 동작, act 도착해서 하는 동작, t 몇 초, face 보는 쪽
+  const s = p.s >= 0 ? 1 : -1, PX = () => p.xr, R = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.floor(Math.random() * L.length)], slot = 263 + (m.i % 13) * 2.05, np = Math.min(2, Math.max(0, G.lives - 1)), pk = np ? 224 - Math.floor(Math.random() * np) * 15 : 274, toP = () => (p.xr >= m.x ? 1 : -1), id = m.id;
+  const G1 = (go, o) => ({ go, ...o }), A = (act, t, o) => ({ act, t, ...o });
+  if (ph === 'alarm') { const on = p.y < DECK_Y + 25 && p.xr > -5 && p.xr < DECK_L + 5; if (id === 'fire' && on) return [G1(() => p.xr - s * 9, { run: 1, up: 'hold', prop: 'ext' }), A('spray', 9, { prop: 'ext', face: toP })]; if (/hook|chk/.test(id) && on) return [G1(() => p.xr - (m.i % 2 ? 11 : -11), { run: 1 }), A(pick(['wave', 'point']), 3, { face: toP })]; return [G1(slot, { run: 1 }), A(pick(['watch', 'point', 'brace']), R(2, 4), { face: toP })]; }
+  if (ph === 'prep') {
+    if (id === 'chk1' || id === 'chk2') return [G1(() => p.xr + s * (id === 'chk1' ? 5.1 : 5.6), { run: 1, up: 'carry', prop: 'chock' }), A('chock', 60, { prop: 'chock', face: () => -s })];
+    if (id === 'ord1') return [G1(() => p.xr - s * 2.6, { run: 1, up: 'push', prop: 'cart' }), A('load', 3.6 * 3, { prop: 'load', face: () => s }), A('thumb', 1.6, { face: () => s }), G1(() => p.xr - s * 17, { up: 'push', prop: 'cart' }), A('idle', 6, { face: toP })];
+    if (id === 'ord2') return [G1(() => p.xr + s * 0.2, { run: 1, up: 'shoulder', prop: 'rocket' }), A('high', 4, { face: () => -s }), G1(() => p.xr - s * 15, { run: 1 }), A('idle', 5, { face: toP })];
+    if (id === 'fuel') return [G1(() => p.xr - s * 4.6, { run: 1, up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', 7, { prop: 'nozzle', hose: 1, face: () => s }), G1(282, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 5, { face: toP })];
+    if (id === 'mech') return [G1(() => p.xr - s * 6.4, { run: 1 }), A('panel', 5, { prop: 'wrench', face: () => s }), A('thumb', 1.8, { face: () => s }), G1(() => p.xr - s * 20, { run: 1 }), A('idle', 7, { face: toP })];
+    if (id === 'cap') return [G1(() => p.xr - s * 1.6, { run: 1 }), A('wipe', 5, { prop: 'rag', face: () => s }), A('salute', 1.9, { face: () => s }), G1(() => p.xr - s * 13, { run: 1 }), A('wave', 3, { face: toP }), A('idle', 6, { face: toP })];
   }
-  c.restore();
-  c.lineCap = 'butt'; c.lineJoin = 'miter';
+  if (ph === 'launch') { if (/chk|ord|fuel|mech$|cap/.test(id)) return [G1(slot + 2, { run: 1, up: id[0] === 'c' && id !== 'cap' ? 'carry' : '', prop: /chk/.test(id) ? 'chock' : '' }), A('brace', 20, { face: toP, prop: /chk/.test(id) ? '' : '' })]; return [A('brace', 20, { face: toP })]; }
+  if (ph === 'cheer') return [A(pick(['cheer', 'wave', 'cheer', 'point']), R(2, 4), { face: toP }), A('idle', 2, { face: toP })];
+  if (ph === 'clear') { const x = id === 'hook1' ? 243 : id === 'hook2' ? 78 : id === 'fire' ? 247 : m.i % 3 === 0 ? 72 - m.i * 1.6 : slot; return [G1(x, { run: 1 }), A(pick(['watch', 'watch', 'idle', 'point']), R(4, 9), { face: toP })]; }
+  if (ph === 'recv') {
+    if ((id === 'hook1' || id === 'hook2') && !m.unh) { m.unh = 1; return [G1(() => p.xr - s * (id === 'hook1' ? 8.6 : 10.2), { run: 1, fast: 1 }), A('unhook', 1.7, { face: () => s }), A('thumb', 1.5, { face: () => s }), G1(() => p.xr - s * 15, { run: 1 })]; }
+    if (id === 'chk1' || id === 'chk2' || id === 'cap') { const o = id === 'chk1' ? 8 : id === 'chk2' ? -11 : -13; return [G1(() => p.xr + o * s, { run: 1, prop: id === 'cap' ? '' : 'chock', up: id === 'cap' ? '' : 'carry' }), A(id === 'cap' ? 'wave' : 'idle', 1.2, { face: toP, prop: id === 'cap' ? '' : '' })]; }
+    if (id === 'fire') return [G1(() => p.xr - s * 15, { run: 1, up: 'hold', prop: 'ext' }), A('watch', 2.5, { face: toP })];
+  }
+  if (ph === 'lift') { if (id === 'chk1' || id === 'chk2' || id === 'cap') return [G1(id === 'chk1' ? ELEV_A - 4 : id === 'chk2' ? ELEV_A + ELEV_W + 4 : ELEV_A - 7.5), A(pick(['watch', 'idle', 'chat']), R(3, 6), { face: () => (ELEV_C >= m.x ? 1 : -1) })]; }
+  // 평소: 세워 둔 비행기와 갑판을 돌보며 오간다
+  const sd = Math.random() < 0.5 ? 1 : -1, W = [];
+  if (/chk/.test(id)) W.push([G1(pk + sd * 4, { up: 'carry', prop: 'chock' }), A('chock', R(3, 5), { prop: 'chock', face: () => -sd }), A('idle', 2)], [G1(R(264, 290)), A('chat', R(4, 7), { face: () => sd })], [G1(R(120, 200), { run: 1 }), A('hammer', R(3, 5), { prop: 'hammer' })]);
+  else if (/ord/.test(id)) W.push([G1(284, {}), A('idle', 1), G1(pk - 5, { up: 'push', prop: 'cart' }), A('load', 3.6 * 2, { prop: 'load', face: () => 1 }), G1(286, { up: 'push', prop: 'cart' })], [G1(288, { run: 1 }), G1(pk + 4.5, { up: 'shoulder', prop: 'rocket' }), A('high', 4, { face: () => -1 })], [G1(R(264, 288)), A('chat', R(3, 6), { face: () => sd })]);
+  else if (id === 'fuel') W.push([G1(pk + 6, { up: 'drag', prop: 'nozzle', hose: 1 }), A('nozzle', R(5, 8), { prop: 'nozzle', hose: 1, face: () => -1 }), G1(280, { up: 'drag', prop: 'nozzle', hose: 1 }), A('idle', 3)]);
+  else if (/mech/.test(id)) W.push([G1(pk + sd * 5, {}), A('panel', R(3, 6), { prop: 'wrench', face: () => -sd })], [G1(pk + sd * 4.6, {}), A('wrench', R(5, 9), { prop: 'wrench', face: () => -sd })], [G1(R(292, 304)), A('weld', R(6, 10), { prop: 'torch', face: () => sd })], [G1(pk + sd * 4.2, {}), A('high', R(3, 5), { prop: 'wrench', face: () => -sd })]);
+  else if (id === 'cap') W.push([G1(pk + sd * 3.8, {}), A('wipe', R(4, 7), { prop: 'rag', face: () => -sd })], [G1(R(262, 292)), A('chat', R(3, 6), { face: () => -sd })], [G1(R(300, DECK_L - 14)), A('idle', R(3, 6), { face: () => 1 })]);
+  else if (/hook/.test(id)) W.push([G1(pick(WIRES) + sd * 1.6, { run: Math.random() < 0.4 }), A(pick(['wrench', 'hammer']), R(4, 7), { prop: 'wrench', face: () => -sd })], [G1(R(100, 235)), A('idle', R(2, 4))], [G1(R(262, 284)), A('chat', 4, { face: () => sd })]);
+  else if (id === 'fire') W.push([G1(R(262, 300)), A('idle', R(4, 8))], [G1(R(190, 235), { up: 'hold', prop: 'ext' }), A('idle', R(3, 5))]);
+  else if (id === 'off') W.push([G1(R(180, DECK_L - 20), { up: 'clip', prop2: 'clip' }), A('clip', R(3, 6), { prop2: 'clip' }), A('point', 2, { prop2: 'clip' })], [G1(FM_X - 7, { up: 'clip', prop2: 'clip' }), A('salute', 1.9, { face: () => 1 }), A('chat', 4, { face: () => 1 })]);
+  else if (id === 'swab') W.push([G1(R(196, DECK_L - 14), { up: 'sweep', prop: 'broom', slow: 1 }), A('sweep', R(3, 6), { prop: 'broom' })], [A('idle', 2, { prop: '' }), A('salute', 1.9)]);
+  else if (id === 'mule') W.push([G1(pick([204, 232, 296, DECK_L - 26]), { ride: 1 }), A('sit', R(3, 8), { ride: 1 })]);
+  return pick(W.length ? W : [[G1(R(262, 290)), A('idle', 4)]]);
+}
+function crewStep() {
+  if (!CREW.length) crewInit(); const dt = clamp(G.t - CRS.t, 0, 0.05); CRS.t = G.t; if (G.t < 0.2) { crewInit(); }
+  let ph = crewPhase(); if (p.mode === 'lift' && p.el && (p.el.st === 'svc' || p.el.st === 'pick')) ph = 'lift'; const chg = ph !== CRS.ph; if (chg) { CRS.ph = ph; }
+  const wash = (p.mode === 'deck' || p.mode === 'taxi') ? clamp(p.thr || 0, 0, 1) : 0;
+  for (const m of CREW) {
+    if (m.id === 'dir') { crewDir(m, dt); continue; }
+    if (chg && !(ph === 'work' || (ph === 'lift' && !/chk|cap/.test(m.id)) || (ph === 'prep' && /hook|fire|off|swab|mule|mech2/.test(m.id)))) { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; if (ph !== 'recv') m.unh = 0; }
+    if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
+    const q = m.st; let tv = 0;
+    if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work' && ph !== 'lift'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 20 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
+    else if (q && G.t >= m.until) m.st = null;
+    m.v += clamp(tv - m.v, -(m.ride ? 5 : 22) * dt, (m.ride ? 5 : 22) * dt); m.x += m.v * dt;
+    if (q && q.go !== undefined && Math.abs(m.v) > 0.3) m.dir = m.v >= 0 ? 1 : -1; else if (q && q.face && Math.abs(m.v) < 0.6) m.dir = q.face() || 1;
+    m.wind = wash * clamp(1 - Math.abs(p.xr - p.s * 12 - m.x) / 34, 0, 1); crewPose(m, dt);
+  }
+}
+function crewDir(m, dt) {   // 신호수: 비행기에 맞춰 자리를 옮겨 다니며 신호한다. 한가하면 주변을 거닌다
+  const s = deckSig(); G.fmSig = s.k; let tx = s.tx, face = s.face;
+  if (s.k === 'rest') { if (!(G.t < m.until)) { m.until = G.t + 4 + Math.random() * 6; m.home = FM_X - 6 + Math.random() * 26; } tx = m.home || FM_X; } else if (s.k === 'watch') tx = FM_X;
+  const d = tx - m.x, far = Math.abs(d), rush = s.k !== 'rest', tv = far < 0.5 ? 0 : Math.sign(d) * Math.min(rush ? clamp(4 + far * 0.9, 4, 15) : 3.3, 0.8 + far * 2);
+  m.v += clamp(tv - m.v, -26 * dt, 26 * dt); m.x = clamp(m.x + m.v * dt, 6, DECK_L - 6);
+  const run = Math.abs(m.v) > 5.4; m.dir = run ? (m.v >= 0 ? 1 : -1) : s.k === 'rest' && Math.abs(m.v) > 0.5 ? (m.v >= 0 ? 1 : -1) : face;   // 급하면 돌아서 달리고, 천천히 옮길 때는 비행기를 보며 뒷걸음친다
+  const la = (o, t) => o === undefined ? t : o + (t - o) * (1 - Math.exp(-dt * 16)); G.fmAR = la(G.fmAR, s.aR); G.fmAL = la(G.fmAL, s.aL); const want = s.one ? 'kneel' : s.cr > 0.4 ? 'watch' : 'idle'; if (m.act !== want) { m.act = want; m.at = G.t; }
+  m.arm = run || (s.k === 'rest' && Math.abs(m.v) > 0.5) ? null : [G.fmAR + Math.PI / 2 - 0.12, 0.24, G.fmAL + Math.PI / 2 - 0.12, 0.24]; if (s.k === 'rest' && Math.abs(m.v) <= 0.5) m.arm = [0.55, 0.35, -0.45, 1.6]; crewPose(m, dt); G.fmx = m.x; G.fmDir = m.dir;
+}
+CACT.kneel = t => POSE(0.86, 0.02, 0.16, -0.06, [0.6, 0], [-0.78, 0.16, -1.1], [1.4, 0.1], [0.2, 0.4]);
+function drawCrew(c, side) {   // side: -1 비행기 뒤(먼 쪽), 1 비행기 앞(가까운 쪽)
+  const half = VW / cam.z / 2 + 8, mid = cam.x - ship.x; for (const m of CREW) if ((m.z > 0 ? 1 : -1) === side && m.P && (m.hose || Math.abs(m.x - mid) < half)) {
+    if (m.hose && m.hN) { const hx = m.x + m.hN[0] * m.S * m.dir, hy = DECK_Y + m.hN[1] * m.S, x0 = 283, g = DECK_Y + 0.12, bk = Math.sign(x0 - m.x) || 1, wv = Math.sin(G.t * 2) * 0.2; c.lineCap = 'round'; for (const [w, col] of [[0.5, '#1c1a18'], [0.2, '#5c4a3a']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x0, DECK_Y + 2.2); c.quadraticCurveTo(x0 - bk * 1, g, x0 - bk * 4, g); c.bezierCurveTo(lerp(x0, m.x, 0.4), g + 0.5 + wv, lerp(x0, m.x, 0.7), g - 0.1, m.x + bk * 3.5, g); c.quadraticCurveTo(m.x + bk * 1.4, g, hx, hy); c.stroke(); } c.lineCap = 'butt'; }
+    drawMan(c, m);
+  }
 }
 // 함교 날개 위의 신호장교: 신호에 따라 패들을 든다 (작게)
 function lsoSmall(c) {
@@ -7135,7 +7283,7 @@ function lsoSmall(c) {
   else if (sig === 'LOW' || sig === 'UNDER') { L = PI * 1.25; R = -PI * 0.25 + (sig === 'UNDER' ? Math.sin(t * 10) * 0.3 : 0); }
   else if (sig === 'FAST') { L = PI * 1.4; R = -PI * 0.4 + Math.sin(t * 9) * 0.25; }
   c.save(); c.translate(x, y); c.scale(1.5, 1.5); c.translate(-x, -y);   // 눈에 띄게 1.5배
-  deckCrew(c, x, y, R, L, 'paddle');
+  const m = lsoSmall.m = lsoSmall.m || { col: 'yellow', S: 1, r: 0.4, z: 0, v: 0, dir: 1, x: 0, gp: 0, act: 'idle', at: 0, prop: 'paddle', prop2: 'paddle' }, dt = clamp(t - (lsoSmall.t || 0), 0, 0.05); lsoSmall.t = t; m.arm = [R + PI / 2 - 0.1, 0.2, L + PI / 2 - 0.1, 0.2]; crewPose(m, dt); c.translate(x, y - DECK_Y); drawMan(c, m);
   c.restore();
 }
 
@@ -7143,8 +7291,8 @@ function lsoSmall(c) {
 //  접근 중: 몸을 낮추고 지켜본다 · 와이어에 걸림/엘리베이터 위: 두 팔을 머리 위로 엇갈려 "정지" · 유도: 팔을 흔들어 "이리 오라"
 //  방향이 반대: 깃발을 머리 위로 크게 휘둘러 "돌아서라" · 엘리베이터 가까이: 손바닥을 누르듯 "천천히" · 출격 준비: 깃발을 머리 위에서 돌려 "엔진 올려"
 //  발진: 한쪽 무릎을 꿇고 깃발로 앞쪽을 가리킨다 · 갑판에서 떨어짐: 두 팔을 머리 위로 크게 흔드는 비상 신호
-function deckSig() {   // 신호수는 원래 자리(FM_X)에서 움직이지 않는다. 발진 신호 말고는 늘 비행기 쪽을 본다
-  const s = deckSig0(); s.tx = FM_X; if (s.k !== 'launch') s.face = p.x - ship.x >= FM_X ? 1 : -1; return s;
+function deckSig() {   // 신호수는 신호할 자리로 옮겨 다닌다 (사용자 요청)
+  const s = deckSig0(); if (s.k !== 'launch') s.face = p.xr >= s.tx ? 1 : -1; if (s.k === 'launch') s.tx = clamp(p.xr + (p.s >= 0 ? 1 : -1) * 4, s.tx - 6, s.tx + 6); return s;
 }
 function deckSig0() {
   const t = G.t, PI = Math.PI, cl = x => clamp(x, 10, DECK_L - 10), at = (x) => G.fmx === undefined ? FM_X : G.fmx;
@@ -7190,12 +7338,13 @@ function deckSig0() {
   }
   return rest();
 }
-function drawShip() { const k = DECK_Y; DECK_Y = DECK_Y0; try { drawShip0(); } finally { DECK_Y = k; } }   // 그림은 기준 높이로 그리고 출렁임만큼 통째로 옮긴다
-function drawShip0() {
+function drawShip(front) { const k = DECK_Y; DECK_Y = DECK_Y0; try { if (!front) crewStep(); drawShip0(front); } finally { DECK_Y = k; } }   // 그림은 기준 높이로 그리고 출렁임만큼 통째로 옮긴다
+function drawShip0(front) {
   const c = ctx;
   { const half = VW / cam.z / 2; if (ship.x + DECK_L + 60 < cam.x - half || ship.x - 320 > cam.x + half) return; }   // 화면 밖이면 그리지 않는다
   const su = sinkProg(); if (su >= 1) return;   // 완전히 가라앉았다
   const sinkDy = -SINK_DEPTH * Math.pow(su, 1.5) + shipBob, tilt = 0.1 * clamp(su * 1.6, 0, 1);
+  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCrew(c, 1); }); return; }
   c.save(); c.beginPath(); c.rect(-50, -50, W + 100, sy(0) + 50); c.clip();   // 수면 아래는 보이지 않는다: 배가 출렁여도 물은 그대로 있다
   world(ship.x, sinkDy, () => {
     if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); }   // 이물이 들리며 기운다
@@ -7244,18 +7393,7 @@ function drawShip0() {
     lsoSmall(c);   // 함교 날개에 선 신호장교
     // 남은 예비 항공기: 날개 끝을 위로 접어 갑판 뒤쪽에 세워 둔다 (잃을 때마다 하나씩 줄어든다)
     for (let i = 0; i < Math.min(2, Math.max(0, G.lives - 1)); i++) { c.save(); c.translate(224 - i * 15, DECK_Y + 2.95); c.scale(0.92, 0.92); c.globalAlpha = 0.92; drawPlaneFront(c); c.restore(); }   // 뒷배경: 약간 작고 흐리게, 다른 물체와 닿지 않는다
-    // 발진 장교와 깃발
-    {   // 갑판 신호수: 내 비행기가 지금 무엇을 하는지에 맞춰 신호한다
-      const sig = deckSig(); G.fmSig = sig.k;
-      if (G.fmx === undefined) G.fmx = FM_X;
-      G.fmx = FM_X;   // 제자리에 서 있는다
-      const fxc = G.fmx, dirm = sig.face; G.fmDir = dirm;
-      const la = (o, t) => o === undefined ? t : o + (t - o) * 0.28;   // 팔은 부드럽게 옮긴다
-      G.fmAR = la(G.fmAR, sig.aR); G.fmAL = la(G.fmAL, sig.aL); G.fmCr = (G.fmCr || 0) + (sig.cr - (G.fmCr || 0)) * 0.12;
-      c.save(); c.translate(fxc, DECK_Y); c.scale(2.2 * dirm, 2.2); c.translate(-fxc, -DECK_Y);   // 신호수도 2.2배, 신호하는 쪽을 본다
-      c.save(); c.translate(fxc, DECK_Y); c.scale(2 / 3, 2 / 3); c.translate(-fxc, -DECK_Y); deckCrew(c, fxc, DECK_Y, G.fmAR, G.fmAL, 'flag', G.fmCr, sig.one); c.restore();   // 크기는 2/3
-      c.restore();
-    }
+    drawCrew(c, -1);   // 갑판 사람들 (비행기 뒤쪽)
   });
   c.restore(); if (su > 0) return;
 }
@@ -7357,6 +7495,7 @@ function drawWorld() {
       }
     });
   }
+  drawShip(true);   // 비행기 앞쪽에 선 갑판 사람들
   drawEnemies(c);
   drawBosses(c);
   drawClouds(c);
@@ -7671,6 +7810,7 @@ function updateCam(dt) {
   }
   const xr = p.x - ship.x, near = Math.abs(xr - DECK_L / 2) < APP_R + 400 && p.y < 260;
   let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6;
+  if (p.mode === 'taxi' || (p.mode === 'lift' && !(p.el && p.el.st === 'pick')) || (p.mode === 'deck' && Math.abs(p.vr || 0) < (p.landing ? 7 : 2))) zt = 4.9;   // 갑판에 서 있을 때는 가까이 다가가 승무원들이 일하는 모습을 보여 준다
   zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40))) * VIEWK;   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
   const wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';
   G.camWk = wreck ? Math.min(1, (G.camWk || 0) + dt * 0.7) : 0;   // 격추되면 0에서 1까지 1.4초쯤 걸려 천천히 비행기에 초점을 맞춘다 (사용자 요청)

@@ -5288,7 +5288,25 @@ function drawSurf(c, s, half) {   // 해변에 밀려왔다 빠지는 파도: �
 }
 function drawShallows(c, s, half) {   // 섬 둘레의 얕은 물빛과, 물에 비친 섬
   const seaY = 0, x0 = Math.max(s.a - 90, cam.x - half), x1 = Math.min(s.b + 90, cam.x + half), d = 34 / cam.z; if (x1 <= x0) return; const T = shalTex(G.m ? G.cur.tint : 'day'), W = 130, m0 = Math.max(s.a + 40, x0), m1 = Math.min(s.b - 40, x1); c.save(); c.scale(1, -1); if (x0 < s.a + 40) c.drawImage(T, 0, 0, 128, 32, s.a - 90, 0, W, d); if (m1 > m0) c.drawImage(T, 127, 0, 1, 32, m0, 0, m1 - m0, d); if (x1 > s.b - 40) { c.translate(s.b + 90, 0); c.scale(-1, 1); c.drawImage(T, 0, 0, 128, 32, 0, 0, W, d); } c.restore();
-  if (s.tiles) { c.save(); c.globalAlpha = 0.2; c.beginPath(); c.rect(x0, -60 / cam.z, x1 - x0, 60 / cam.z); c.clip(); c.scale(1, -0.55); for (let i = Math.floor(x0 / TILE); i <= Math.floor(x1 / TILE); i++) if (s.tiles[i]) mipDraw(c, s.tiles[i]); c.restore(); }
+  drawReflect(c);
+}
+const REFL = { cv: null, f: -99, n: -99, cx: 0, hw: 0 }, REFK = 0.62, REFH = 44;   // 물에 비친 섬: 거꾸로 눌러 작게 그려 두고 몇 프레임마다 새로 고친다
+function tgScale(c, t) { const k = t.type === 'aa' ? 1.8 : t.type === 'pill' ? 3 : t.type === 'fuel' || t.type === 'radar' ? 2 : 1; if (k !== 1) c.scale(k, k); if (t.alive && LOWERS[t.type] && t.hk !== undefined) c.scale(1, t.hk); }
+function drawReflect(c) {
+  const z = cam.z, R = REFL, sp = VW / z; if (R.f === G.fno || sy(0) > H + OY) return; R.f = G.fno;
+  if (G.fno - R.n >= (IS_TOUCH ? 7 : 4) || G.fno < R.n || Math.abs(cam.x - R.cx) > sp * 0.06 || !R.cv) {
+    const q = Math.min(1, RS) * (IS_TOUCH ? 0.4 : 0.55), hw = sp * 0.58, W = Math.ceil(hw * 2 * z * q), Hh = Math.ceil(REFH * REFK * z * q); if (!R.cv) R.cv = document.createElement('canvas'); if (Math.abs(R.cv.width - W) > 8 || Math.abs(R.cv.height - Hh) > 4) { R.cv.width = W; R.cv.height = Hh; } const g = R.cv.getContext('2d'); R.n = G.fno; R.cx = cam.x; R.hw = hw;
+    const kx = R.cv.width / (hw * 2), ky = R.cv.height / REFH; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R.cv.width, R.cv.height); g.setTransform(kx, 0, 0, ky, (hw - cam.x) * kx, 0);
+    for (const s of ISLANDS) if (s.tiles && s.b > cam.x - hw && s.a < cam.x + hw) for (let i = Math.floor(Math.max(s.a, cam.x - hw) / TILE); i <= Math.floor(Math.min(s.b, cam.x + hw) / TILE); i++) if (s.tiles[i]) mipDraw(g, s.tiles[i]);
+    for (const t of TREES) if (Math.abs(t.x - cam.x) < hw + 12) drawTree(g, t);
+    for (const t of TARGETS) if (!t.boss && !SHIPS[t.type] && t.type !== 'runway' && Math.abs(t.x - cam.x) < hw + 20) { g.save(); g.translate(t.x, t.y); tgScale(g, t); if (t.alive && t.type === 'barracks' && t.shot && cam.z < 2.6) { const S = t.shot, k = S.width / 128; g.scale(1 / k, -1 / k); g.drawImage(S, -64 * k, -28 * k); } else drawTarget(g, t, !t.alive); g.restore(); }
+    g.globalAlpha = 1;
+  }
+  const D = REFH * REFK, n = IS_TOUCH ? 9 : 14, a0 = isStorm() ? 0.36 : G.cur.tint === 'night' ? 0.6 : 0.82; c.save(); c.scale(1, -1); c.beginPath(); c.rect(cam.x - sp, 0, sp * 2, D); c.clip();
+  for (let i = 0; i < n; i++) { const u0 = (i / n) ** 1.25, u1 = ((i + 1) / n) ** 1.25, y = u0 * D, h = (u1 - u0) * D, dx = (Math.sin(G.t * 2.1 + i * 1.9) * 0.6 + Math.sin(G.t * 1.3 - i * 0.8) * 0.4) * (0.5 + i * 0.32) * 1.6 / z; c.globalAlpha = a0 * (1 - u0) ** 0.9 * (i % 2 ? 0.86 : 1); c.drawImage(R.cv, 0, u0 * R.cv.height, R.cv.width, Math.max(1, (u1 - u0) * R.cv.height), R.cx - R.hw + dx, y, R.hw * 2, h + 0.4 / z); }
+  c.globalCompositeOperation = 'lighter'; const gt = glowTex('glO', '255,150,60'), dk = G.cur.tint === 'day' ? 0.75 : 1;   // 불타는 곳의 불빛이 물결에 길게 일렁인다
+  for (const t of TARGETS) { if (t.alive || !BURNW[t.type] || Math.abs(t.x - cam.x) > sp * 0.6) continue; const el = G.t - (t.deadT || -99), T = burnFor(t); if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type] * (0.5 + 0.5 * k); for (let i = 0; i < 6; i++) { const fl = 0.7 + 0.3 * Math.sin(G.t * (7 + i) + t.x + i * 2), ww = w * (2.3 - i * 0.2) * (0.8 + 0.3 * Math.sin(G.t * 3.1 + i * 2.4)), y = 0.5 + i * (2 + w * 0.12), hh = 4.2 + w * 0.2; c.globalAlpha = dk * k * fl * (1 - i / 7); c.drawImage(gt, t.x - ww / 2 + Math.sin(G.t * 2.3 + i * 1.7) * (0.6 + i * 0.3), y - hh / 2, ww, hh); } }
+  c.restore();
 }
 function hillPaint(g, W2, HH, N, base, sky, t, sd) {   // 먼 산: 골짜기마다 햇빛과 그늘, 숲의 우듬지 결, 아래쪽 물안개, 가끔 폭포
   const px = g.getTransform().a, W = Math.ceil(W2 * px), H = Math.ceil((HH * 1.3 + 4) * px), im = g.createImageData(W, H), D = im.data, A = nzLat(35), B = nzLat(37), C = nzLat(39), dark = cMix(base, [10, 26, 34], 0.55), lit = cMix(base, [206, 214, 128], 0.42), top = HH * 1.3 + 4, falls = [], Y = new Float32Array(W);

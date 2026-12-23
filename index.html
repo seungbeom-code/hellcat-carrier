@@ -5174,7 +5174,7 @@ function texMake(key, N, fn) {   // 256×256 질감 한 장: 높이(빛)와 색 
 const WARM = []; let warmOn = false;
 function warmUp(reg) {   // 무거운 그림들은 갑판에 있는 동안 조금씩 미리 만들어 둔다 (전투 중에 화면이 끊기지 않게)
   const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(() => { if (!G.cur) return; const late = [], L = f => late.push(f); for (const k of new Set(TREES.map(t => t.kind))) for (let v = 0; v < 4; v++) L(() => treeSprite(k, v, true)); for (const f of [PILLS, towerSp, tentSp, howSp, ROCK, () => rwTile(false), () => rwTile(true), () => truckSp('rkt'), () => truckSp('truck')]) L(f); for (let v = 0; v < 6; v++) L(() => fuelSp(v)); for (let i = 0; i < 20; i++) W(() => skinTex(SKINC[i % 4], i % 5)); for (let v = 0; v < 2; v++) { L(() => towerRuin(v)); L(() => pillRuin(v)); } const d = document.createElement('canvas').getContext('2d'); d.scale(0.01, 0.01); for (const y of new Set(TARGETS.map(t => t.type))) { const t = TARGETS.find(q => q.type === y); L(() => { d.save(); try { drawTarget(d, t, false); } finally { d.restore(); } }); } for (const k in APL) if (APL[k].kind !== 'us') L(() => { d.save(); try { apSide(d, APL[k]); d.scale(-1, 1); apSide(d, APL[k]); } finally { d.restore(); } }); WARM.push(...late); }); { const K = APL[myPal().kind || 'f6f'] || APL.f6f; for (const k of ['tail', 'body', 'body2', 'cowl', 'wing']) W(() => apBit(K, k, 0)); W(() => apWreck(K, false)); W(() => apWreck(K, true)); W(() => apWreck(APL.zero, true)); W(() => apWreck(APL.zero, false)); } for (let v = 0; v < 8; v++) W(seaStrip); for (let v = 0; v < 8; v++) W(() => jetFire(v)); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
-  W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(elevSp); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
+  W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(elevSp); W(elevPad); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
   if (warmOn) return; warmOn = true; const go = () => { const f = WARM.shift(); if (!f) { warmOn = false; return; } try { f(); } catch (_) {} setTimeout(go, IS_PHONE ? 40 : 14); }; setTimeout(go, 200);
 }
 const cMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], cRgb = (a, al) => 'rgba(' + a.map(v => Math.round(clamp(v, 0, 255))).join(',') + ',' + (al === undefined ? 1 : al) + ')';
@@ -7831,12 +7831,24 @@ function deckSig0() {
   return rest();
 }
 function drawShip(front) { const k = DECK_Y; DECK_Y = DECK_Y0; try { if (!front) crewStep(); drawShip0(front); } finally { DECK_Y = k; } }   // 그림은 기준 높이로 그리고 출렁임만큼 통째로 옮긴다
+const elevPad = () => mipSprite('evpad', 0, -1.7, ELEV_W, 0.1, IS_PHONE ? 14 : 26, g => {   // 승강기 바닥판: 널빤지 갑판, 노랑·검정 테두리, 철골, 고정 고리
+  const R = rngOf(4411), W = ELEV_W; g.fillStyle = '#28324a'; g.fillRect(0, -0.85, W, 0.85); for (let x = 0; x < W; x += 1.1 + R() * 1.4) for (const y of [-0.85, -0.57, -0.29]) { const k = R(); g.fillStyle = k < 0.5 ? 'rgba(8,12,24,' + (0.12 + k * 0.4) + ')' : 'rgba(150,172,208,' + (k - 0.5) * 0.34 + ')'; g.fillRect(x + R() * 0.8, y, 1.6 + R(), 0.27); } g.fillStyle = 'rgba(4,8,18,0.6)'; for (const y of [-0.57, -0.29]) g.fillRect(0, y, W, 0.035);
+  g.save(); g.beginPath(); g.rect(0, -0.26, W, 0.2); g.clip(); g.fillStyle = '#16181c'; g.fillRect(0, -0.26, W, 0.2); g.fillStyle = '#e8b11a'; for (let x = -0.5; x < W; x += 1.2) { g.beginPath(); g.moveTo(x, -0.26); g.lineTo(x + 0.6, -0.26); g.lineTo(x + 0.8, -0.06); g.lineTo(x + 0.2, -0.06); g.fill(); } g.restore(); g.fillStyle = 'rgba(228,238,250,0.6)'; g.fillRect(0, -0.06, W, 0.06);
+  g.fillStyle = '#5b6878'; g.fillRect(0, -1.7, W, 0.85); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(0, -0.95, W, 0.08); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, -1.7, W, 0.12); for (let x = 1; x < W; x += 2) { g.fillStyle = 'rgba(6,10,18,0.55)'; g.beginPath(); g.ellipse(x, -1.3, 0.5, 0.22, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(x + 0.92, -1.6, 0.05, 0.65); g.fillStyle = 'rgba(110,60,34,0.4)'; g.fillRect(x + 0.98, -1.62, 0.09, 0.4 + R() * 0.3); }
+});
+const elevY = () => Math.min(p.mode === 'lift' && p.el ? p.el.y : 0, WG && (WG.st === 'eup' || WG.st === 'edown') ? WG.ey : 0);
+function elevRim(c, near) {   // 승강기가 내려가 있을 때: 구멍 옆 갑판 통로와, 올라오는 안전 난간 (갑판원은 이 위로 지나다닌다)
+  const ey = elevY(); if (ey > -0.05) return; const k = clamp(-ey / 3, 0, 1), a = ELEV_A, w = ELEV_W, y = DECK_Y; c.save(); if (!near) c.globalAlpha = 0.85;
+  c.fillStyle = '#2c3648'; c.fillRect(a - 0.1, y - 0.72, w + 0.2, 0.72); c.fillStyle = '#4d5c74'; c.fillRect(a - 0.1, y - 0.3, w + 0.2, 0.3); c.fillStyle = 'rgba(225,236,248,0.5)'; c.fillRect(a - 0.1, y - 0.07, w + 0.2, 0.07);
+  c.beginPath(); for (let i = 0; i < 16; i++) { const x = a + i * 1.5; c.moveTo(x, y - 0.72); c.lineTo(x + 0.75, y - 0.72); c.lineTo(x + 1.1, y - 0.34); c.lineTo(x + 0.35, y - 0.34); c.closePath(); } c.fillStyle = '#e3ac12'; c.fill();
+  const h = 1.55 * k; c.strokeStyle = near ? '#c9d1d9' : '#7f8b98'; c.lineWidth = 0.13; c.beginPath(); for (let i = 0; i <= 6; i++) { const x = a + 0.3 + i * (w - 0.6) / 6; c.moveTo(x, y); c.lineTo(x, y + h); } c.stroke(); c.lineWidth = 0.07; c.beginPath(); for (const q of [1, 0.55]) for (let i = 0; i < 6; i++) { const x = a + 0.3 + i * (w - 0.6) / 6, d = (w - 0.6) / 6; c.moveTo(x, y + h * q); c.quadraticCurveTo(x + d / 2, y + h * q - 0.22 * k, x + d, y + h * q); } c.stroke(); c.restore();
+}
 function drawShip0(front) {
   const c = ctx;
   { const half = VW / cam.z / 2; if (ship.x + DECK_L + 60 < cam.x - half || ship.x - 320 > cam.x + half) return; }   // 화면 밖이면 그리지 않는다
   const su = sinkProg(); if (su >= 1) return;   // 완전히 가라앉았다
   const sinkDy = -SINK_DEPTH * Math.pow(su, 1.5) + shipBob, tilt = 0.1 * clamp(su * 1.6, 0, 1);
-  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCrew(c, 1); }); return; }
+  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } elevRim(c, true); drawCrew(c, 1); }); return; }
   if (!su && sy(0) < H + OY) world(ship.x, 0, () => {   // 물에 비친 선체와 흘수선 그늘
     const h = 15, k = 0.5; c.save(); c.beginPath(); c.rect(-20, -h, DECK_L + 60, h); c.clip(); c.save(); c.globalAlpha = 0.3; c.translate(Math.sin(G.t * 1.1) * 0.3, -shipBob * k); c.scale(1, -k); carrierBody(c); c.restore();
     c.scale(1, -k); const g = c.createLinearGradient(0, 0, 0, h / k * 0.9); g.addColorStop(0, 'rgba(6,20,32,0.66)'); g.addColorStop(0.14, 'rgba(6,24,38,0.36)'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; cvHull(c); c.fill(); c.restore();
@@ -7849,15 +7861,13 @@ function drawShip0(front) {
     c.strokeStyle = 'rgba(36,44,56,0.9)'; c.lineWidth = 0.18;
     for (let x = 2; x < DECK_L + 2; x += 9) { if (x > ZONE_A - 1 && x < ZONE_B + 1) continue; c.beginPath(); c.moveTo(x, DECK_Y); c.lineTo(x, DECK_Y + 1); c.stroke(); }   // 안전망 지지대
     {   // 가운데 엘리베이터와 발진선
-      const ey = Math.min(p.mode === 'lift' && p.el ? p.el.y : 0, WG && (WG.st === 'eup' || WG.st === 'edown') ? WG.ey : 0);
+      const ey = elevY();
       if (ey < -0.05) {   // 내려가는 중: 승강기 통로 단면을 보여 준다
         mipDraw(c, elevSp());
         c.strokeStyle = '#aeb8c2'; c.lineWidth = 0.09; for (const x of [ELEV_A + 1.35, ELEV_A + ELEV_W - 1.35]) { c.beginPath(); c.moveTo(x, DECK_Y + ey); c.lineTo(x, DECK_Y); c.stroke(); }
-        c.fillStyle = '#5b6a80'; c.fillRect(ELEV_A + 0.6, DECK_Y + ey - 1.1, ELEV_W - 1.2, 1.1);
-        c.fillStyle = '#f2b705'; c.fillRect(ELEV_A + 0.6, DECK_Y + ey - 1.1, ELEV_W - 1.2, 0.25);
+        c.save(); c.translate(ELEV_A + 0.6, DECK_Y + ey); c.scale((ELEV_W - 1.2) / ELEV_W, 1); mipDraw(c, elevPad()); c.restore(); elevRim(c, false);
       } else {
-        c.fillStyle = '#56647b'; c.fillRect(ELEV_A, DECK_Y - 1.6, ELEV_W, 1.6);
-        c.fillStyle = '#f2b705'; c.fillRect(ELEV_A, DECK_Y - 0.3, ELEV_W, 0.3);
+        c.save(); c.translate(ELEV_A, DECK_Y); mipDraw(c, elevPad()); c.restore();
         c.fillStyle = '#1b1b1b'; c.fillRect(ELEV_A - 0.2, DECK_Y - 1.6, 0.4, 1.6); c.fillRect(ELEV_A + ELEV_W - 0.2, DECK_Y - 1.6, 0.4, 1.6);
       }
       c.fillStyle = '#f4f6f8'; c.fillRect(LAUNCH_XR - 0.25, DECK_Y - 1.6, 0.5, 1.6);

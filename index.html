@@ -3094,6 +3094,7 @@ function wsWatch(t, S, air) {   // 망을 보는 배: 낮게 바다를 스치며
   if (!wsCalm(t)) { if (seen || D < 1500 && air) t.see = G.t; else if (G.t - t.see > 25 && D > 1800) { t.alm = undefined; } return; }
   if (t.hp < (t.hpW === undefined ? t.hp : t.hpW)) { t.hpW = t.hp; wsAlarm(t, true); return; } t.hpW = t.hp; if (seen) wsAlarm(t, false);
 }
+const AF_GO = 1400;   // 섬 해안까지 이 거리(m) 안으로 다가가면 비행장의 적기가 출격한다 (사용자 요청: 낮게 숨어들어도 뜬다)
 const isDist = q => p.x < q.a ? q.a - p.x : p.x > q.b ? p.x - q.b : 0;
 const isCalm = t => { const q = t.isl >= 0 && ISLANDS[t.isl]; return !!q && !G.cur.custom && (q.alm === undefined || G.t < q.wake); };   // 이 시설의 섬이 아직 나를 모르거나, 막 경보가 울려 포로 달려가는 중
 function isAlarm(q, hit) { q.see = G.t; if (q.alm !== undefined) return; q.alm = G.t; q.wake = G.t + (hit ? 2.6 : 1.2); if (hit) q.sup = G.t + 2.6; }
@@ -3453,7 +3454,7 @@ const LEVEL_PLAN = [null,
   { w: 3000 }, { w: 3300 }, { sh: ['kongo'] }, { w: 3600 }, { sh: ['ryujo'], hk: 1.4 }, { w: 3800 }, { w: 2800, sh: ['fuso'] }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn' }, { w: 4200 },
   { sh: ['nagato'], es: ['yukikaze'], t: 'dusk' }, { w: 3200, sh: ['ryujo'] }, { w: 4400 }, { sh: ['kongo', 'fuso'], es: ['yukikaze'] }, { w: 4700, r: 1 }, { sh: ['shokaku'], es: ['yukikaze', 'akizuki'] }, { w: 3400, sh: ['ise'] }, { w: 4900, t: 'dusk' },
   { sh: ['hiryu', 'nagato'], es: ['akizuki'], t: 'dusk' }, { w: 5100 }, { sh: ['junyo'], es: ['yukikaze', 'akizuki'], r: 1 }, { w: 3600, sh: ['nagato'] }, { sh: ['ise', 'kongo'], es: ['akizuki'], t: 'dawn' }, { w: 5400 }, { w: 2700, sh: ['shokaku', 'fuso'], hk: 0.7 }, { sh: ['taiho'], es: ['yukikaze', 'akizuki'], t: 'dusk' },
-  { w: 5800 }, { sh: ['junyo', 'nagato'], es: ['akizuki'] }, { w: 3800, sh: ['ise'], r: 1, hk: 0.8 }, { w: 6000 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.7 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.6 }, { sh: ['shokaku', 'nagato', 'hiryu'], es: ['akizuki'], t: 'dusk', hk: 0.65 }, { w: 2700, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.38 }
+  { w: 5800 }, { sh: ['junyo', 'nagato'], es: ['akizuki'] }, { w: 3800, sh: ['ise'], r: 1, hk: 0.8 }, { w: 6000 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.7 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.6 }, { sh: ['shokaku', 'nagato', 'hiryu'], es: ['akizuki'], t: 'dusk', hk: 0.65 }, { w: 2700, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.3 }
 ];
 const wsCount = (L, ko) => { const o = {}; for (const k of L) { const q = WS[k].c; if (q === 'dd') continue; o[q] = (o[q] || 0) + 1; } return Object.entries(o).map(([q, n]) => ko ? (q === 'bb' ? '적 전함 ' : '적 항공모함 ') + n + '척' : n + (q === 'bb' ? ' enemy battleship' : ' enemy carrier') + (n > 1 ? 's' : '')).join(ko ? ', ' : ' and '); };
 function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 무작위로 구성한다 (스커미시)
@@ -4437,7 +4438,7 @@ function missionStep(dt) {
   for (const t of TARGETS) if (SHIPS[t.type] && t.alive) { const nx = t.x + t.dir * SP[t.type] * dt; if (ISLANDS.some(si => nx > si.a - 90 && nx < si.b + 90)) t.dir = -t.dir; else { t.x = nx; if (Math.abs(t.x - t.x0) > 90) t.dir = t.x > t.x0 ? -1 : 1; } }   // 순찰
   if (M.goal !== 'train') for (const t of TARGETS) if (t.type === 'runway') {   // 비행장에 아군이 다가오면 대기하던 제로센이 한 대씩 가속해서 이륙한다
     const L = rwPk(t), f = t.pf; t.rl = (t.rl || 0) - dt;
-    if (p.mode === 'air' && !isCalm(t) && Math.abs(p.x - t.x) < 1500 && t.rl <= 0 && !L.some(q => q.st === 'roll') && ENE.filter(e => !e.dead).length < (tightOp() ? 2 : eneMax())) { const q = L.find(o => o.st === 'park' && !o.stay); if (q) { q.st = 'roll'; t.rl = 2.5; if (!G.msg || G.msg.until < G.t) G.msg = { text: 'Enemy fighters taking off from the airfield!', until: G.t + 2.5 }; } }
+    if (p.mode === 'air' && (ISLANDS[t.isl] ? isDist(ISLANDS[t.isl]) < AF_GO : Math.abs(p.x - t.x) < 1500) && t.rl <= 0 && !L.some(q => q.st === 'roll') && ENE.filter(e => !e.dead).length < (tightOp() ? 2 : eneMax())) { const q = L.find(o => o.st === 'park' && !o.stay); if (q) { q.st = 'roll'; t.rl = tightOp() ? 9 : 2.5; if (!G.msg || G.msg.until < G.t) G.msg = { text: 'Enemy fighters taking off from the airfield!', until: G.t + 2.5 }; } }
     for (const q of L) if (q.st === 'dead' && G.t - q.deadT < 25 && Math.random() < dt * 9) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: t.x + q.x + (Math.random() - 0.5) * 6, y: t.y + 3 + Math.random() * 2, vx: -2, vy: 5 + Math.random() * 5, life: 1.3 + Math.random(), t: 0, s: 1.4 + Math.random() * 2 });   // 불타는 잔해
     for (const q of L) if (q.st === 'roll') {
       q.v += (3 + q.v * 0.12) * dt * 3; q.x += f * q.v * dt;   // 처음엔 천천히, 점점 빨라진다

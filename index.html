@@ -4947,7 +4947,7 @@ const escSp = (kind, tint) => mipSprite('esc_' + kind + tint, -62, -3, 62, 34, 7
 const FLEET = [[-150, 0, 0.62, 0.42], [-40, 2, 0.6, 0.36], [95, 1, 0.66, 0.4], [230, 0, 0.55, 0.32], [330, 0, 0.7, 0.46]];   // [배에서의 거리, 종류, 크기, 원근]
 function drawFleet(c) {   // 항공모함 뒤편 먼바다의 호위 함대, 하늘을 지나는 아군 편대, 배를 맴도는 갈매기
   const span = VW / cam.z, tint = G.m && G.cur ? G.cur.tint : 'day', T = G.t, near = Math.abs(ship.x - cam.x); if (near > 4000) return;
-  for (const [d, k, s, q] of FLEET) { const x = cam.x + (ship.x + d / q * 0.5 - cam.x) * q; if (Math.abs(x - cam.x) > span / 2 + 45) continue; c.save(); c.translate(x, -0.3 + Math.sin(T * 0.6 + d) * 0.22); c.rotate(Math.sin(T * 0.45 + d) * 0.004); c.scale(s, s); mipDraw(c, escSp(k, tint)); c.restore(); }
+  for (const [d, k, s, q] of FLEET) { const x = cam.x + (ship.x + d / q * 0.5 - cam.x) * q; if (Math.abs(x - cam.x) > span / 2 + 45) continue; c.save(); c.beginPath(); c.rect(x - 70, -16, 140, 16); c.clip(); c.globalAlpha = 0.26; c.translate(x + Math.sin(T * 1.3 + d) * 0.25, 0); c.scale(s, -s * 0.42); mipDraw(c, escSp(k, tint)); c.restore(); c.save(); c.beginPath(); c.rect(x - 70, 0, 140, 60); c.clip(); c.translate(x, -0.3 + Math.sin(T * 0.6 + d) * 0.22); c.rotate(Math.sin(T * 0.45 + d) * 0.004); c.scale(s, s); mipDraw(c, escSp(k, tint)); c.restore(); }
   if (near > span / 2 + 400) return;
   { const q = 0.5, u = (T + 14) % 46, X = ship.x - 420 + u * 34; for (const [dx, dy] of [[0, 0], [-15, 4.5], [-15, -4], [-30, 9], [-30, -7.5]]) { const x = cam.x + (X + dx - cam.x) * 1, y = 128 + dy + Math.sin(T * 0.8 + dx) * 0.8; if (Math.abs(x - cam.x) > span / 2 + 15 || tint === 'night') continue; c.save(); c.translate(x, y); c.scale(q, q); c.rotate(Math.sin(T * 0.5 + dx) * 0.03); c.globalAlpha = 0.78; apSide(c, FLK()); drawPropBlur(c); c.restore(); } }
   if (tint !== 'night') for (let i = 0; i < 6; i++) { const w = 0.16 + fhs(i * 3.7) * 0.1, a = T * w + i * 2.1, A = 45 + fhs(i * 9.1) * 60, x = ship.x - 30 + Math.sin(a) * A + i * 14 - 30, y = DECK_Y + 26 + fhs(i * 5.3) * 26 + Math.sin(a * 2.3) * 7, dir = Math.cos(a) >= 0 ? 1 : -1, gl = Math.sin(T * 0.7 + i * 2) > 0.15; if (Math.abs(x - cam.x) > span / 2 + 5) continue; c.save(); c.translate(x, y); c.scale(dir * 1.5, 1.5); c.rotate(Math.sin(a * 2.3 + 1.5) * 0.12); mipDraw(c, birdSp(false, gl ? 5 : Math.round((Math.sin(T * 9 + i) + 1) * 3.5))); c.restore(); }
@@ -7764,6 +7764,10 @@ function drawShip0(front) {
   const su = sinkProg(); if (su >= 1) return;   // 완전히 가라앉았다
   const sinkDy = -SINK_DEPTH * Math.pow(su, 1.5) + shipBob, tilt = 0.1 * clamp(su * 1.6, 0, 1);
   if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCrew(c, 1); }); return; }
+  if (!su && sy(0) < H + OY) world(ship.x, 0, () => {   // 물에 비친 선체와 흘수선 그늘
+    const h = 15, k = 0.5; c.save(); c.beginPath(); c.rect(-20, -h, DECK_L + 60, h); c.clip(); c.save(); c.globalAlpha = 0.3; c.translate(Math.sin(G.t * 1.1) * 0.3, -shipBob * k); c.scale(1, -k); carrierBody(c); c.restore();
+    c.scale(1, -k); const g = c.createLinearGradient(0, 0, 0, h / k * 0.9); g.addColorStop(0, 'rgba(6,20,32,0.66)'); g.addColorStop(0.14, 'rgba(6,24,38,0.36)'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; cvHull(c); c.fill(); c.restore();
+  });
   c.save(); c.beginPath(); c.rect(-50, -50, W + 100, sy(0) + 50); c.clip();   // 수면 아래는 보이지 않는다: 배가 출렁여도 물은 그대로 있다
   world(ship.x, sinkDy, () => {
     if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); }   // 이물이 들리며 기운다

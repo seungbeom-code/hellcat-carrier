@@ -2887,9 +2887,10 @@ function wsTop(t, wx) { const S = WS[t.type], x = (wx - t.x) * wsDr(t); if (Math
 const shipTop = (t, wx) => WS[t.type] ? wsTop(t, wx) : HULL_H[t.type];
 function wsInit(t) {   // 배 한 척: 뱃머리 방향, 대공포, 주포, 갑판의 비행기
   const S = WS[t.type], L = (G.cur && G.cur.lvl) || 1, h = S.L / 2; t.dir = t.x > G.HC ? -1 : 1; t.hp = t.hp0 = S.hp * (1.05 + L * 0.04) * (S.c === 'dd' ? 1 : ((LEVEL_PLAN[L] || {}).hk) || 1); t.y = 0; t.ship = 1; t.wh = [];
-  t.guns = S.aa.slice(0, clamp(4 + Math.floor(L / 4), 4, S.aa.length)).map(q => ({ lx: q[0], y: q[1], hp: 2, alive: true, cd: 2 + Math.random() * 6, n: 0, tt: 0, aim: 1 }));
+  t.guns = S.aa.slice(0, S.c === 'dd' ? 3 + Math.floor(L / 20) : clamp(4 + Math.floor(L / 6), 4, Math.min(8, S.aa.length))).map(q => ({ lx: q[0], y: q[1], hp: 2, alive: true, cd: 2 + Math.random() * 6, n: 0, tt: 0, aim: 1 }));
   t.tur = (S.tur || []).map(q => ({ x: q[0], y: wsDeckY(S, q[0]) + q[1], k: q[2], f: q[3], az: q[3], el: 0.12, hp: q[2] === 's3' ? 1 : 2, alive: true, rc: 0 })); t.mcd = 3 + Math.random() * 3;
-  const n = S.pl ? Math.min(S.pl, 2 + Math.floor(L / 5)) : 0; t.pls = []; for (let i = 0; i < n; i++) t.pls.push({ x: S.fd ? S.fd[1] - 24 - i * 24 : -h + 40 + i * 23 + (S.isl && S.isl.x < 0 ? 4 : 0), y: S.fd ? S.fd[2] : S.D, st: 'park', v: 0, hp: 3 }); t.lcd = 4;
+  const cvN = S.c === 'cv', n = !S.pl ? 0 : cvN ? Math.min(Math.floor(S.pl * 1.5), 4 + Math.floor(L / 3)) : Math.min(S.pl, 2 + Math.floor(L / 5)); t.pls = []; t.grp = 0;   // 항공모함: 갑판에 여러 대를 줄지어 세워 두고 편대로 내보낸다 (사용자 요청)
+  for (let i = 0; i < n; i++) t.pls.push({ x: S.fd ? S.fd[1] - 24 - i * 24 : -h + 36 + i * 15.5 + (S.isl && S.isl.x < 0 ? 4 : 0), y: S.fd ? S.fd[2] : S.D, st: 'park', v: 0, hp: 3 }); t.lcd = 4;
 }
 // ── 그림 ──
 function wsHull(g, S) {   // 선체 옆모습
@@ -3001,15 +3002,21 @@ function wsDraw(c, t) {
   if (!t.alive && el > 1) { const z = cam.z, Y = sy(0), a = clamp((el - 1) / 2, 0, 1) * clamp((WS_SD - el) / 5, 0, 1); c.save(); c.globalAlpha = 0.75 * a; const nw = IS_PHONE ? 20 : 34; for (let i = 0; i < nw; i++) { const u = (i + 0.5) / nw * 2 - 1, X = sx(t.x + u * S.L * 0.5 * (1 - 0.35 * k)), r = (5 + 5 * fhs(i * 3.1)) * z * (0.8 + 0.2 * Math.sin(G.t * 5 + i * 2)); c.drawImage(puff('white', i % 5), X - r, Y - r * 0.42, r * 2, r * 0.8); } c.restore(); }   // 배 둘레에서 끓어오르는 물거품
 }
 // ── 맞고 부서지기 ──
+function wsLeft(t) { let n = 0; for (const g of t.guns) if (g.alive) n++; for (const u of t.tur) if (u.alive) n++; for (const q of t.pls) if (q.st === 'park' || q.st === 'roll') n++; return n; }   // 배 위에 남은 유닛: 포탑·대공포·갑판의 비행기
+const wsFloor = t => t.hp0 * 0.02;   // 유닛이 남아 있으면 배의 체력은 여기서 더 줄지 않는다 (사용자 요청: 배 위의 유닛을 모두 부숴야 침몰한다)
 function wsWound(t, x, y, r) { t.wh.push({ x, y, r, t: G.t }); if (t.wh.length > 18) t.wh.shift(); }
-function wsPlane(t, q, dmg) { if (q.st !== 'park' && q.st !== 'roll') return; q.hp -= dmg; if (q.hp > 0) return; q.st = 'dead'; q.dt = G.t; const wx = t.x + q.x * wsDr(t); explode(wx, q.y + 3, 13, 'none', false); onKill('parked', wx, q.y + 4); if (G.m) G.m.kills++; if (t.alive) { wsWound(t, q.x, q.y + 0.5, 5); applyDmg(t, t.hp0 * 0.05); } }   // 갑판에 세워 둔 비행기가 터지면 배도 다친다
+function wsPlane(t, q, dmg) { if (q.st !== 'park' && q.st !== 'roll') return; q.hp -= dmg; if (q.hp > 0) return; q.st = 'dead'; q.dt = G.t; const wx = t.x + q.x * wsDr(t); explode(wx, q.y + 3, 13, 'none', false); onKill('parked', wx, q.y + 4); if (G.m) G.m.kills++; if (t.alive) { wsWound(t, q.x, q.y + 0.5, 5); applyDmg(t, t.hp0 * Math.min(0.05, 0.22 / t.pls.length)); } }   // 갑판에 세워 둔 비행기가 터지면 배도 다친다
 function wsTurHit(t, u, d) { if (!u.alive) return; u.hp -= d; if (u.hp > 0) return; u.alive = false; const wx = t.x + u.x * wsDr(t); FX.push({ k: 'flash', x: wx, y: u.y + 5, vx: 0, vy: 0, life: 0.3, t: 0 }); explode(wx, u.y + 5, u.k === 's3' ? 14 : 22, 'none', false); wsWound(t, u.x, u.y + 3, 8); chips(wx, u.y + 6, 26, ['#5b6871', '#39434b', '#8b98a3', '#22282d'], 2.6); if (G.m) G.m.kills++; onKill('pill', wx, u.y + 8); if (t.alive) applyDmg(t, t.hp0 * 0.08); }   // 포탑 탄약이 터져 배가 크게 다친다
 function wsBlast(t, x, y, r, kind) {   // 로켓이 배에서 터졌다
   if (kind !== 'rocket' && kind !== 'bomb') return; const S = WS[t.type], dr = wsDr(t), lx = clamp((x - t.x) * dr, -S.L / 2 + 1, S.L / 2 - 1), top = wsTop(t, t.x + lx * dr), d = Math.hypot(x - (t.x + lx * dr), Math.max(0, y - top)); if (d > r) return;
   t.hitAt = G.t; wsWound(t, lx, clamp(Math.min(y, top), 2, 60), 4.5 + r * 0.22); chips(x, y, 14, ['#5b6871', '#8b98a3', '#39434b', '#a7b4be'], 2.2);
-  for (const q of t.guns) if (q.alive && Math.abs(q.lx - lx) < r * 0.8 + 3 && Math.abs(q.y - y) < 16) { q.alive = false; FX.push({ k: 'flash', x: t.x + q.lx * dr, y: q.y + 2, vx: 0, vy: 0, life: 0.2, t: 0 }); }
-  for (const u of t.tur) if (Math.abs(u.x - lx) < (u.k === 't3' ? 17 : u.k === 't2' ? 12 : 7) + r * 0.3 && Math.abs(u.y + 4 - y) < 12) wsTurHit(t, u, RK().mul > 0.5 ? 2 : 1);
-  for (const q of t.pls) if (Math.abs(q.x - lx) < r + 7 && Math.abs(q.y + 3 - y) < r + 4) wsPlane(t, q, 9);
+  for (const q of t.guns) if (q.alive && Math.abs(q.lx - lx) < r * 0.8 + 14 && q.y - y < 16 && y - q.y < 64) { q.alive = false; FX.push({ k: 'flash', x: t.x + q.lx * dr, y: q.y + 2, vx: 0, vy: 0, life: 0.2, t: 0 }); }
+  for (const u of t.tur) if (Math.abs(u.x - lx) < (u.k === 't3' ? 18 : u.k === 't2' ? 15 : 13) + r * 0.45 && u.y + 4 - y < 14 && y - u.y < 40) wsTurHit(t, u, RK().mul > 0.5 ? 2 : 1);
+  for (const q of t.pls) if (Math.abs(q.x - lx) < r + 7 && q.y + 3 - y < r + 4 && y - q.y < 40) wsPlane(t, q, 9);
+  if (t.hp <= wsFloor(t) * 1.5) {   // 배가 거의 부서졌으면 불이 번져, 맞은 곳에서 가장 가까운 유닛 하나가 함께 터진다 (함교에 가려진 포도 부술 수 있게)
+    let best = null, bd = 1e9; for (const [A, k] of [[t.guns, 'lx'], [t.tur, 'x'], [t.pls, 'x']]) for (const q of A) { if (A === t.pls ? q.st !== 'park' && q.st !== 'roll' : !q.alive) continue; const d9 = Math.abs(q[k] - lx); if (d9 < bd) { bd = d9; best = [A, q]; } }
+    if (best) { const [A, q] = best; if (A === t.guns) { q.alive = false; explode(t.x + q.lx * dr, q.y + 2, 8, 'none', false); } else if (A === t.tur) wsTurHit(t, q, 9); else wsPlane(t, q, 9); }
+  }
   if (t.alive) applyDmg(t, DMG[kind][t.type] * 3 * (1 + 0.1 * sg('head')) * RK().mul * (skOn('a2') ? 1.15 : 1) * (skOn('a4') ? 1.2 : 1) * (d <= 2.5 ? 1 : 1 - 0.6 * d / r));
 }
 function wsGunHit(t, q) {   // 기관총탄: 선체는 조금, 대공포와 갑판의 비행기는 금방 부서진다
@@ -3031,6 +3038,7 @@ function wsStep(dt) {
       if (near) { if (Math.random() < dt * 16 * FXQ()) FX.push({ k: 'smoke', x: t.x + (Math.random() - 0.5) * S.L * 0.7, y: 4, vx: 2 + Math.random() * 2, vy: 16 + Math.random() * 12, life: 4 + Math.random() * 3, t: 0, s: 4 + Math.random() * 5 }); if (el > 4 && Math.random() < dt * 9 * sk) FX.push({ k: 'wjet', x: t.x + (Math.random() - 0.5) * S.L * 0.8, y: 0, vx: 0, vy: 0, life: 0.7 + Math.random() * 0.5, t: 0, s: 5 + Math.random() * 9 }); } continue; }
     if (near) for (let i = t.wh.length - 1, n = 0; i >= 0 && n < 7; i--, n++) { const q = t.wh[i], a = G.t - q.t; if (a < 60 && Math.random() < dt * 5 * (1 - a / 60) * FXQ()) FX.push({ k: 'smoke', x: t.x + q.x * dr, y: q.y + 1, vx: 2 + Math.random() * 2, vy: 9 + Math.random() * 8, life: 2.6 + Math.random() * 2, t: 0, s: 1.8 + q.r * 0.3 }); }
     for (const u of t.tur) { if (u.rc > 0) u.rc -= dt * 1.6; if (!(u.gl > 0)) u.gl = 0; }
+    if (t.hp <= wsFloor(t) * 1.01 && !wsLeft(t)) { applyDmg(t, t.hp0); continue; }   // 다 부서진 배에서 마지막 유닛이 사라지면 가라앉는다
     const air = p.mode === 'air' && !(G.pCloud > 0.5) && !G.result, D0 = Math.abs(p.x - t.x) - S.L / 2; if (D0 > 2600) continue;
     for (const g of t.guns) { if (!g.alive) continue; const gx = t.x + g.lx * dr, gy = g.y + 2.5, d = Math.hypot(p.x - gx, p.y - gy), tf = d / 520, wa = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx), wl = air && d < ENEMY_R + 150 ? clamp(dr > 0 ? wa : Math.PI - wa, -0.05, Math.PI + 0.05) : 0.9; const da = clamp(wl - g.aim, -2 * dt, 2 * dt); if (isFinite(da)) g.aim += da;
       if (g.n > 0) { g.tt -= dt; if (g.tt <= 0) { g.tt = 0.1; g.n--; const a = (dr > 0 ? g.aim : Math.PI - g.aim) + g.er + (Math.random() - 0.5) * 0.09, cs = Math.cos(a), sn = Math.sin(a); EB.push({ x: gx + cs * 6, y: gy + sn * 6, vx: cs * 520, vy: sn * 520, life: 1.6, why: 'Shot down by warship AA guns.', dmg: 0.6, aa: true }); FX.push({ k: 'muz', x: gx + cs * 6, y: gy + sn * 6, vx: 0, vy: 0, a, s: 1, life: 0.06, t: 0 }); if (g.n % 2) sfx('eshot', { g: 'c25', x: gx, y: gy }); } }
@@ -3038,8 +3046,11 @@ function wsStep(dt) {
     if (t.tur.length) { let lit = null; for (const u of t.tur) { if (!u.alive) continue; const gx = t.x + u.x * dr, gy = u.y + 5, lx = (p.x - gx) * dr, w = air && Math.abs(lx) < 1300 ? (lx < 0 ? -1 : 1) : u.f; u.az += clamp(w - u.az, -0.9 * dt, 0.9 * dt); if (Math.abs(u.az) < 0.06) u.az = 0.06 * Math.sign(w - u.az || 1); const e = air && Math.abs(lx) < 1300 ? clamp(Math.atan2(p.y - gy, Math.abs(lx)), 0.02, 0.78) : 0.1; u.el += clamp(e - u.el, -0.35 * dt, 0.35 * dt); if (u.ch > 0) lit = u; }
       if (lit) { lit.ch -= dt; lit.gl = clamp(1 - lit.ch / 0.9, 0, 1); if (lit.ch <= 0) { lit.gl = 0; wsFire(t, S, lit, dr); } }   // 쏘기 직전에 포구가 달아오른다: 이때 방향을 틀면 피한다
       else { t.mcd -= dt; if (t.mcd <= 0 && air) { const c = t.tur.filter(u => u.alive && Math.abs(u.az) > 0.8 && Math.hypot(p.x - t.x - u.x * dr, p.y - u.y) < 1100 && Math.hypot(p.x - t.x - u.x * dr, p.y - u.y) > 220 && Math.atan2(p.y - u.y, Math.abs(p.x - t.x - u.x * dr)) < 0.85); if (c.length) { const u = c[Math.floor(Math.random() * c.length)]; u.ch = 0.9; t.mcd = (5 + Math.random() * 3) * (S.c === 'dd' ? 1.8 : 1); } else t.mcd = 0.5; } } }
-    if (t.pls.length) { const h = S.L / 2, end = S.fd ? S.fd[1] - 4 : h - 6; t.lcd -= dt; if (t.lcd <= 0 && !S.fd && air && D0 < 1700 && !t.pls.some(q => q.st === 'roll')) { const q = t.pls.filter(o => o.st === 'park').sort((a, b) => b.x - a.x)[0]; if (q) { q.st = 'roll'; t.lcd = 9 + Math.random() * 5; } }   // 뱃머리 쪽 비행기부터 한 대씩 발진
-      for (const q of t.pls) if (q.st === 'roll') { q.v += (4 + q.v * 0.2) * dt * 3; q.x += q.v * dt; if (q.x > end) { q.st = 'gone'; spawnEnemy(wsPl(), t.x + q.x * dr, q.y + 3); const e = ENE[ENE.length - 1]; e.h = dr > 0 ? 0.1 : Math.PI - 0.1; e.v = Math.max(55, q.v); e.tm = 0; } } }
+    if (t.pls.length) { const h = S.L / 2, end = S.fd ? S.fd[1] - 4 : h - 6; t.lcd -= dt; if (t.lcd <= 0 && !S.fd && air && D0 < 2400) {   // 뱃머리 쪽 비행기부터 3~4대가 연달아 발진한다. 하늘에 적기가 너무 많으면 다음 편대는 기다린다
+        const q = t.pls.filter(o => o.st === 'park').sort((a, b) => b.x - a.x)[0], up = ENE.filter(e => !e.dead).length + t.pls.filter(o => o.st === 'roll').length, L9 = opL((G.cur && G.cur.lvl) || 1);
+        if (q && !(t.grp > 0) && up < 2) t.grp = L9 >= 10 ? 4 : 3;
+        if (q && t.grp > 0) { q.st = 'roll'; t.grp--; t.lcd = t.grp > 0 && t.pls.some(o => o.st === 'park') ? 1.3 + Math.random() * 0.5 : 14 + Math.random() * 5; if (t.lcd > 5) t.grp = 0; } else t.lcd = 1; }
+      for (const q of t.pls) if (q.st === 'roll') { q.v += (4 + q.v * 0.2) * dt * 3; q.x += q.v * dt; if (q.x > end) { q.st = 'gone'; spawnEnemy(wsPl(), t.x + q.x * dr, q.y + 3); const e = ENE[ENE.length - 1]; { const cl = 0.08 + (t.pls.indexOf(q) % 3) * 0.07; e.h = dr > 0 ? cl : Math.PI - cl; } e.v = Math.max(55, q.v); e.tm = 0; } } }
   }
   for (let i = WCOL.length - 1; i >= 0; i--) { const q = WCOL[i]; q.t += dt; if (q.t > 3.4) { WCOL.splice(i, 1); continue; } if (!q.hit && p.mode === 'air' && q.t < 1.7 && Math.abs(p.x - q.x) < 11 && p.y < colH(q)) { q.hit = true; hurt(8, 'Flew into a wall of water thrown up by battleship guns.'); p.vy += 16; G.shk = 5; for (let j = 0; j < 14; j++) FX.push({ k: 'splash', x: p.x + (Math.random() - 0.5) * 12, y: p.y + (Math.random() - 0.5) * 8, vx: p.vx * 0.3 + (Math.random() - 0.5) * 30, vy: 10 + Math.random() * 20, life: 0.8, t: 0 }); } }
   for (let i = WSH.length - 1; i >= 0; i--) { const q = WSH[i]; q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t > 0 && q.y > 0) continue; WSH.splice(i, 1); if (q.y < 12 && gh(q.x) <= 0.3) { WCOL.push({ x: q.x, t: 0, s: 0.9 + Math.random() * 0.35 }); FX.push({ k: 'rip', x: q.x, y: 0, vx: 0, vy: 0, life: 1.8, t: 0, s: 34 }); sfx('boom', { k: 'bomb', r: 18, sea: true, x: q.x }); if (Math.abs(q.x - p.x) < 160) G.shk = Math.max(G.shk || 0, 2.5); continue; }   // 바다에 떨어진 주포탄: 거대한 물기둥
@@ -3052,7 +3063,12 @@ function wsFire(t, S, u, dr) {   // 주포 일제 사격
 }
 function drawWsShells(c) { if (WCOL.length) world(0, 0, () => drawWCol(c)); for (const q of WSH) { const X = sx(q.x), Y = sy(q.y), v = Math.hypot(q.vx, q.vy) || 1, L = 16 * cam.z; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const [w, f] of [[3.4, 'rgba(255,120,40,0.4)'], [1.4, '#ffe9b8']]) { c.strokeStyle = f; c.lineWidth = Math.max(w * 0.7, w * 0.55 * cam.z); c.beginPath(); c.moveTo(X - q.vx / v * L, Y + q.vy / v * L); c.lineTo(X, Y); c.stroke(); } c.restore(); } }
 function wsHpBar(c, t) {   // 배 이름과 체력바
-  const S = WS[t.type], X = clamp(sx(t.x), 120, W - 120), top = S.c === 'cv' ? S.D + (S.isl ? S.isl.h * 1.3 : 14) : 13 + S.pag.h + 10, Y = Math.max(74, sy(top) - 6), fr = clamp(t.hp / t.hp0, 0, 1), bw = 170; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + S.L / 2) return; c.save(); c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,20,0.85)'; const nm = LANG === 'ko' ? S.k : S.n; c.strokeText(nm, X, Y - 5); c.fillStyle = '#fff'; c.fillText(nm, X, Y - 5); c.fillStyle = 'rgba(8,12,20,0.75)'; c.beginPath(); c.roundRect(X - bw / 2 - 2, Y, bw + 4, 11, 5); c.fill(); t.hv = t.hv === undefined ? fr : Math.max(fr, t.hv - 0.006); c.fillStyle = '#ffe9b0'; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * t.hv), 7, 3.5); c.fill(); const l = c.createLinearGradient(0, Y, 0, Y + 11); l.addColorStop(0, '#ff8a6a'); l.addColorStop(1, '#c92a1e'); c.fillStyle = l; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * fr), 7, 3.5); c.fill(); c.restore();
+  const S = WS[t.type], X = clamp(sx(t.x), 120, W - 120), top = S.c === 'cv' ? S.D + (S.isl ? S.isl.h * 1.3 : 14) : 13 + S.pag.h + 10, Y = Math.max(74, sy(top) - 6), fr = clamp(t.hp / t.hp0, 0, 1), bw = 170; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + S.L / 2) return; c.save(); c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,20,0.85)'; const lf = wsLeft(t), nm = (LANG === 'ko' ? S.k : S.n) + (lf ? (LANG === 'ko' ? ' · 남은 유닛 ' : ' · units left ') + lf : ''); c.strokeText(nm, X, Y - 5); c.fillStyle = '#fff'; c.fillText(nm, X, Y - 5); c.fillStyle = 'rgba(8,12,20,0.75)'; c.beginPath(); c.roundRect(X - bw / 2 - 2, Y, bw + 4, 11, 5); c.fill(); t.hv = t.hv === undefined ? fr : Math.max(fr, t.hv - 0.006); c.fillStyle = '#ffe9b0'; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * t.hv), 7, 3.5); c.fill(); const l = c.createLinearGradient(0, Y, 0, Y + 11); l.addColorStop(0, '#ff8a6a'); l.addColorStop(1, '#c92a1e'); c.fillStyle = l; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * fr), 7, 3.5); c.fill();
+  if (lf && fr < 0.4) {   // 배가 거의 부서졌으면 아직 남은 유닛을 빨간 화살표로 짚어 준다
+    const dr = wsDr(t), k = 3 * Math.sin(performance.now() / 160), mk = (x, y) => { const X2 = sx(t.x + x * dr), Y2 = sy(y) - 6 + k; c.beginPath(); c.moveTo(X2 - 7, Y2 - 10); c.lineTo(X2 + 7, Y2 - 10); c.lineTo(X2, Y2); c.closePath(); c.fill(); c.stroke(); };
+    c.fillStyle = '#ff4a3a'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; for (const g of t.guns) if (g.alive) mk(g.lx, g.y + 5); for (const u of t.tur) if (u.alive) mk(u.x, u.y + 9); for (const q of t.pls) if (q.st === 'park' || q.st === 'roll') mk(q.x, q.y + 7);
+  }
+  c.restore();
 }
 const userShipKeys = () => Object.keys(USHIP);
 function injectShips(list, seed) {   // 내가 만든 배를 지도에 무작위로 섞는다 (같은 종류의 배 자리에만)
@@ -4972,7 +4988,9 @@ function applyDmg(t, d) {
   t.hitAt = G.t;   // 맞으면 잠깐 체력바를 보여 준다
   if (t.boss && d >= 3 && FLOATS.length < 40) { const B = BOSSES[t.bk]; FLOATS.push({ x: t.x + (Math.random() - 0.5) * B.w * 1.4, y: t.y + B.h * (0.5 + Math.random() * 0.6), text: String(Math.round(d)), col: d >= 15 ? '#ffb84a' : '#ffe8d0', t: 0, life: 0.9 }); }   // 보스 피해 숫자
   if (t.type === 'cave' && !isOpen(t)) d *= 0.15;
-  t.hp -= d * dmgBuf(); if (t.hp > 0) return;
+  if (WS[t.type]) { const n = wsLeft(t); t.hp -= d * dmgBuf() * (n ? 1 : 1.5); if (n && t.hp < wsFloor(t)) t.hp = wsFloor(t); if (t.hp > 0) return; }
+  else t.hp -= d * dmgBuf();
+  if (t.hp > 0) return;
   if (t.type === 'barracks' && t.crew > 0) { t.exitQ = Math.min(10, t.crew); t.exitT = G.t + 4; t.crew = 0; }   // 막사가 부서지고 4초 뒤부터 안에 있던 병사가 1초에 한 명씩 뛰쳐나온다   // 막사가 부서지면 안에 있던 병사(5~10명)가 모두 뛰쳐나와 섬을 떠돈다
   t.crew = 0;
   if (t.type === 'bunker' && t.inside > 0) { t.inside = 0; t.repT = 0; }   // 수리하러 들어간 병사는 벙커와 함께 죽는다 (병사가 나오는 건 막사뿐)
@@ -6761,13 +6779,18 @@ function aceTasks() {   // 부술 것들: 건물·포, 활주로에 대기 중�
   }
   return L;
 }
-function wsTasks(t, L) {   // 군함: 갑판의 비행기 → 살아 있는 주포탑 → 선체 순서로 노린다
-  const S = WS[t.type], dr = wsDr(t), A = t._as || (t._as = []); let n = 0; const add = (x, y, w, h, pr, v) => { const q = A[n] || (A[n] = { t }); n++; q.x = t.x + x * dr; q.y = y; q.w = w; q.h = h; q.hp = t.hp; q.pr = pr; q.vx = v || 0; L.push(q); };
-  for (const q of t.pls) if (q.st === 'park' || q.st === 'roll') add(q.x, 4, 18, q.y, 3, q.v * dr); for (const u of t.tur) if (u.alive) add(u.x, 4, u.k === 't3' ? 32 : 22, u.y + 3, 2.6); for (let i = -2; i <= 2; i++) add(i * S.L * 0.19, 0, S.L * 0.19, S.c === 'cv' ? S.D : 11, 1.4);
+function wsTasks(t, L) {   // 군함: 갑판의 비행기 → 살아 있는 포탑과 대공포 → (다 부순 뒤) 선체 순서로 노린다
+  const S = WS[t.type], dr = wsDr(t), A = t._as || (t._as = []), R = RK(), left = wsLeft(t), low = t.hp <= wsFloor(t) * 1.5, es = S.c === 'dd' ? 1.2 : 0; let n = 0;
+  const add = (x, y, w, h, pr, v, kr, hp) => { const q = A[n] || (A[n] = { t }); n++; q.x = t.x + x * dr; q.y = y; q.w = w; q.h = h; q.hp = hp || t.hp; q.pr = pr - es; q.vx = v || 0; q.kr = kr || 0; L.push(q); };   // kr: 로켓이 이 거리 안에 떨어지면 부서진다
+  for (const q of t.pls) if (q.st === 'park' || q.st === 'roll') add(q.x, q.y - 2, 14, 7, 3, q.v * dr, R.r + 5, 1);
+  for (const u of t.tur) if (u.alive) add(u.x, u.y, 12, 7, 2.6, 0, (u.k === 't3' ? 18 : u.k === 't2' ? 15 : 13) + R.r * 0.45 - 6, R.mul > 0.5 ? 1 : u.hp);
+  for (const g of t.guns) if (g.alive) add(g.lx, g.y - 2, 6, 6, 2.1, 0, R.r * 0.8 + 6, 1);
+  if (!left || low) for (let i = -2; i <= 2; i++) add(i * S.L * 0.19, 0, S.L * 0.19, S.c === 'cv' ? S.D : 11, 2.4, 0, 0, left ? 1 : 0);   // 거의 부서진 배는 어디를 맞혀도 유닛이 하나씩 터진다
 }
 function aceRkDmg(q, x, y) {   // (x, y)에서 터진 로켓이 이 목표에 주는 피해
   const R = RK(), r = R.r;
   if (q.parked) return Math.hypot(q.x - x, (q.y + 3 - y) * 0.7) <= r + 3 ? 1 : 0;
+  if (q.kr) return Math.abs(q.x - x) < q.kr && q.y + 2 - y < 11 && y - q.y < 60 ? 1 : 0;   // 군함 위의 유닛
   if (q.o) return Math.abs(q.x - x) < r + 1 && Math.abs(q.y - y) < r + 6 ? 1 : 0;
   const dx = Math.max(0, Math.abs(x - q.x) - q.w / 2), dy = y < q.y ? q.y - y : y > q.y + q.h ? y - q.y - q.h : 0, d = Math.hypot(dx, dy); if (d > r - 0.5) return 0;
   return (DMG.rocket[q.t.type] ?? 8) * 3 * R.mul * aiWarK() * enK(RKid()) * (d <= 2.5 ? 1 : 1 - 0.6 * d / r);
@@ -6850,7 +6873,7 @@ function acePilot(D, dt, K, auto) {
   // 쏘기: 예상 낙하점에서 아직 부술 것이 있는 목표가 충분히 다치면 쏜다
   if (!shot && !fire && rk > 0 && im && !im.none && G.t >= p.rkT && !(p.turn > 0)) for (const q of live) if (q.need > 0) {
     const x0 = q.x; if (q.vx) q.x += q.vx * im.t; const d = aceRkDmg(q, im.x, im.y); q.x = x0; if (d <= 0) continue;
-    const full = q.t ? (DMG.rocket[q.t.type] ?? 8) * 3 * RK().mul * aiWarK() * enK(RKid()) : 1; if (q.o && bl) continue; if (d >= Math.min(q.need, full * 0.7)) { if (!(im.tree === undefined ? im.tree = aceTree(im) : im.tree) || Math.abs(im.x - p.x) < 420 || rk > live.length * 1.5 + 2) shot = true; break; } }
+    const full = q.kr ? 1 : q.t ? (DMG.rocket[q.t.type] ?? 8) * 3 * RK().mul * aiWarK() * enK(RKid()) : 1; if (q.o && bl) continue; if (d >= Math.min(q.need, full * 0.7)) { if (!(im.tree === undefined ? im.tree = aceTree(im) : im.tree) || Math.abs(im.x - p.x) < 420 || rk > live.length * 1.5 + 2) shot = true; break; } }
   // 탄 피하기: 곧 내 자리를 지날 탄이 있으면 위아래로 비켜난다. 뒤에서 겨누는 적기가 있으면 계속 흔든다
   const dod = ACE.jink ? aceDodge() : 0;
   if (Math.abs(dod) > 1.2 && !(aimT && shot)) { const s = Math.sign(dod); u = clamp(u * 0.35 + s * Math.min(1, Math.abs(dod) / 4), -1, 1); }

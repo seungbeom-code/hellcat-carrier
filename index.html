@@ -6631,73 +6631,55 @@ function drawHelp(c) {
 }
 // ───────── 엔딩: 마지막 레벨을 깨면 연병장 시상식 (도열한 병사들 앞에서 훈장을 받고 경례) ─────────
 const endClock = () => (performance.now() - (G.endT0 || 0)) / 1000;
-function endPerson(c, x, y, s, o) {   // 정면을 보고 선 군인. y 는 발바닥, 키는 약 60*s. o: { top, pants, hat, sal(0~1 경례), hand{x,y} }
-  const k = o.sal || 0, skin = '#f2c9a0';
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.fillStyle = o.pants; c.fillRect(x - 6 * s, y - 20 * s, 5.2 * s, 18 * s); c.fillRect(x + 0.8 * s, y - 20 * s, 5.2 * s, 18 * s);
-  c.fillStyle = '#1d1a17'; c.fillRect(x - 7 * s, y - 3 * s, 6.6 * s, 3 * s); c.fillRect(x + 0.4 * s, y - 3 * s, 6.6 * s, 3 * s);
-  c.fillStyle = o.top; c.beginPath(); c.roundRect(x - 9 * s, y - 46 * s, 18 * s, 28 * s, 3 * s); c.fill();
-  c.fillStyle = '#3a2e22'; c.fillRect(x - 9 * s, y - 22 * s, 18 * s, 2.4 * s);
-  if (o.braid) { c.fillStyle = '#e8c04a'; c.fillRect(x - 0.6 * s, y - 44 * s, 1.2 * s, 22 * s); c.fillRect(x - 9 * s, y - 45 * s, 18 * s, 1.4 * s); }
-  c.strokeStyle = o.top; c.lineWidth = 4.4 * s;   // 왼팔(화면 오른쪽)은 내린다
-  c.beginPath(); c.moveTo(x + 9 * s, y - 43 * s); c.lineTo(x + 11 * s, y - 24 * s); c.stroke();
-  const sx = x - 9 * s, sy = y - 43 * s; let ex = lerp(x - 11 * s, x - 17 * s, k), ey = lerp(y - 24 * s, y - 47 * s, k), hx = lerp(x - 11.5 * s, x - 5 * s, k), hy = lerp(y - 22 * s, y - 60.5 * s, k);
-  if (o.hand) { hx = o.hand.x; hy = o.hand.y; ex = (sx + hx) / 2 - 2 * s; ey = (sy + hy) / 2 + 4 * s; }
-  c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
-  c.fillStyle = skin; c.beginPath(); c.arc(hx, hy, 2.3 * s, 0, 7); c.fill(); c.beginPath(); c.arc(x + 11 * s, y - 22.5 * s, 2.3 * s, 0, 7); c.fill();
-  c.beginPath(); c.arc(x, y - 52 * s, 6 * s, 0, 7); c.fill();
-  if (s > 0.85) { c.fillStyle = '#2a2a2a'; c.fillRect(x - 2.8 * s, y - 52.5 * s, 1.1 * s, 1.1 * s); c.fillRect(x + 1.7 * s, y - 52.5 * s, 1.1 * s, 1.1 * s); }
-  const hy0 = y - 52 * s;
-  if (o.hat === 'army') { c.fillStyle = o.cap || '#6d6340'; c.beginPath(); c.roundRect(x - 6.6 * s, hy0 - 8.2 * s, 13.2 * s, 5 * s, 1.6 * s); c.fill(); c.fillStyle = '#3a3220'; c.fillRect(x - 7 * s, hy0 - 3.6 * s, 14 * s, 1.4 * s); }
-  else if (o.hat === 'navy') { c.fillStyle = '#f4f4ee'; c.beginPath(); c.ellipse(x, hy0 - 5.4 * s, 7.4 * s, 3.4 * s, 0, 0, 7); c.fill(); c.fillStyle = '#16233a'; c.fillRect(x - 6.2 * s, hy0 - 3.6 * s, 12.4 * s, 1.6 * s); }
-  else if (o.hat === 'helmet') { c.fillStyle = '#9a6b3c'; c.beginPath(); c.arc(x, hy0 - 0.6 * s, 6.8 * s, Math.PI, 0); c.fill(); c.fillStyle = '#6b6f73'; c.fillRect(x - 6.4 * s, hy0 - 4.6 * s, 12.8 * s, 2.4 * s); c.fillStyle = '#bfe3f2'; c.fillRect(x - 5 * s, hy0 - 4.2 * s, 4 * s, 1.8 * s); c.fillRect(x + 1 * s, hy0 - 4.2 * s, 4 * s, 1.8 * s); }
-  else if (o.hat === 'admiral') { c.fillStyle = '#f4f4ee'; c.beginPath(); c.ellipse(x, hy0 - 5.6 * s, 8 * s, 3.6 * s, 0, 0, 7); c.fill(); c.fillStyle = '#16233a'; c.fillRect(x - 6.4 * s, hy0 - 3.8 * s, 12.8 * s, 1.8 * s); c.fillStyle = '#e8c04a'; c.fillRect(x - 2 * s, hy0 - 6.4 * s, 4 * s, 1.6 * s); }
+function flagTex() {   // 성조기 한 장
+  if (TEX.flagUS) return TEX.flagUS; const cv = TEX.flagUS = document.createElement('canvas'); cv.width = 380; cv.height = 208; const g = cv.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f3f0e6' : '#b3202c'; g.fillRect(0, i * 16, 380, 16.5); } g.fillStyle = '#23376b'; g.fillRect(0, 0, 160, 112); g.fillStyle = '#fbfaf2'; for (let r = 0; r < 6; r++) for (let k = 0; k < 8; k++) { const X = 11 + k * 19.6, Y = 11 + r * 18; g.beginPath(); for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.4 : 6; g.lineTo(X + Math.cos(q) * rr, Y + Math.sin(q) * rr); } g.fill(); } const p2 = rngOf(5); for (let i = 0; i < 900; i++) { g.fillStyle = p2() < 0.5 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)'; g.fillRect(p2() * 380, p2() * 208, 8, 1); } return cv;
 }
-function endFlag(c, x, y, w, h, t) {   // 성조기: 깃대 + 펄럭이는 깃발
-  c.fillStyle = '#d8d8d0'; c.fillRect(x - 1.5, y, 3, 235); c.fillStyle = '#e8c04a'; c.beginPath(); c.arc(x, y - 2, 3.6, 0, 7); c.fill();
-  const n = 12, sw = w / n;
-  for (let i = 0; i < n; i++) { const dy = Math.sin(t * 3.2 + i * 0.7) * (1 + i * 0.35); for (let j = 0; j < 7; j++) { c.fillStyle = j % 2 ? '#f4f4ee' : '#c02a2a'; c.fillRect(x + 2 + i * sw, y + 4 + j * (h / 7) + dy, sw + 0.8, h / 7 + 0.5); } }
-  for (let i = 0; i < 5; i++) { const dy = Math.sin(t * 3.2 + i * 0.7) * (1 + i * 0.35); c.fillStyle = '#243f7d'; c.fillRect(x + 2 + i * sw, y + 4 + dy, sw + 0.8, h * 0.54); }
-  c.fillStyle = '#f4f4ee'; for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) c.fillRect(x + 7 + a * 7, y + 10 + b * 9 + Math.sin(t * 3.2 + a * 0.7) * 1.5, 2, 2);
+function bigFlag(c, x, y, w, h, t, base) {   // 깃대와 바람에 물결치는 큰 깃발
+  const l = c.createLinearGradient(x - 3, 0, x + 3, 0); l.addColorStop(0, '#f1e6cf'); l.addColorStop(0.5, '#a89f8f'); l.addColorStop(1, '#4b463f'); c.fillStyle = l; c.fillRect(x - 2.4, y - 6, 4.8, base - y + 6); c.fillStyle = '#e8c04a'; c.beginPath(); c.arc(x, y - 9, 4.6, 0, 7); c.fill(); const F = flagTex(), n = 44;
+  for (let i = 0; i < n; i++) { const u = i / n, A = 7 * Math.pow(u, 0.8), ph = t * 5 - u * 8.5, dy = Math.sin(ph) * A + u * u * 7, sl = Math.cos(ph) * Math.min(1, u * 3); c.drawImage(F, u * 380, 0, 380 / n + 0.5, 208, x + 2 + u * w, y + dy, w / n + 0.6, h); c.fillStyle = sl > 0 ? 'rgba(10,14,40,' + 0.34 * sl + ')' : 'rgba(255,236,200,' + -0.24 * sl + ')'; c.fillRect(x + 2 + u * w, y + dy, w / n + 0.6, h); }
 }
-function drawEnding() {
-  const c = ctx, t = endClock(), HZ = 292, hash = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
-  c.save(); c.textAlign = 'left';
-  const sky = c.createLinearGradient(0, 0, 0, HZ); sky.addColorStop(0, '#2f5d96'); sky.addColorStop(0.62, '#e9a56f'); sky.addColorStop(1, '#f6d7a0'); c.fillStyle = sky; c.fillRect(-OX, -OY, VW, HZ + OY);
-  c.fillStyle = 'rgba(255,236,170,0.45)'; c.beginPath(); c.arc(190, 262, 62, 0, 7); c.fill(); c.fillStyle = 'rgba(255,240,190,0.95)'; c.beginPath(); c.arc(190, 262, 34, 0, 7); c.fill();
-  c.fillStyle = '#6f94bd'; c.fillRect(-OX, HZ - 20, VW, 20);   // 먼 바다와 항모 실루엣
-  c.fillStyle = '#2c3f5a'; c.fillRect(600, HZ - 32, 230, 12); c.fillRect(700, HZ - 50, 22, 18); c.fillRect(708, HZ - 62, 3, 12); c.fillRect(330, HZ - 28, 110, 8); c.fillRect(372, HZ - 40, 12, 12);
-  c.fillStyle = '#b7aa8a'; c.fillRect(-OX, HZ, VW, H + OY - HZ);   // 연병장
-  for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.05)'; c.fillRect(-OX, HZ + i * 28, VW, 28); }
-  // 뒤 현수막
-  c.fillStyle = '#d8d8d0'; c.fillRect(326, 130, 4, 170); c.fillRect(630, 130, 4, 170);
-  c.fillStyle = '#17315e'; c.fillRect(330, 130, 300, 96); c.strokeStyle = '#e8c04a'; c.lineWidth = 3; c.strokeRect(335, 135, 290, 86);
-  c.textAlign = 'center'; c.fillStyle = '#f2d36b'; c.font = '800 24px system-ui,sans-serif'; c.fillText(LANG === 'ko' ? '푸른날개' : 'BLUE WINGS', 480, 188); c.font = '700 12px system-ui,sans-serif'; c.fillStyle = '#cfd9e8'; c.fillText('★  1 9 4 2  ★', 480, 212);
-  endFlag(c, 150, 62, 118, 70, t); endFlag(c, 810, 62, 118, 70, t);
-  // 도열한 병사들: 뒷줄부터 (앞줄일수록 크다), 가운데는 시상대 자리
-  const sal = (i) => clamp((t - 3.4 - hash(i) * 0.4) / 0.35, 0, 1);
-  let id = 0;
-  for (let r = 0; r < 5; r++) {
-    const s = 0.52 + r * 0.13, y = HZ + 22 + r * 40, step = 25 * s + 6;
-    for (const [x0, x1] of [[26, 392], [568, 934]]) for (let x = x0 + (r % 2) * step / 2; x < x1; x += step) { id++; const army = (Math.floor(x / step) + r) % 2 === 0; endPerson(c, x, y, s, army ? { top: '#8e8458', pants: '#6e6644', hat: 'army', sal: sal(id) } : { top: '#eceff1', pants: '#d4d9de', hat: 'navy', sal: sal(id) }); }
-  }
-  // 시상대
-  c.fillStyle = '#9b947f'; c.fillRect(398, 404, 164, 64); c.fillStyle = '#d9d4c2'; c.fillRect(404, 380, 152, 86); c.fillStyle = '#efe9d6'; c.fillRect(398, 374, 164, 10); c.fillStyle = '#8a8470'; c.fillRect(404, 460, 152, 6);
-  c.fillStyle = '#e8c04a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 7 : 16; c.lineTo(480 + Math.cos(a) * rr, 424 + Math.sin(a) * rr); } c.closePath(); c.fill();
-  // 조종사와 제독
-  const k = clamp((t - 1.4) / 1.1, 0, 1), pin = t > 2.6, pr = { top: '#3f72b8', pants: '#2a4d84', hat: 'helmet', sal: sal(9999) };
-  endPerson(c, 452, 376, 1.28, pr);
-  const ax = 528, ay = 376, as = 1.28, handX = lerp(ax - 9 * as - 14, 452 + 3 * as, k), handY = lerp(ay - 36 * as, 376 - 38 * as, k);
-  endPerson(c, ax, ay, as, { top: '#f2f4f6', pants: '#e3e7ea', hat: 'admiral', braid: true, hand: pin ? undefined : { x: handX, y: handY }, sal: pin ? clamp((t - 3.6) / 0.35, 0, 1) : 0 });
-  c.fillStyle = '#e8c04a'; c.fillRect(452 - 4.5 * 1.28, 376 - 56 * 1.28, 9 * 1.28, 1.5);   // 조종사 목도리 대신 헬멧 끈은 생략, 군장 견장
-  c.fillStyle = '#f4f4ee'; c.fillRect(452 - 6 * 1.28, 376 - 46 * 1.28, 12 * 1.28, 2.4 * 1.28);   // 흰 목도리
-  const mx = pin ? 452 + 4.6 * 1.28 : handX, my = pin ? 376 - 36 * 1.28 : handY + 2;   // 훈장: 제독 손에서 가슴으로
-  if (t > 1.3) { c.fillStyle = '#243f7d'; c.fillRect(mx - 2.4, my - 8, 4.8, 8); c.fillStyle = '#c02a2a'; c.fillRect(mx - 0.8, my - 8, 1.6, 8); c.fillStyle = '#e8c04a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.8 : 6.4; c.lineTo(mx + Math.cos(a) * rr, my + 3 + Math.sin(a) * rr); } c.closePath(); c.fill(); if (pin) { c.fillStyle = 'rgba(255,240,170,' + (0.35 + 0.25 * Math.sin(t * 6)) + ')'; c.beginPath(); c.arc(mx, my + 3, 11, 0, 7); c.fill(); } }
-  // 꽃종이
-  if (t > 3.2) for (let i = 0; i < 80; i++) { const sp = 40 + hash(i + 1) * 50, y = ((t - 3.2) * sp + hash(i + 5) * 600) % 560 - 20, x = (hash(i + 9) * 960 + Math.sin(t * 2 + i) * 20 + 960) % 960; c.fillStyle = ['#f2d36b', '#e04040', '#4f8fe0', '#f4f4ee'][i % 4]; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillRect(-3, -1.5, 6, 3); c.restore(); }
+const endDeck = () => { if (TEX.endDk) return TEX.endDk; const cv = TEX.endDk = document.createElement('canvas'); cv.width = 1500; cv.height = 380; const g = cv.getContext('2d'), R = rngOf(77), l = g.createLinearGradient(0, 0, 0, 380); l.addColorStop(0, '#7f7f86'); l.addColorStop(0.25, '#59606d'); l.addColorStop(1, '#2b323f'); g.fillStyle = l; g.fillRect(0, 0, 1500, 380);   // 원근이 있는 나무 갑판
+  const Y = i => 380 * Math.pow(i / 26, 1.7); for (let i = 0; i < 26; i++) { const y0 = Y(i), y1 = Y(i + 1), h = y1 - y0, L = 26 + h * 13; g.fillStyle = 'rgba(' + (R() < 0.5 ? '255,226,190,' : '8,14,30,') + (0.03 + R() * 0.07) + ')'; g.fillRect(0, y0, 1500, h); for (let x = -R() * L; x < 1500; x += L * (0.8 + R() * 0.4)) { g.fillStyle = R() < 0.5 ? 'rgba(255,220,180,' + R() * 0.07 + ')' : 'rgba(6,10,22,' + R() * 0.12 + ')'; g.fillRect(x, y0, L, h); g.fillStyle = 'rgba(8,12,22,0.5)'; g.fillRect(x, y0, Math.max(0.6, h * 0.05), h); g.beginPath(); g.arc(x + 3 + h * 0.2, y0 + h * 0.3, Math.max(0.4, h * 0.045), 0, 7); g.arc(x + 3 + h * 0.2, y0 + h * 0.72, Math.max(0.4, h * 0.045), 0, 7); g.fill(); } for (let k = 0; k < 70; k++) { g.fillStyle = R() < 0.5 ? 'rgba(0,0,10,0.09)' : 'rgba(255,230,200,0.06)'; g.fillRect(R() * 1500, y0 + R() * h, 20 + R() * 120, Math.max(0.5, h * 0.04)); } g.fillStyle = 'rgba(6,10,20,0.62)'; g.fillRect(0, y1 - Math.max(0.7, h * 0.06), 1500, Math.max(0.7, h * 0.06)); g.fillStyle = 'rgba(255,226,190,0.12)'; g.fillRect(0, y0, 1500, Math.max(0.5, h * 0.03)); }
+  return cv; };
+function endMan(c, x, y, k, dir, o, P) { c.save(); c.translate(x, y); c.scale(k, -k); c.translate(0, -DECK_Y); drawMan(c, { x: 0, z: 0, S: 1.25, dir, col: o.col, hat: o.hat, P, v: 0, r: o.r || 0, act: 'idle', wind: 0.6 }); c.restore(); }
+function endStage(c, t, pose) {   // 시상대, 조종사와 제독, 훈장
+  const X = 480, Y = 402, W2 = 88, hh = 34, l = c.createLinearGradient(0, Y - hh, 0, Y); l.addColorStop(0, '#6c5236'); l.addColorStop(1, '#3a2a1b'); c.save(); c.translate(X, Y); c.scale(W2 * 1.25, 9); c.globalAlpha = 0.8; c.drawImage(glowTex('hgs', '0,0,0'), -1, -1, 2, 2); c.restore(); c.fillStyle = l; c.fillRect(X - W2, Y - hh, W2 * 2, hh); for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(X - W2 + i * W2 / 4.5, Y - hh, 1.2, hh); } c.fillStyle = '#b99563'; c.fillRect(X - W2 - 4, Y - hh - 5, W2 * 2 + 8, 6); c.fillStyle = 'rgba(255,226,170,0.7)'; c.fillRect(X - W2 - 4, Y - hh - 5, W2 * 2 + 8, 1.4);
+  for (let i = 0; i < 4; i++) { const x = X - W2 + (i + 0.5) * W2 / 2, w = W2 / 4; for (const [r, col] of [[1, '#b3202c'], [0.72, '#f3f0e6'], [0.44, '#23376b']]) { c.fillStyle = col; c.beginPath(); c.ellipse(x, Y - hh + 1, w * r, (hh - 9) * r, 0, 0, Math.PI); c.fill(); } for (let k = 1; k < 6; k++) { const q = Math.PI * k / 6; c.strokeStyle = 'rgba(0,0,20,0.22)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, Y - hh + 1); c.lineTo(x + Math.cos(q) * w, Y - hh + 1 + Math.sin(q) * (hh - 9)); c.stroke(); } }
+  const k = 17.5, y = Y - hh - 4, q = clamp((t - 1.4) / 1.1, 0, 1), e = q * q * (3 - 2 * q), pin = t > 2.9, st = pin ? clamp((t - 2.9) / 0.6, 0, 1) : 0, ax = lerp(X + 62, X + 23, e) + 16 * st, wk = q > 0 && q < 1; endMan(c, X - 26, y, k, 1, { col: 'khaki', r: 1 }, pose(9999, true));
+  const P = wk ? crewGait({ gp: t * 1.5 % 1 }, 2.6)[0] : pose(9998, true); if (!pin || st < 1) { const r = (1 - st) * clamp((t - 1.6) / 0.6, 0, 1); P[10] += (1.42 - P[10]) * r; P[11] += (0.12 - P[11]) * r; } endMan(c, ax, y, k, -1, { col: 'white', hat: 'cap', r: 2 }, P);
+  const mx = pin ? X - 20.5 : ax - 38, my = pin ? y - 52 : y - 57; if (t > 1.7) { c.fillStyle = '#23376b'; c.fillRect(mx - 1.9, my - 7, 3.8, 7); c.fillStyle = '#b3202c'; c.fillRect(mx - 0.6, my - 7, 1.2, 7); c.fillStyle = '#f0c850'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.9 : 4.6; c.lineTo(mx + Math.cos(a) * rr, my + 2.6 + Math.sin(a) * rr); } c.fill(); if (pin) { const f = Math.max(0.35, 1 - (t - 2.9) * 0.8) * (0.8 + 0.2 * Math.sin(t * 5)), r = 26 * f; c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowTex('medal', '255,226,140'), mx - r, my + 2 - r, r * 2, r * 2); c.restore(); } }
+}
+function drawEnding() {   // 마지막 미션을 깬 뒤: 노을 진 항공모함 갑판에서 훈장 수여식 → 경례 → 환호와 축하 비행
+  const c = ctx, t = endClock(), HZ = 236, DK = 286, hash = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, tn0 = G.cur && G.cur.tint, gt = G.t;
+  c.save(); c.textAlign = 'left'; if (G.cur) G.cur.tint = 'dusk'; G.t = t;
+  try {
+    const sky = c.createLinearGradient(0, -OY, 0, HZ); sky.addColorStop(0, '#3b4684'); sky.addColorStop(0.5, '#a86f86'); sky.addColorStop(0.82, '#f0a062'); sky.addColorStop(1, '#ffd394'); c.fillStyle = sky; c.fillRect(-OX, -OY, VW, HZ + OY + 2);
+    const SX = 226, SY = HZ - 34; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85; c.drawImage(glowTex('esun', '255,190,110'), SX - 330, SY - 330, 660, 660); c.restore(); c.fillStyle = 'rgba(255,246,216,0.97)'; c.beginPath(); c.arc(SX, SY, 27, 0, 7); c.fill();
+    farShapes(); for (const [i, x, y, w] of [[0, 90, 96, 250], [1, 700, 120, 300], [2, 420, 176, 170], [3, 900, 190, 190], [4, -60, 186, 180], [1, 1060, 90, 260]]) { const cv = cloudSprite(FCL[i], 'dusk'), W2 = w, X = -OX - 200 + (((x + t * (2 + w * 0.012) + 200 + OX) % (VW + 400)) + VW + 400) % (VW + 400); c.globalAlpha = 0.88; c.drawImage(cv, X - W2 / 2, y - W2 * cv.height / cv.width / 2, W2, W2 * cv.height / cv.width); } c.globalAlpha = 1;
+    { const sea = c.createLinearGradient(0, HZ, 0, DK + 14); sea.addColorStop(0, '#c98f6c'); sea.addColorStop(0.3, '#5d6f86'); sea.addColorStop(1, '#23435f'); c.fillStyle = sea; c.fillRect(-OX, HZ, VW, DK - HZ + 20); c.save(); c.beginPath(); c.rect(-OX, HZ, VW, DK - HZ + 6); c.clip(); drawSeaWaves(c, HZ, SX); c.restore(); }
+    for (const [k, x, s] of [[1, 790, 1.75], [0, 610, 1.3], [2, 60, 1.5], [0, 960, 1.2]]) { c.save(); c.beginPath(); c.rect(x - 130, HZ - 120, 260, 120.6); c.clip(); c.translate(x - t * 0.8, HZ + 1); c.scale(s, -s); mipDraw(c, escSp(k, 'dusk')); c.restore(); }
+    // 축하 비행: 다섯 대가 연기를 끌며 지나간다
+    for (const T0 of [5.2, 15]) { const u = t - T0; if (u < 0 || u > 9) continue; for (const [dx, dy] of [[0, 0], [-46, -15], [-46, 17], [-92, -30], [-92, 34]]) { const x = -OX - 60 + u * 175 + dx, y = 138 + dy + Math.sin(u * 1.4 + dx) * 2; const l = c.createLinearGradient(x - 330, 0, x - 10, 0), col = dy === 0 ? '255,255,255' : dy < 0 ? '232,70,60' : '80,130,230'; l.addColorStop(0, 'rgba(' + col + ',0)'); l.addColorStop(1, 'rgba(' + col + ',0.62)'); c.fillStyle = l; c.beginPath(); c.moveTo(x - 8, y - 1); c.quadraticCurveTo(x - 160, y - 4 + Math.sin(t * 2 + dx) * 2, x - 330, y - 9); c.lineTo(x - 330, y + 9); c.quadraticCurveTo(x - 160, y + 4 + Math.sin(t * 2 + dx) * 2, x - 8, y + 1); c.fill(); c.save(); c.translate(x, y); c.scale(2, -2); apSide(c, FLK()); drawPropBlur(c); c.restore(); } }
+    // 갑판
+    c.drawImage(endDeck(), -OX, DK, VW, H + OY - DK); { const g = c.createRadialGradient(SX, DK, 10, SX, DK, 420); g.addColorStop(0, 'rgba(255,186,110,0.5)'); g.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = g; c.fillRect(-OX, DK, VW, H + OY - DK); } c.fillStyle = '#1d2430'; c.fillRect(-OX, DK - 2, VW, 4); c.fillStyle = 'rgba(255,210,150,0.6)'; c.fillRect(-OX, DK - 3, VW, 1.2);
+    for (let x = -OX - (-OX % 38); x < -OX + VW; x += 38) { c.fillStyle = '#2a323e'; c.fillRect(x, DK - 17, 1.8, 16); } c.fillStyle = 'rgba(42,50,62,0.9)'; c.fillRect(-OX, DK - 17, VW, 1.3); c.fillRect(-OX, DK - 9, VW, 1);
+    bigFlag(c, 262, 92, 150, 82, t, DK + 16); bigFlag(c, 706, 92, 150, 82, t + 1.7, DK + 16);
+    // 내 비행기
+    { const k = 15.5, X = 474, Y = 348; c.save(); c.translate(X, Y); c.scale(176, 11); c.globalAlpha = 0.8; c.drawImage(glowTex('hgs', '0,0,0'), -1, -1, 2, 2); c.restore(); c.save(); c.translate(X, Y); c.scale(k, -k); c.translate(0, WH); c.rotate(0.2); drawPlane({ gear: 1, flaps: 0, hook: 0, thr: 0, pal: myPal(), rk: 0 }); c.restore(); }
+    // 도열한 승무원: 먼저 차렷, 훈장을 달면 경례, 그다음 환호
+    const CH = 7.4, COL = ['blue', 'white', 'yellow', 'green', 'khaki', 'red', 'brown'];
+    const sal = i => clamp((t - 3.4 - hash(i) * 0.35) / 0.3, 0, 1) * clamp((CH + hash(i * 3) * 0.7 - t) / 0.3, 0, 1), pose = (i, never) => { const k = sal(i), P = POSE(1.56 + 0.012 * Math.sin(t * 1.6 + i), 0, -0.03, 0, [0.1, 0], [-0.06, 0], [1.62 * k + 0.05, 2.15 * k + 0.12], [0.02, 0.1]); const q = never ? 0 : clamp((t - CH - 0.3 - hash(i * 3) * 0.9) / 0.4, 0, 1); if (q > 0) { const C = (hash(i * 7) < 0.7 ? CACT.cheer : CACT.wave)(t * (0.8 + hash(i) * 0.35), i * 1.7); for (let j = 0; j < 15; j++) P[j] += (C[j] - P[j]) * q; } return P; };
+    const Q = G.endQ || (G.endQ = { n: 0, L: [] }), qs = Math.min(RS, 1.6), qw = Math.ceil(VW / 2 * qs), qh = Math.ceil(210 * qs), QY = 286; Q.n++;   // 관중은 왼쪽·오른쪽을 번갈아 따로 그려 둔다 (휴대폰에서 가볍게)
+    for (let sd = 0; sd < 2; sd++) { let q = Q.L[sd]; const nw = !q || q.width !== qw || q.height !== qh; if (nw) { q = Q.L[sd] = document.createElement('canvas'); q.width = qw; q.height = qh; } if (nw || Q.n % 6 === sd * 3) { const g = q.getContext('2d'), X0 = sd ? 480 : -OX, d = sd ? -1 : 1; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, qw, qh); g.setTransform(qs, 0, 0, qs, -X0 * qs, -QY * qs); for (let r = 0; r < 4; r++) { const k = 8.4 + r * 2.5, y = 324 + r * r * 4 + r * 28, st = k * 2.5, edge = 142 + r * 14; let j = 0; for (let x = 480 - d * edge; d > 0 ? x > -OX - 10 : x < -OX + VW + 10; x -= d * st) { j++; const id = r * 200 + sd * 100 + j, col = COL[(j + r * 2) % 7], hat = col === 'white' ? 'dixie' : col === 'khaki' ? 'cap' : col === 'blue' && r % 2 ? 'dixie' : undefined; endMan(g, x + (r % 2) * d * st * 0.5, y, k, d, { col, hat, r: id }, pose(id)); } } } c.drawImage(q, sd ? 480 : -OX, QY, VW / 2, 210); }
+    endStage(c, t, pose);
+    // 던져 올린 흰 모자
+    if (t > CH + 0.6) for (let i = 0; i < 26; i++) { const u = ((t - CH - 0.6 - hash(i * 5) * 1.4) % 3.4), a = Math.floor((t - CH - 0.6 - hash(i * 5) * 1.4) / 3.4); if (u < 0 || u > 2.1 || a > 2) continue; const x = 20 + hash(i * 11 + a) * 920 + (hash(i) - 0.5) * 60 * u, y = 372 + hash(i * 2) * 60 - (210 + hash(i * 13) * 90) * u + 140 * u * u; if (Math.abs(x - 480) < 90 && y > 300) continue; c.save(); c.translate(x, y); c.rotate(u * (4 + hash(i) * 5)); c.fillStyle = '#f6f4ec'; c.beginPath(); c.ellipse(0, 0, 6.5, 3, 0, 0, 7); c.fill(); c.fillStyle = '#c9c7c0'; c.beginPath(); c.ellipse(0, 1.6, 6.5, 2, 0, 0, 3.15); c.fill(); c.restore(); }
+    if (t > 3.2) for (let i = 0; i < 110; i++) { const sp = 38 + hash(i + 1) * 46, y = -OY - 20 + ((t - 3.2) * sp + hash(i + 5) * 700) % (VH + 40), x = -OX + (hash(i + 9) * VW + Math.sin(t * 1.6 + i) * 22 + VW) % VW, f = Math.cos(t * (3 + hash(i) * 4) + i); if ((t - 3.2) * sp < hash(i + 5) * 0 + y + OY - 560) continue; c.fillStyle = ['#f2c14a', '#d93a3a', '#4f8fe0', '#f6f4ec'][i % 4]; c.globalAlpha = 0.55 + 0.45 * Math.abs(f); c.save(); c.translate(x, y); c.rotate(i + t); c.scale(1, f); c.fillRect(-2.6, -1.6, 5.2, 3.2); c.restore(); } c.globalAlpha = 1;
+    { const g = c.createLinearGradient(0, H + OY - 150, 0, H + OY); g.addColorStop(0, 'rgba(10,12,30,0)'); g.addColorStop(1, 'rgba(10,12,30,0.55)'); c.fillStyle = g; c.fillRect(-OX, H + OY - 150, VW, 150); }
+  } finally { if (G.cur) G.cur.tint = tn0; G.t = gt; }
   // 글자
   c.textAlign = 'center';
-  if (t > 4.4) { const a = clamp((t - 4.4) / 1, 0, 1); c.fillStyle = 'rgba(0,0,0,' + (0.45 * a) + ')'; c.fillRect(-OX, 30, VW, 74); c.globalAlpha = a; c.fillStyle = '#f2d36b'; c.font = '800 30px system-ui,sans-serif'; c.fillText('DISTINGUISHED FLYING CROSS', 480, 68); c.fillStyle = '#fff'; c.font = '600 15px system-ui,sans-serif'; c.fillText('Awarded to the pilot who freed every island of the Pacific', 480, 94); c.globalAlpha = 1; }
+  if (t > 4.4) { const a = clamp((t - 4.4) / 1, 0, 1); c.fillStyle = 'rgba(0,0,0,' + (0.45 * a) + ')'; c.fillRect(-OX, 4 - OY * 0.5, VW, 70); c.globalAlpha = a; c.save(); c.translate(0, -28 - OY * 0.5); c.fillStyle = '#f2d36b'; c.font = '800 30px system-ui,sans-serif'; c.fillText('DISTINGUISHED FLYING CROSS', 480, 68); c.fillStyle = '#fff'; c.font = '600 15px system-ui,sans-serif'; c.fillText('Awarded to the pilot who freed every island of the Pacific', 480, 94); c.restore(); c.globalAlpha = 1; }
   if (t > 8.5) { const a = clamp((t - 8.5) / 1.2, 0, 1); c.fillStyle = 'rgba(8,16,30,' + (0.72 * a) + ')'; c.fillRect(-OX, 452, VW, 88 + OY); c.globalAlpha = a; c.fillStyle = '#fff'; c.font = '800 22px system-ui,sans-serif'; c.fillText('THE END', 480, 505); c.fillStyle = '#cfd9e8'; c.font = '600 13px system-ui,sans-serif'; c.fillText(LANG === 'ko' ? '비행해 주셔서 감사합니다 · 아무 키나 누르세요' : 'Thank you for flying · Press any key', 480, 526); c.fillStyle = '#ffd23f'; c.font = '800 15px system-ui,sans-serif'; { const et = LANG === 'ko' ? '미션 ' + MAX_LVL + '개를 모두 끝냈습니다 · 진정한 에이스!' : 'All ' + MAX_LVL + ' missions complete · a true ace!'; const RR = G.res && G.res.region, et2 = (RR && RR.dur !== undefined ? (LANG === 'ko' ? '보스 격파 ' : 'Bosses down in ') + mmss(RR.dur) + (RR.rec ? (LANG === 'ko' ? ' 최고 기록!' : ' NEW BEST!') : '') + ' · ' : '') + et; fitFont(c, et2, 15, '800', 900); c.fillText(et2, 480, 470); } c.globalAlpha = 1; }
   if (t < 1.2) { c.fillStyle = 'rgba(0,0,0,' + (1 - t / 1.2) + ')'; c.fillRect(-OX, -OY, VW, VH); }
   c.restore();

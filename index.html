@@ -3667,7 +3667,7 @@ function rwPk(t) {   // 활주로에 대기 중인 적기들: 이륙 방향(항�
 function parkedLeft() { let n = 0; for (const t of TARGETS) if (t.type === 'runway') for (const q of rwPk(t)) if (q.st === 'park' || q.st === 'roll') n++; return n; }
 function destroyParked(t, pl) {   // 지상의 적기가 폭발한다: 잔해가 남아 한동안 탄다
   if (pl.st === 'dead' || pl.st === 'gone') return;
-  const wx = t.x + pl.x, wy = t.y + 3; pl.st = 'dead'; pl.deadT = G.t; onKill('parked', wx, wy); if (G.m) { G.m.kills++; G.m.parkedKills = (G.m.parkedKills || 0) + 1; }
+  const wx = t.x + pl.x, wy = t.y + 3; crewBlast({ type: 'pk', x: wx, isl: t.isl }); pl.st = 'dead'; pl.deadT = G.t; onKill('parked', wx, wy); if (G.m) { G.m.kills++; G.m.parkedKills = (G.m.parkedKills || 0) + 1; }
   explode(wx, wy, 9, 'none', false); sfx('boom', { k: 'plane', x: wx });
   if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Enemy aircraft destroyed on the ground!', grade: 'green', until: G.t + 2.5 };
 }
@@ -3678,16 +3678,37 @@ function bulletVsParked(q) {   // 기관총탄이 지상의 적기에 맞는다 
   }
   return false;
 }
+const revSp = v => mipSprite('camprev' + v, -13, -0.4, 13, 7.6, IS_PHONE ? 12 : 18, g => {   // 엄체호: 비행기를 숨기는 흙더미 방벽과 모래주머니, 위장 그물
+  const K = facKit(g, 141 + v * 7), { R, bag, line } = K, top = x => 5.4 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) / 12.4, 3.4)), 0.7) + 0.35 * Math.sin(x * 1.3 + v * 2); g.beginPath(); g.moveTo(-12.6, -0.3); for (let x = -12.4; x <= 12.4; x += 0.4) g.lineTo(x, Math.max(0, top(x))); g.lineTo(12.6, -0.3); g.closePath(); const l = g.createLinearGradient(0, 6, 0, 0); l.addColorStop(0, '#8b7448'); l.addColorStop(0.4, '#6d5735'); l.addColorStop(1, '#453622'); g.fillStyle = l; g.fill(); g.save(); g.clip();
+  for (let i = 0; i < 260; i++) { const x = -12.5 + R() * 25, y = R() * 6, r = 0.1 + R() * R() * 0.6; g.fillStyle = ['rgba(40,28,16,0.35)', 'rgba(176,150,104,0.3)', 'rgba(92,110,52,0.4)', 'rgba(24,18,12,0.35)'][i % 4]; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.7, R() * 3, 0, 7); g.fill(); } g.restore();
+  for (let x = -10.4; x <= 10.4; x += 1.75) bag(x + (R() - 0.5) * 0.2, top(x) + 0.12, 1.95, (R() - 0.5) * 0.16); for (let x = -9.5; x <= 9.5; x += 1.75) if (R() < 0.7) bag(x, top(x) + 0.72, 1.9, (R() - 0.5) * 0.2);
+  for (let i = 0; i < 90; i++) { const x = -12.2 + R() * 24.4, y = R() < 0.55 ? 0 : top(x) * R() * 0.9, h = 0.4 + R() * 0.9; g.strokeStyle = ['#5f8f35', '#7fae48', '#3f6b27', '#94a04c'][i % 4]; g.lineWidth = 0.09; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (R() - 0.5) * 0.3, y + h * 0.6, x + (R() - 0.5) * 0.9, y + h); g.stroke(); }
+  wth(g, -13, -0.4, 13, 7.6, { lit: 0.12, dark: 0.22, dh: 0.8, grit: 0.4 });
+});
+const pkDead = (type, v) => mipSprite('pkd_' + type + v, -11.5, -1.4, 11.5, 6.4, 20, g => {   // 불타 주저앉은 적기: 뼈대가 드러난 동체, 부러진 날개
+  const K = APL[type] || APL.zero, sc = ESC[type] || 1, R = rngOf(1500 + v * 41), part = (x0, x1, dx, dy, r) => { g.save(); g.translate((x0 + x1) / 2 + dx, 1.5 + dy); g.rotate(r); g.translate(-(x0 + x1) / 2, 0); jagCut(g, x0, -4, x1, 6, R, 1.1); g.scale(sc * 0.95, sc * 0.95); apSide(g, K); g.restore(); };
+  part(-11, -2.2, 0.4, -0.3, 0.16); part(-2.6, 11, -0.2, -0.7, -0.09); charIt(g, R, -11.5, 11.5, 6, 0.6); g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++) { const x = -7 + R() * 11, y = 0.8 + R() * 2.4, r = 0.3 + R() * 0.7; g.beginPath(); for (let j = 0; j < 9; j++) { const a = j * 0.698, q = r * (0.5 + R() * 0.8); g.lineTo(x + Math.cos(a) * q * 1.4, y + Math.sin(a) * q); } g.fill(); } g.restore(); g.strokeStyle = '#3b2b22'; g.lineWidth = 0.14; for (let i = 0; i < 9; i++) { const x = -7 + i * 1.3; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 0.3, 1.6, x + (R() - 0.5), 2.4 + R()); g.stroke(); }
+  heap(g, R, -9, 9, 30, ['#3b3f3a', '#565850', '#26221e', '#6a4a36'], 0.5); g.save(); g.translate(0, -0.9); g.restore();
+});
+function drawAirLife(c, t) {   // 살아 있는 비행장: 엄체호 앞에서 정비하는 병사들, 보급 상자, 천막. 비행기가 움직이면 비켜 달아난다
+  const L = rwPk(t), f = t.pf, T = G.t + t.x * 0.07, half = VW / cam.z / 2 + 24, on = x => Math.abs(t.x + x - cam.x) < half, S = 4, KC = CACT, end = -f * (40 + 30 * L.length + 4);
+  if (on(end)) { for (const [x, y] of [[-4, 0], [-1.6, 0], [0.8, 0], [-2.8, 1.9], [-0.4, 1.9], [-1.6, 3.8]]) { c.save(); c.translate(end + x, y); mipDraw(c, crateSp()); c.restore(); } trp(c, end + f * 10.5, 0, S, f, KC.chat(T, 1), null, { bare: true }); trp(c, end + f * 14, 0, S, -f, KC.idle(T, 3.1), null, { cap: true, k: 2 }); }
+  if (on(end - f * 26)) { c.save(); c.translate(end - f * 26, 0); c.scale(1.7, 1.7); c.translate(-42.7, 0); mipDraw(c, tentSp()); c.restore(); }
+  L.forEach((pl, i) => { const px = -f * (40 + 30 * i); if (!on(px)) return; c.save(); c.translate(px, 0); mipDraw(c, revSp(i % 2)); c.restore(); if (pl.st !== 'park' && pl.cT === undefined) pl.cT = pl.st === 'roll' ? G.t : -99; const el = pl.st === 'park' ? -1 : G.t - pl.cT; if (el > 3.2) return; c.save(); if (el > 2.4) c.globalAlpha *= (3.2 - el) / 0.8;
+    const run = (x, d) => trp(c, x + d * Math.max(0, el) * 8, 0, S, d, crewGait({ gp: (el * 1.35) % 1 }, 10)[0], null, { bare: true }), al = p.mode === 'air' && Math.abs(p.x - t.x - px) < 420 && p.y < 260;
+    if (el >= 0) { run(px + f * 6, f); run(px - f * 5, -f); } else if (al) { for (const [x, d] of [[f * 7.6, -f], [-f * 6.5, f]]) trp(c, px + x, 0, S, d, POSE(0.82, -0.1, 0.7, 0.35, KN1, [-0.6, 0], cH(0.14, 0.4), cH(0.1, 0.42), Math.sin(T * 17 + x) * 0.02), null, { bare: true }); }   // 머리 위로 지나가면 웅크린다
+    else { const m = (i + Math.floor(fhs(t.x + i) * 3)) % 3; if (m === 0) { trp(c, px + f * 8.6, 0, S, -f, KC.high(T, i), null, { bare: true }); trp(c, px - f * 4, 0, S, f, KC.wrench(T, i * 2), null, { bare: true, k: 1 }); } else if (m === 1) { trp(c, px + f * 3.4, 0, S, -f, KC.wrench(T, i), null, { bare: true }); trp(c, px - f * 6.4, 0, S, f, KC.panel(T, i), null, { bare: true, k: 1 }); } else { const u = (T * 0.09 + i * 0.3) % 1, a = u < 0.5, k = a ? u * 2 : 2 - u * 2; trp(c, px + f * (3 + k * 13), 0, S, (a ? f : -f), crewGait({ gp: (k * 13 / 7.4) % 1 }, 3.2)[0], null, { bare: true }); trp(c, px - f * 3, 0, S, f, KC.wipe(T, i), null, { cap: true }); } c.save(); c.translate(px - f * 9.4 - 1.1, 0); mipDraw(c, crateSp()); c.restore(); } c.restore(); });
+}
 function drawParked(c, t, burnt) {
   const L = rwPk(t), f = t.pf;
   L.forEach((pl, i) => {
     if (pl.st === 'gone') return;
     const dead = pl.st === 'dead';
+    if (dead) { c.save(); c.translate(pl.x, 0.5); c.scale(f, 1); mipDraw(c, pkDead(G.cur && G.cur.gen ? afType(G.cur.lvl || 1) : 'zero', i % 2)); c.restore(); return; }
     c.save(); c.translate(pl.x, 3.0); c.scale(f, 1); c.rotate(dead ? 0.05 + (i % 2) * 0.1 : 0.13 * (1 - Math.min(1, pl.v / 45)) + 0.02);
     drawZero(c, G.cur && G.cur.gen ? afType(G.cur.lvl || 1) : 'zero');
     c.fillStyle = '#1d1d1d'; c.beginPath(); c.arc(1.4, -2.3, 0.85, 0, 7); c.fill(); c.beginPath(); c.arc(-7.6, -0.6, 0.35, 0, 7); c.fill();
     c.strokeStyle = '#555'; c.lineWidth = 0.3; c.beginPath(); c.moveTo(1.4, -2.3); c.lineTo(1.2, -0.8); c.stroke();
-    if (dead) { c.fillStyle = 'rgba(14,11,9,0.72)'; c.beginPath(); c.ellipse(0, 0, 9, 2.8, 0, 0, 7); c.fill(); }
     c.restore();
   });
 }
@@ -3740,7 +3761,7 @@ function killEnemy(e) {
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + (Math.random() - 0.5) * 10, y: t.y, isl: t.isl, dir: Math.random() < 0.5 ? -1 : 1, v: 4 + Math.random() * 2.5, alive: true, st: 'walk', t: 0, ph: Math.random() * 6, deadT: 0, gun: null }); }
-const GCREW = { how: [-13, -6.6, -4.2, 10.6], rkt: [-15, -9.6, 11.5], aa: [-3, 3] };
+const GCREW = { pk: [-5, 7.5], how: [-13, -6.6, -4.2, 10.6], rkt: [-15, -9.6, 11.5], aa: [-3, 3] };
 function crewBlast(t) {   // 포가 터지면 곁에 있던 포병들도 폭발에 튕겨 나간다 (처치 수·돈에는 넣지 않는다)
   const L = GCREW[t.type]; if (!L) return; for (const u of L) { const x = t.x + u + (Math.random() - 0.5) * 2, d = Math.sign(u) || 1, k = 1.25 - Math.min(0.5, Math.abs(u) / 40), o = { x, y: gh(x), isl: t.isl, dir: -d, v: 5, alive: false, st: 'walk', t: 0, ph: Math.random() * 6, deadT: G.t, gun: null, face: -d, fd: d, dk: 'blast', vx: d * (4 + Math.random() * 7) * k, vy: (7 + Math.random() * 7) * k }; SOLD.push(o); }
   let nd = 0; for (const q of SOLD) if (!q.alive) nd++; for (let i = 0; nd > 150 && i < SOLD.length; i++) if (!SOLD[i].alive) { SOLD.splice(i--, 1); nd--; } if (hear(t.x) > 0) sfx('die', { x: t.x });
@@ -5173,7 +5194,7 @@ function texMake(key, N, fn) {   // 256×256 질감 한 장: 높이(빛)와 색 
 }
 const WARM = []; let warmOn = false;
 function warmUp(reg) {   // 무거운 그림들은 갑판에 있는 동안 조금씩 미리 만들어 둔다 (전투 중에 화면이 끊기지 않게)
-  const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(() => { if (!G.cur) return; const late = [], L = f => late.push(f); for (const k of new Set(TREES.map(t => t.kind))) for (let v = 0; v < 4; v++) L(() => treeSprite(k, v, true)); for (const f of [PILLS, towerSp, tentSp, howSp, ROCK, () => rwTile(false), () => rwTile(true), () => truckSp('rkt'), () => truckSp('truck')]) L(f); for (let v = 0; v < 6; v++) L(() => fuelSp(v)); for (let i = 0; i < 20; i++) W(() => skinTex(SKINC[i % 4], i % 5)); for (let v = 0; v < 2; v++) { L(() => towerRuin(v)); L(() => pillRuin(v)); } const d = document.createElement('canvas').getContext('2d'); d.scale(0.01, 0.01); for (const y of new Set(TARGETS.map(t => t.type))) { const t = TARGETS.find(q => q.type === y); L(() => { d.save(); try { drawTarget(d, t, false); } finally { d.restore(); } }); } for (const k in APL) if (APL[k].kind !== 'us') L(() => { d.save(); try { apSide(d, APL[k]); d.scale(-1, 1); apSide(d, APL[k]); } finally { d.restore(); } }); WARM.push(...late); }); { const K = APL[myPal().kind || 'f6f'] || APL.f6f; for (const k of ['tail', 'body', 'body2', 'cowl', 'wing']) W(() => apBit(K, k, 0)); W(() => apWreck(K, false)); W(() => apWreck(K, true)); W(() => apWreck(APL.zero, true)); W(() => apWreck(APL.zero, false)); } for (let v = 0; v < 8; v++) W(seaStrip); for (let v = 0; v < 8; v++) W(() => jetFire(v)); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
+  const W = f => WARM.push(f); for (const k of ['grass', 'sand', 'rock', 'soil']) W(() => { if (G.cur) texOf(k); }); W(gritTex); W(drip); W(() => { if (!G.cur) return; const late = [], L = f => late.push(f); for (const k of new Set(TREES.map(t => t.kind))) for (let v = 0; v < 4; v++) L(() => treeSprite(k, v, true)); for (const f of [PILLS, towerSp, tentSp, howSp, ROCK, () => rwTile(false), () => rwTile(true), () => truckSp('rkt'), () => truckSp('truck')]) L(f); if (TARGETS.some(t => t.type === 'runway')) for (let v = 0; v < 2; v++) { L(() => revSp(v)); L(() => pkDead(G.cur && G.cur.gen ? afType(G.cur.lvl || 1) : 'zero', v)); } for (let v = 0; v < 6; v++) L(() => fuelSp(v)); for (let i = 0; i < 20; i++) W(() => skinTex(SKINC[i % 4], i % 5)); for (let v = 0; v < 2; v++) { L(() => towerRuin(v)); L(() => pillRuin(v)); } const d = document.createElement('canvas').getContext('2d'); d.scale(0.01, 0.01); for (const y of new Set(TARGETS.map(t => t.type))) { const t = TARGETS.find(q => q.type === y); L(() => { d.save(); try { drawTarget(d, t, false); } finally { d.restore(); } }); } for (const k in APL) if (APL[k].kind !== 'us') L(() => { d.save(); try { apSide(d, APL[k]); d.scale(-1, 1); apSide(d, APL[k]); } finally { d.restore(); } }); WARM.push(...late); }); { const K = APL[myPal().kind || 'f6f'] || APL.f6f; for (const k of ['tail', 'body', 'body2', 'cowl', 'wing']) W(() => apBit(K, k, 0)); W(() => apWreck(K, false)); W(() => apWreck(K, true)); W(() => apWreck(APL.zero, true)); W(() => apWreck(APL.zero, false)); } for (let v = 0; v < 8; v++) W(seaStrip); for (let v = 0; v < 8; v++) W(() => jetFire(v)); for (let v = 0; v < 7; v++) { W(() => leafStamp(v)); W(() => leafStamp(v, 1)); } for (let v = 0; v < 5; v++) { W(() => fball(v)); for (const t of ['dark', 'gray', 'black', 'white', 'dust']) W(() => puff(t, v)); }
   W(starTex); for (let i = 0; i < 16; i++) W(() => flameTex(i)); W(() => glowTex('glO', '255,150,60')); W(() => glowTex('glW', '255,246,214')); for (let v = 0; v < 3; v++) { W(() => plumeTex(v)); W(() => plumeTex(v, 'dirt')); } for (const k in TV) for (let v = 0; v < 4; v++) W(() => treeSprite(k, v)); for (let v = 0; v < 5; v++) { W(() => barSprite(v)); W(() => barRuin(v)); } W(cvTower); W(cvRadar); W(elevSp); W(elevPad); W(campProps); W(hangarArt); for (let i = -1; i < 10; i++) W(() => cvTile(i)); for (const f of [PILLS, towerSp, towerBags, wheelSp, railSp, camoSp, howSp, quadSp, HOWZ.b, HOWZ.t, ROCK]) W(f); for (const k of ['truck', 'rkt']) W(() => truckSp(k));
   if (warmOn) return; warmOn = true; const go = () => { const f = WARM.shift(); if (!f) { warmOn = false; return; } try { f(); } catch (_) {} setTimeout(go, IS_PHONE ? 40 : 14); }; setTimeout(go, 200);
 }
@@ -5993,7 +6014,7 @@ function drawTarget(c, t, dead) {
       [-H, H - 22].forEach(x0 => { for (let k = 0; k < 5; k++) rect(x0 + 2 + k * 4, -1.9, 2.2, 1.3, 'rgba(240,238,226,0.86)'); });   // 양 끝의 흰 띠
       [-H - 3, H + 3].forEach(x0 => { rect(x0 - 0.3, 0, 0.6, 5, '#d8d8d0'); rect(x0 - 0.3, 3.2, 0.6, 0.9, '#c8402a'); rect(x0 - 0.3, 4.9, 0.6, 0.9, '#c8402a'); });   // 끝 표지 기둥
       for (let x = -H + 8; x <= H - 4; x += 32) { const on = (Math.floor(G.t * 1.4 + x * 0.01) % 2) === 0; c.save(); c.translate(x + 0.5, 0); mipDraw(c, lampSp(on ? 1 : 0)); if (on) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(glowTex('glO', '255,150,60'), -2.4, -1.8, 4.8, 4.8); } c.restore(); }   // 가장자리 등 (땅 위에 낮게)
-      drawParked(c, t, false);
+      drawAirLife(c, t); drawParked(c, t, false);
       break;
     }
     case 'tank': rect(-4.4, 0, 8.8, 0.9, '#2f3328'); rect(-4, 0.9, 8, 1.5, '#5f6a47'); rect(-1.4, 2.4, 3.4, 1.3, '#6a7650'); rect(2, 2.9, 3.4, 0.4, '#3a4030'); break;

@@ -3561,6 +3561,15 @@ const AF_GO = 1400;   // 섬 해안까지 이 거리(m) 안으로 다가가면 �
 const isDist = q => p.x < q.a ? q.a - p.x : p.x > q.b ? p.x - q.b : 0;
 const isCalm = t => { const q = t.isl >= 0 && ISLANDS[t.isl]; return !!q && !G.cur.custom && (q.alm === undefined || G.t < q.wake); };   // 이 시설의 섬이 아직 나를 모르거나, 막 경보가 울려 포로 달려가는 중
 function isAlarm(q, hit) { q.see = G.t; if (q.alm !== undefined) return; q.alm = G.t; q.wake = G.t + (hit ? 2.6 : 1.2); if (hit) q.sup = G.t + 2.6; }
+const BZ_V = 62, BZ_H = 36;   // 저공 위협 비행: 이보다 빠르고 낮게 머리 위를 스치면 사수들이 놀라 2.4초쯤 쏘지 못한다 (한 곳에 7초에 한 번)
+function buzzStep(dt) {
+  if (p.mode !== 'air' || p.gear || G.result || Math.abs(p.vx) < BZ_V) return; const g = Math.max(0, gh(p.x)); if (p.y - g > 90) return; let n = 0; const hush = 2.4 * EFIRE;
+  for (const t of TARGETS) { if (!t.alive) continue; const S = WS[t.type];
+    if (S) { if (Math.abs(p.x - t.x) > S.L / 2 + 20) continue; const dr = wsDr(t); for (const q of t.guns) if (q.alive && Math.abs(t.x + q.lx * dr - p.x) < 26 && p.y - q.y > 0 && p.y - q.y < BZ_H && !(G.t - q.bz < 7)) { q.bz = G.t; q.n = 0; q.cd = Math.max(q.cd, hush); n++; } continue; }
+    if (Math.abs(t.x - p.x) > 28 || p.y - t.y > BZ_H + 8 || p.y < t.y || G.t - t.bz < 7) continue; let f = 0; for (const k of ['qcd', 'tcd', 'rcd', 'hcd']) if (t[k] !== undefined) { t[k] = Math.max(t[k], hush); f = 1; } if (AA_N[t.type]) { t.fire = Math.max(t.fire || 0, 2.4); f = 1; } if (t.burst > 0) t.burst = 0; if (t.rn) t.rn = 0; if (f) { t.bz = G.t; n++; } }
+  if (p.y - g < BZ_H + 6 && !(Math.abs(G.t - G.bzS) < 0.12)) { G.bzS = G.t; if (g > 0.5) { solFlinch(p.x, 34); for (let i = 0, m = Math.round(3 * FXQ()); i < m; i++) FX.push({ k: 'dust', x: p.x - Math.sign(p.vx) * (4 + i * 5), y: gh(p.x) + 0.8, vx: p.vx * 0.12 + (Math.random() - 0.5) * 8, vy: 4 + Math.random() * 5, life: 1.1 + Math.random() * 0.6, t: 0, s: 1.6 + Math.random() }); } }
+  if (n && !(Math.abs(G.t - G.bzT) < 0.8)) { G.bzT = G.t; G.bzN = (G.bzN || 0) + 1; G.shk = Math.max(G.shk || 0, 2.2); buzz(18, 0); }
+}
 function isleWatch() {   // 섬도 군함처럼: 바다를 스치며 낮게 다가가면 바로 앞에서야 알아챈다. 25초 넘게 멀리 떠나 있으면 다시 마음을 놓는다
   for (const q of ISLANDS) { if (q.cleared) continue; const D = isDist(q), air = p.mode === 'air' && !G.result && !(G.pCloud > 0.5), seen = air && D < (p.y < WS_LOW ? 260 : 1500); if (q.alm !== undefined) { if (seen || air && D < 1000) q.see = G.t; else if (G.t - q.see > 25 && D > 1300) q.alm = undefined; } else if (seen) isAlarm(q, false); }
 }
@@ -3834,7 +3843,7 @@ function navStep(dt) {
 }
 function drawNav(c) { const V = G.m && G.m.nv; if (!V || !V.L.length) return; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const q of V.L) { const X = sx(q.x), Y = sy(q.y), L = 46 * cam.z, v = Math.hypot(q.vx, q.vy); for (const [w, f, k] of [[3.2, 'rgba(255,130,50,0.35)', 1], [1.3, '#ffe9b8', 0.45]]) { c.strokeStyle = f; c.lineWidth = Math.max(w, w * 0.6 * cam.z); c.beginPath(); c.moveTo(X - q.vx / v * L * k, Y + q.vy / v * L * k); c.lineTo(X, Y); c.stroke(); } } c.restore(); }
 function wsStep(dt) {
-  isleWatch(); navStep(dt); vcStep(dt); dmStep(dt); ppStep(dt); bdStep(dt); trStep(dt); oilStep(dt); subStep(dt); wtStep(dt); mnStep(dt); lcStep(dt); zapStep(dt);
+  isleWatch(); buzzStep(dt); navStep(dt); vcStep(dt); dmStep(dt); ppStep(dt); bdStep(dt); trStep(dt); oilStep(dt); subStep(dt); wtStep(dt); mnStep(dt); lcStep(dt); zapStep(dt);
   wsFlyStep(dt); wsMenStep(dt); chuteStep(dt); for (const t of TARGETS) if (t.ch && t.ch.length) for (let i = t.ch.length - 1; i >= 0; i--) if (G.t >= t.ch[i].at) { const q = t.pls[t.ch.splice(i, 1)[0].q]; if (t.alive && q) wsPlane(t, q, 9); }   // 갑판의 연쇄 폭발
   for (const t of TARGETS) { const S = WS[t.type]; if (!S) continue; const dr = wsDr(t), near = Math.abs(t.x - cam.x) < VW / cam.z / 2 + S.L / 2 + 60;
     if (!t.alive) { const el = G.t - t.deadT; if (el > WS_SD) continue; const sk = 1 - el / WS_SD;
@@ -3889,8 +3898,12 @@ function drawWsEyes(c) {   // 배 위의 표시: 감긴 초록 눈은 아직 나
   for (const q of ISLANDS) if (q.vc && !q.vc.off && vcReady(q, q.vc) && Math.abs(p.x - q.vc.x) < 1300) { const X = sx(q.vc.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(vcTop(q.vc) + 5) - 20, 1); }
   for (const q of ISLANDS) { if (q.cleared || G.cur.custom || isDist(q) > 1500) continue; const calm = q.alm === undefined, a = calm ? 0 : G.t - q.alm; if (!calm && a > 1.7) continue; const e = clamp(p.x, q.a + 110, q.b - 110); if (Math.abs(e - cam.x) > VW / cam.z / 2 + 60) continue; eyeMark(c, clamp(sx(e), 60, W - 60), Math.max(80, sy(gh(e) + 46)), calm, a); }
 }
+function hudUp(X, Y, hw) {   // 이름표가 발사 단추나 방향키에 가리면 그 위로 올린다
+  for (const L of [fireBtns(), DPAD]) for (const b of L) if (X + hw > b.x && X - hw < b.x + b.w && Y + 14 > b.y && Y - 20 < b.y + b.h) Y = b.y - 17;
+  return Y;
+}
 function wsHpBar(c, t) {   // 배 이름과 체력바
-  const S = WS[t.type], X = clamp(sx(t.x), 120, W - 120), top = S.c === 'cv' ? S.D + (S.isl ? S.isl.h * 1.3 : 14) : 13 + S.pag.h + 10, Y = Math.max(74, sy(top) - 6), fr = clamp(t.hp / t.hp0, 0, 1), bw = 170; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + S.L / 2) return; c.save(); c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,20,0.85)'; const lf = wsLeft(t), nm = (LANG === 'ko' ? S.k : S.n) + (lf ? (LANG === 'ko' ? ' · 남은 유닛 ' : ' · units left ') + lf : ''); c.strokeText(nm, X, Y - 5); c.fillStyle = '#fff'; c.fillText(nm, X, Y - 5); c.fillStyle = 'rgba(8,12,20,0.75)'; c.beginPath(); c.roundRect(X - bw / 2 - 2, Y, bw + 4, 11, 5); c.fill(); t.hv = t.hv === undefined ? fr : Math.max(fr, t.hv - 0.006); c.fillStyle = '#ffe9b0'; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * t.hv), 7, 3.5); c.fill(); const l = c.createLinearGradient(0, Y, 0, Y + 11); l.addColorStop(0, '#ff8a6a'); l.addColorStop(1, '#c92a1e'); c.fillStyle = l; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * fr), 7, 3.5); c.fill();
+  const S = WS[t.type], X = clamp(sx(t.x), 120, W - 120), top = S.c === 'cv' ? S.D + (S.isl ? S.isl.h * 1.3 : 14) : 13 + S.pag.h + 10, Y0 = sy(top) - 6, Y = Math.max(74, Y0 + (t.lbo = lerp(t.lbo || 0, hudUp(X, Y0, 100) - Y0, 0.18))), fr = clamp(t.hp / t.hp0, 0, 1), bw = 170; if (Math.abs(t.x - cam.x) > VW / cam.z / 2 + S.L / 2) return; c.save(); c.textAlign = 'center'; c.font = '800 14px system-ui,sans-serif'; c.lineJoin = 'round'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,20,0.85)'; const lf = wsLeft(t), nm = (LANG === 'ko' ? S.k : S.n) + (lf ? (LANG === 'ko' ? ' · 남은 유닛 ' : ' · units left ') + lf : ''); c.strokeText(nm, X, Y - 5); c.fillStyle = '#fff'; c.fillText(nm, X, Y - 5); c.fillStyle = 'rgba(8,12,20,0.75)'; c.beginPath(); c.roundRect(X - bw / 2 - 2, Y, bw + 4, 11, 5); c.fill(); t.hv = t.hv === undefined ? fr : Math.max(fr, t.hv - 0.006); c.fillStyle = '#ffe9b0'; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * t.hv), 7, 3.5); c.fill(); const l = c.createLinearGradient(0, Y, 0, Y + 11); l.addColorStop(0, '#ff8a6a'); l.addColorStop(1, '#c92a1e'); c.fillStyle = l; c.beginPath(); c.roundRect(X - bw / 2, Y + 2, Math.max(4, bw * fr), 7, 3.5); c.fill();
   if (lf && fr < 0.4) {   // 배가 거의 부서졌으면 아직 남은 유닛을 빨간 화살표로 짚어 준다
     const dr = wsDr(t), k = 3 * Math.sin(performance.now() / 160), mk = (x, y) => { const X2 = sx(t.x + x * dr), Y2 = sy(y) - 6 + k; c.beginPath(); c.moveTo(X2 - 7, Y2 - 10); c.lineTo(X2 + 7, Y2 - 10); c.lineTo(X2, Y2); c.closePath(); c.fill(); c.stroke(); };
     c.fillStyle = '#ff4a3a'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; for (const g of t.guns) if (g.alive) mk(g.lx, g.y + 5); for (const u of t.tur) if (u.alive) mk(u.x, u.y + 9); for (const q of t.pls) if (q.st === 'park' || q.st === 'roll') mk(q.x, q.y + 7);

@@ -9808,7 +9808,7 @@ vec3 s=texture2D(T,vec2(clamp(r.x/R.x,.001,.999),max(r.y/R.y,.02))).rgb;
 float lum=dot(c,vec3(.3,.59,.11)),f=refl*(.62-.36*smoothstep(0.,40.,m))*(.45+.8*smoothstep(.12,.62,lum))*(1.-gs*.38);
 vec3 g=max(s-vec3(.62,.42,.30),0.);
 c=mix(c,s*vec3(.80,.92,1.),f*mix(.35,1.,edge))+g*vec3(1.1,.75,.4)*refl*.55;}
-{float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),w=1.-smoothstep(.12,.5,(mx-mn)/(mx+.01));c*=mix(vec3(1.),amb,w*(wat?.35:1.));if(!wat){float l0=dot(c,vec3(.3,.59,.11)),l1=dot(texture2D(T,vec2(q.x,q.y-R.y*.0042)/R).rgb,vec3(.3,.59,.11));c+=rim*smoothstep(.08,.26,l1-l0)*(.35+l0);}}
+{float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),w=1.-smoothstep(.12,.5,(mx-mn)/(mx+.01));w=max(w,.75*smoothstep(.0,.06,c.g-max(c.r,c.b)));c*=mix(vec3(1.),amb,w*(wat?.35:1.));if(!wat){float l0=dot(c,vec3(.3,.59,.11)),l1=dot(texture2D(T,vec2(q.x,q.y-R.y*.0042)/R).rgb,vec3(.3,.59,.11));c+=rim*smoothstep(.08,.26,l1-l0)*(.35+l0);}}
 lt=lt/(1.+.55*max(lt.r,lt.g));float bl=dot(c,vec3(.3,.59,.11));float kd=1.-.86*smoothstep(.25,.72,bl);c*=1.+lt*(1.15+dk)*kd;c+=lt*.035*kd;
 vec3 b=texture2D(B,vec2(v.x,1.-v.y)).rgb;c+=b*(.34+dk*.2)*(1.-.5*bl);
 c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));c=clamp(c,0.,1.);

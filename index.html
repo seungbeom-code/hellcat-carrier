@@ -7364,14 +7364,16 @@ function drawPlayerHp(c) {   // 내 비행기 위에 항상 보이는 체력바
   const k = p.pk1 || 1; hpBar(c, sx(p.x), sy(p.y + 8 * k) - 3 * cam.z, 11.7 * cam.z * k, clamp(p.hp / 100, 0, 1));
 }
 function drawEnemyHp(c, noName) {   // 적기 위에 항상 보이는 체력바 (noName: 이름표 없이)
+  let d1 = 1e9, d2 = 1e9; for (const e of ENE) { if (e.dead) continue; const d = e.nd = Math.hypot(e.x - p.x, e.y - p.y); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }   // 이름표는 가까운 적기 두 대와 숙적·별명 있는 적만 (화면이 어지럽지 않게)
   let lufN = 0; for (const e of ENE) if (!e.dead && e.rk >= 4 && !e.att && e.st === 'app' && !e.mv) lufN++;
   for (const e of ENE) {
     if (e.dead || Math.abs(e.x - cam.x) > VW / cam.z / 2 + 40 || inCloud(e.x, e.y) > 0.5) continue;   // 구름 속 적기는 이름표도 숨긴다
     e.hpM = Math.max(e.hpM || 0, e.hp); const pk1 = plK(e.y, e.x); { const fe = clamp(e.hp / e.hpM, 0, 1); hpBar(c, sx(e.x), sy(e.y + 7 * pk1) - 3 * cam.z, 10.4 * cam.z * pk1, fe, enemyCol(fe)); }
     const pkN = e.pk && !e.name && !e.boss && PK[e.pk], nm0 = pkN ? (LANG === 'ko' ? pkN.k : pkN.n) : (LANG === 'ko' ? ENEMY_NAME_KO : ENEMY_NAME)[e.type], nm0b = e.nem ? '★ ' + NEM_NAME : e.name ? '★ ' + tr(e.name) + ' Lv.' + (e.lv || e.rk) : nm0 && (e.rk ? nm0 + ' Lv.' + (e.lv || e.rk) : nm0), nm = e.elite && !e.name && !e.boss && nm0b ? (LANG === 'ko' ? '◆ 정예 ' : '◆ Elite ') + nm0b : nm0b;   // 에이스는 별명을 금색으로   // 체력바 위에 적기 종류와 계급(Lv.1~5)을 쓴다
-    if (nm && !noName) { const fs0 = clamp(3.4 * cam.z, 13, 16), by = sy(e.y + 7 * pk1) - 3 * cam.z; c.save(); c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.nem ? '#ffb52e' : e.boss ? '#ffc24a' : e.elite && !e.name ? '#ffb84a' : pkN ? pkN.c : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
+    const want = nm && !noName && (e.nem || e.name || e.boss || e.nd <= d2 && e.nd < 900); if (!noName) { e.nmA = clamp((e.nmA || 0) + (want ? 0.08 : -0.08), 0, 1); e.lbN = 0; }
+    if (nm && !noName && e.nmA > 0.02) { const fs0 = clamp(3.4 * cam.z, 13, 16), by = sy(e.y + 7 * pk1) - 3 * cam.z; e.lbN = fs0 * 1.25; c.save(); c.globalAlpha = e.nmA; c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.nem ? '#ffb52e' : e.boss ? '#ffc24a' : e.elite && !e.name ? '#ffb84a' : pkN ? pkN.c : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
       const mk = e.run ? 'run' : e.mv || (G.t < (e.mvShow || 0) ? e.mvLast : null) || (lufN >= 2 && e.rk >= 4 && !e.att && e.st === 'app' && p.mode === 'air' ? 'luf' : null);   // 특수 기동 중에는 이름을 한 줄 더 띄운다
-      if (mk) { const cap = '◆ ' + (LANG === 'ko' ? MV[mk].k : MV[mk].n); c.font = '800 ' + (fs0 + 1) + 'px system-ui,sans-serif'; c.strokeText(cap, sx(e.x), by - 5 - fs0 * 1.25); c.fillStyle = '#ff9d3c'; c.fillText(cap, sx(e.x), by - 5 - fs0 * 1.25); }
+      if (mk) { e.lbN = fs0 * 2.6; const cap = '◆ ' + (LANG === 'ko' ? MV[mk].k : MV[mk].n); c.font = '800 ' + (fs0 + 1) + 'px system-ui,sans-serif'; c.strokeText(cap, sx(e.x), by - 5 - fs0 * 1.25); c.fillStyle = '#ff9d3c'; c.fillText(cap, sx(e.x), by - 5 - fs0 * 1.25); }
       c.restore(); }
   }
 }
@@ -7431,7 +7433,7 @@ function drawEnemyMarks(c) {
     const X = sx(e.x), Y = sy(e.y), bomber = e.type === 'd4y' || e.type === 'b6n', col = '#ff3b30';   // 화살표는 모두 빨간색 (폭격기도)
     const m = 26, on = X > -OX + m && X < W + OX - m && Y > 70 && Y < H - m;   // 화면 가장자리(남는 폭 포함) 안이면 머리 위 화살표
     if (on) {
-      const bob = Math.sin(G.t * 6) * 2.5, top = G.scene === 'play' ? sy(e.y + 7) - 3 * cam.z - 32 - (e.run || e.mv || G.t < (e.mvShow || 0) ? 19 : 0) + bob : Y - Math.max(16, 10 * cam.z) - 8 + bob;   // 화살표는 체력바와 종류 이름 위로 올린다
+      const bob = Math.sin(G.t * 6) * 2.5, top = G.scene === 'play' ? sy(e.y + 7 * plK(e.y, e.x)) - 3 * cam.z - 14 - (e.lbA = lerp(e.lbA || 0, e.lbN || 0, 0.25)) + bob : Y - Math.max(16, 10 * cam.z) - 8 + bob;   // 화살표는 체력바와 종류 이름 위로 올린다
       c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 2;
       c.beginPath(); c.moveTo(X, top + 10); c.lineTo(X - 8, top); c.lineTo(X - 3, top); c.lineTo(X - 3, top - 7); c.lineTo(X + 3, top - 7); c.lineTo(X + 3, top); c.lineTo(X + 8, top); c.closePath(); c.stroke(); c.fill();
     } else {

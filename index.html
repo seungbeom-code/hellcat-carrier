@@ -4956,6 +4956,7 @@ function soldierStep(dt) {
       if (o.t > 2.5) { const g = o.gun; if (g && !g.alive) { g.alive = true; g.hp = g.hp0; g.burn = 0; g.claim = false; g.hcd = 2; if (G.m) G.m.revived++; G.toast = { text: 'Japanese troops restored a wrecked ' + (g.type === 'aa' ? 'AA gun' : g.type === 'pill' ? 'concrete bunker' : 'bunker') + '!', grade: 'brown', until: G.t + 3 }; } SOLD.splice(i, 1); }
       continue;
     }
+    if (o.dk > G.t && G.t >= o.dk0) continue;
     if (p.mode === 'air' && o.st !== 'enter') {   // 내가 낮게 날면 병사들이 멈춰 서서 소총을 하늘로 겨눠 쏜다 (총알은 보이지 않고 총구 화염만)
       const dx = p.x - o.x, agl = p.y - Math.max(0, gh(p.x));
       if (Math.abs(dx) < 380 && agl < 75 && agl > 2 && !(G.cur && G.cur.gen && G.cur.lvl <= 1)) {   // 1레벨 병사는 쏘지 않는다
@@ -5008,8 +5009,13 @@ function trpJ(P, gun, ang) {   // 자세 숫자 15개 → 관절 13개 (머리·
   for (const k of [10, 12]) { const a = P[k], e = a + P[k + 1], x = sx + 0.36 * Math.sin(a), y = sy - 0.36 * Math.cos(a); J.push(x, y, x + 0.34 * Math.sin(e), y - 0.34 * Math.cos(e)); }
   if (gun === 'rest') { const e = ik2(sx, sy, hx + 0.3, hy + 0.16, 0.36, 0.34, -1); J[14] = e[0]; J[15] = e[1]; J[16] = e[2]; J[17] = e[3]; J.push(hx + 0.28, 0.02, hx + 0.32, 1.62); } return J;
 }
+function solFlinch(x, r) {   // 가까이에서 터지거나 총알이 박히면 병사들이 잠깐 몸을 웅크린다 (총도 쏘지 못한다)
+  for (const o of SOLD) if (o.alive && o.st !== 'enter' && Math.abs(o.x - x) < r) { if (!(o.dk > G.t)) o.dk0 = G.t + Math.random() * 0.12; o.dk = Math.max(o.dk || 0, G.t + 0.9 + Math.random() * 0.8); }
+}
+const solDk = o => o.dk > G.t ? clamp((G.t - o.dk0) / 0.16, 0, 1) * clamp((o.dk - G.t) / 0.3, 0, 1) : 0;
 function solJ(o) {   // 살아 있는 병사의 지금 자세: 걸은 거리만큼 다리가 나가 발이 땅에서 미끄러지지 않는다
   const d = o.dir < 0 ? -1 : 1, shoot = G.t - (o.sh || -9) < 0.5; let P; if (o.st === 'enter' || !o.v) P = CACT.idle(G.t, (o.x * 0.7) % 5); else { const sp = 5.6 + ((o.x0 || o.hp || 1) % 1), g = crewGait({ gp: ((o.x * d / 7.4) % 1 + 1) % 1 }, sp); P = g[0]; P[2] += shoot ? -0.18 : 0.05; }
+  { const k = solDk(o); if (k > 0) { const Q = POSE(0.66 + 0.012 * Math.sin(G.t * 21 + o.x), -0.12, 0.92, 0.42, KN1, KN2, cH(0.3, 0.2), cH(0.4, 0.1)), e = k * k * (3 - 2 * k); P = P.map((v, i) => typeof v === 'number' && typeof Q[i] === 'number' ? lerp(v, Q[i], e) : v); return trpJ(P, 'port'); } }
   if (shoot) { const a = clamp(Math.atan2(p.y - o.y - 6, Math.abs(p.x - o.x)), 0.4, 1.4); return trpJ(P, 'aim', o.sd && o.sd !== o.dir ? Math.PI - a : a); } return trpJ(P, 'port');
 }
 // ───── 사람 몸의 부품 그림: 천의 주름과 둥근 명암을 점마다 계산해 한 번만 그려 두고, 관절에 맞춰 붙인다 (1단위 = 4m) ─────
@@ -5900,7 +5906,7 @@ function damageAt(x, y, r, kind) {
 }
 function explode(x, y, r, kind, sea) {
   if (y < 24) pierHit(x, y, r);
-  alarmFauna(x, y, 170);
+  alarmFauna(x, y, 170); if (r >= 5 && SOLD.length) solFlinch(x, r + 34);
   if (r >= 12 && G.scene === 'play' && Math.abs(x - cam.x) < VW / cam.z / 2 + 60) G.shk = Math.max(G.shk || 0, Math.min(7, r / 5));   // 큰 폭발은 화면을 흔든다
   if (r >= 6) GUST.push({ x, t: G.t, r }); if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); boomFx(x, 2, r * 0.5); seaFx(x, r); for (let i = 0; i < (r >= 10 ? 4 : 2); i++) FX.push({ k: 'wjet', x: x + (i ? (Math.random() - 0.5) * r * 1.1 : 0), y: 0, vx: 0, vy: 0, life: 1.1 + Math.random() * 0.7, t: 0, s: r * (i ? 1 + Math.random() * 0.8 : 2.3) }); }
   else { const ag = y - gh(x); if (ag < 6 && gh(x) > 0) { scorch(x, r); const n = 2 + Math.round(r / 6); for (let i = 0; i < n; i++) FX.push({ k: 'jet', x: x + (Math.random() - 0.5) * r * 0.9, y: gh(x), vx: 0, vy: 0, life: 0.55 + Math.random() * 0.45, t: 0, s: r * (0.7 + Math.random() * 1.1) }); for (let i = 0; i < n + 1; i++) FX.push({ k: 'dust', x: x + (Math.random() - 0.5) * r, y: y + 1, vx: (Math.random() - 0.5) * r * 2.4, vy: 1 + Math.random() * 4, life: 1.2 + Math.random() * 1.2, t: 0, s: 1 + r * 0.05 }); } boomFx(x, y, r, { air: ag > r * 0.8 }); }
@@ -6129,7 +6135,7 @@ function stepProj(dt) {
     if (q.k === 'b') {
       if (hit) gunHitTarget(hit, q);
       else if (sea) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 3, life: 0.4, t: 0 }); FX.push({ k: 'rip', x: q.x, y: 0, vx: 0, vy: 0, life: 0.9, t: 0, s: 5 + Math.random() * 3 }); if (Math.random() < 0.12) ricoFx(q, 0.6); if (Math.random() < 0.3) sfx('wsplash', { s: 0, x: q.x }); }
-      else { dirtBurst(q.x, g, 1); strafe(q, g); ppGun(q, g); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
+      else { dirtBurst(q.x, g, 1); strafe(q, g); if (SOLD.length) solFlinch(q.x, 16); ppGun(q, g); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
     } else if (q.k === 'm' && tree && !hit) { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); tree.hp = 0; treeHit(tree, 0); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
     else if (q.k === 'm') bombImpact(q, hit, g, sea);
     else rocketBoom(q, q.x, Math.max(q.y, g), sea);   // 폭발 가까이의 나무는 explode()에서 쓰러진다
@@ -9600,6 +9606,26 @@ function d3View(x, y, ang, dir, me) {   // 1인칭: 비행기 조종석에서 �
   D3.T = T; const f0 = a && a.gd ? clamp(D3.W * a.al / 330, 340, 800) : 340, fT = T ? clamp(D3.W * dist / (T[5] === 2 ? 62 : T[5] === 0 ? 70 : T[2] > 30 ? 170 : 105), 340, 4200) : 340, fl = lerp(f0, Math.max(f0, fT), w), o = D3.f, cut = !o || gap > 1 || gap < 0 || Math.abs(o.x - x) > 400, kz = cut ? 1 : clamp(gap * 5, 0.08, 0.5);
   const F = { d, x, y: ey, D: 4, yaw, roll, al: T ? Math.max(dist, 1) : a ? a.al : 300, fl: tn ? 340 : cut ? fl : Math.exp(lerp(Math.log(o.fl), Math.log(fl), kz)) }, lim = 0.27 * D3.H / F.fl; F.of = lerp(cut ? 0 : o.of, clamp(dl, -lim, lim) * w, cut ? 1 : clamp(gap * 9, 0.12, 0.7)); F.of = clamp(F.of, -lim * 1.2, lim * 1.2); if (!air && !tn) F.of = -0.04; F.zk = lerp(cut ? 0 : o.zk, T ? T[6] * w / Math.max(dist, 30) : 0, cut ? 1 : clamp(gap * 9, 0.12, 0.7)); if (!tn) F.yaw = Math.atan(F.zk); if (a) a.z = F.zk * a.al * Math.max(0.05, Math.cos(g)); F.E = -clamp(g + F.of, -1.3, 1.3); D3.f = F; D3.a = a; d3Scene(F, a);
 }
+// ───── 조준 창의 앞유리: 다칠수록 총알 구멍과 금이 늘고(가운데 조준하는 곳은 비워 둔다), 크게 다치면 기름이 튀고, 폭풍우에는 빗방울이 흐른다. 수리하면 깨끗해진다 ─────
+const GLS = [], GLS_AT = [[0.86, 0.24, 75, 0.2], [0.13, 0.68, 52, 0.24], [0.2, 0.17, 32, 0.26], [0.8, 0.8, 18, 0.24]];
+function glsArt(i) {
+  if (GLS[i]) return GLS[i]; const cv = document.createElement('canvas'), W0 = 448, H0 = 300; cv.width = W0; cv.height = H0; const g = cv.getContext('2d'), [u, v, , rr] = GLS_AT[i], x = u * W0, y = v * H0, R = rr * W0; let q = i * 97 + 13; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647; for (let k = 0; k < 5; k++) rnd();
+  g.lineCap = 'round'; const n = 9 + i, E = []; for (let k = 0; k < n; k++) { const a = (k + rnd() * 0.7) / n * 6.283, L = R * (0.4 + 0.6 * rnd()), P = [[x + Math.cos(a) * 5, y + Math.sin(a) * 5]]; let b = a; for (let s = 1; s <= 5; s++) { b += (rnd() - 0.5) * 0.5; const e = P[P.length - 1]; P.push([e[0] + Math.cos(b) * L / 5, e[1] + Math.sin(b) * L / 5]); } E.push(P); }
+  for (const [ox, col, w] of [[1.2, 'rgba(6,12,20,0.5)', 2.2], [0, 'rgba(236,246,255,0.78)', 1.3]]) { g.strokeStyle = col; for (const P of E) for (let s = 1; s < P.length; s++) { g.lineWidth = w * (1.25 - s * 0.17); g.beginPath(); g.moveTo(P[s - 1][0] + ox, P[s - 1][1] + ox); g.lineTo(P[s][0] + ox, P[s][1] + ox); g.stroke(); } g.lineWidth = w * 0.6; for (const s of [1, 2]) for (let k = 0; k < n; k++) { if (rnd() < 0.3) continue; const A = E[k][s], B = E[(k + 1) % n][s]; g.beginPath(); g.moveTo(A[0] + ox, A[1] + ox); g.lineTo(B[0] + ox, B[1] + ox); g.stroke(); } }
+  const f = g.createRadialGradient(x, y, 1, x, y, 17); f.addColorStop(0, 'rgba(240,248,255,0.75)'); f.addColorStop(1, 'rgba(240,248,255,0)'); g.fillStyle = f; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = '#0a1016'; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 5 + rnd() * 2.6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill();
+  return GLS[i] = cv;
+}
+function glsOil() {
+  if (GLS.oil) return GLS.oil; const cv = document.createElement('canvas'); cv.width = 448; cv.height = 300; const g = cv.getContext('2d'); let q = 77; const rnd = () => (q = (q * 16807 + 11) % 2147483647) / 2147483647; for (let k = 0; k < 5; k++) rnd();
+  g.lineCap = 'round'; for (let k = 0; k < 34; k++) {   // 바람에 밀려 위로 번지는 가는 기름 줄기와 작은 방울
+    const side = rnd() < 0.5 ? rnd() * 0.26 : 1 - rnd() * 0.26, x = side * 448, y = 306 - rnd() * 120, L = 20 + rnd() * 80, w = 1.2 + rnd() * 3.2, bx = (x - 224) / 224 * L * 0.35; const lg = g.createLinearGradient(x, y, x + bx, y - L); lg.addColorStop(0, 'rgba(34,20,8,0.6)'); lg.addColorStop(1, 'rgba(34,20,8,0)');
+    g.strokeStyle = lg; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bx * 0.2, y - L * 0.5, x + bx, y - L); g.stroke(); if (rnd() < 0.7) { g.fillStyle = 'rgba(30,18,8,0.5)'; g.beginPath(); g.arc(x + (rnd() - 0.5) * 50, y - rnd() * 90, 0.8 + rnd() * 2, 0, 7); g.fill(); } }
+  return GLS.oil = cv;
+}
+function drawGlass(c, X, Y, PW, PH) {
+  if (p.mode === 'hangar' || p.mode === 'lift') return; for (let i = 0; i < GLS_AT.length; i++) if (p.hp < GLS_AT[i][2]) c.drawImage(glsArt(i), X, Y, PW, PH); if (p.hp < 30) c.drawImage(glsOil(), X, Y, PW, PH);
+  if (isStorm()) { c.strokeStyle = 'rgba(225,238,250,0.5)'; c.fillStyle = 'rgba(225,238,250,0.45)'; c.lineCap = 'round'; for (let k = 0; k < 16; k++) { const T = 0.9 + (k * 0.37) % 0.8, u = (G.t / T + k * 0.618) % 1, n = Math.floor(G.t / T + k * 0.618), a = ((n * 0.73 + k * 0.29) % 1) * 6.283, r = 18 + u * u * 120, cx = X + PW / 2 + Math.cos(a) * r, cy = Y + PH * 0.62 + Math.sin(a) * r * 0.8, L = 2 + u * 11; c.globalAlpha = Math.min(1, u * 3) * (1 - u * 0.4); c.lineWidth = 1 + u; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L * 0.8); c.stroke(); } c.globalAlpha = 1; }
+}
 function pullUpWarn() {   // 지금 ▲ 를 눌러야 땅·바다에 부딪치지 않는 때인가: 지금 당겼을 때의 비행 경로를 미리 계산해서 여유가 적으면 알린다
   if (p.mode !== 'air' || p.gear || p.turn > 0 || p.off) return false;
   const s = p.s, V = Math.hypot(p.vx, p.vy) * 1.08;
@@ -9620,7 +9646,7 @@ function drawFwdView(m) {   // 3D 조준 화면을 작은 창으로 늘 보여 �
   if (wv) { x = WG.x; y = WG.y; ang = WG.turn > 0 ? (WG.s > 0 ? 0 : Math.PI) : WG.h; dir = Math.cos(ang) >= 0 ? 1 : -1; }
   else { if (G.result || G.scene !== 'play' || G.intro || hangarOpen()) return; const air = p.mode === 'air'; x = p.x; y = p.y; dir = air || p.mode === 'fall' ? (p.vx >= 0 ? 1 : -1) : p.s < 0 ? -1 : 1; ang = p.turn > 0 ? (dir > 0 ? 0 : Math.PI) : air && p.ammo.rk > 0 ? rkAng() : p.th; }
   const PW = 224, PH = 150, ext = Math.max(0, OX - 4), X = dir > 0 ? W - 6 + ext - PW : 6 - ext, Y = wv && dir > 0 ? 160 : 40; if (!G.paused || !D3.f) d3View(x, y, ang, dir, !wv); if (!D3.cv) return;
-  const c = ctx0; c.save(); c.setTransform(m); c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fill(); c.clip(); c.drawImage(D3.cv, X, Y, PW, PH); const a = D3.a; { const g = c.createLinearGradient(0, Y + PH - 26, 0, Y + PH); g.addColorStop(0, 'rgba(4,10,18,0)'); g.addColorStop(1, 'rgba(4,10,18,0.55)'); c.fillStyle = g; c.fillRect(X, Y + PH - 26, PW, 26); }
+  const c = ctx0; c.save(); c.setTransform(m); c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fill(); c.clip(); { const j = Math.min(4, G.shk || 0) * 0.7; c.drawImage(D3.cv, X - 3 + (Math.random() - 0.5) * j, Y - 2 + (Math.random() - 0.5) * j, PW + 6, PH + 4); } if (!wv) drawGlass(c, X, Y, PW, PH); const a = D3.a; { const g = c.createLinearGradient(0, Y + PH - 26, 0, Y + PH); g.addColorStop(0, 'rgba(4,10,18,0)'); g.addColorStop(1, 'rgba(4,10,18,0.55)'); c.fillStyle = g; c.fillRect(X, Y + PH - 26, PW, 26); }
   if (a && (a.gd || a.en)) { c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'left'; c.fillStyle = a.al < GUN_RANGE ? '#9ff3b4' : '#ffffff'; c.fillText(Math.round(a.al / 10) * 10 + ' m', X + 9, Y + PH - 8); } c.restore();
   c.save(); c.setTransform(m); c.strokeStyle = 'rgba(6,12,20,0.7)'; c.lineWidth = 4; c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.stroke(); c.strokeStyle = 'rgba(176,210,255,0.85)'; c.lineWidth = 1.8; c.stroke(); c.restore();
   if (!wv && pullUpWarn()) {   // 급강하 중 상승할 때: 붉게 깜빡이는 안내를 작은 창 안에 크게 띄운다

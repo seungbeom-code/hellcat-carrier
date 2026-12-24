@@ -46,6 +46,14 @@ addEventListener('error', function (e) { if (!ldOk && e.message) ldFail(); });
 </script>
 <script>
 'use strict';
+function rrFix(P) {   // 둥근 네모 그리기가 없는 옛 브라우저(iOS 15 이하 등)에서는 직접 만들어 준다
+  if (!P || P.roundRect) return; P.roundRect = function (x, y, w, h, r) {
+    const q = Array.isArray(r) ? r : [r || 0], a = q.length === 1 ? [q[0], q[0], q[0], q[0]] : q.length === 2 ? [q[0], q[1], q[0], q[1]] : q.length === 3 ? [q[0], q[1], q[2], q[1]] : q; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+    const k = Math.min(1, w / Math.max(1e-6, a[0] + a[1], a[3] + a[2]), h / Math.max(1e-6, a[0] + a[3], a[1] + a[2])), [A, B, C, D] = a.map(v => Math.max(0, v * k));
+    this.moveTo(x + A, y); this.lineTo(x + w - B, y); this.arcTo(x + w, y, x + w, y + B, B); this.lineTo(x + w, y + h - C); this.arcTo(x + w, y + h, x + w - C, y + h, C); this.lineTo(x + D, y + h); this.arcTo(x, y + h, x, y + h - D, D); this.lineTo(x, y + A); this.arcTo(x, y, x + A, y, A); this.closePath();
+  };
+}
+try { rrFix(CanvasRenderingContext2D.prototype); } catch (_) {}
 let VER = '';   // 이 판의 번호 (게임 코드로 만든다)
 const verOf = tx => { let h = 2166136261; for (let i = 0; i < tx.length; i++) h = Math.imul(h ^ tx.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 try {   // 새 판으로 바뀌면 진행 기록을 지우고 처음부터 (사용자 요청). 소리·진동 설정은 그대로 둔다. 시험용 주소에서는 ?wipe 를 붙였을 때만
@@ -120,11 +128,17 @@ function tr(t) {
   if (KO[t] !== undefined) r = KO[t];
   else if ((r = KO_RULES.reduce((o, [re, f]) => o || (re.test(t) ? t.replace(re, f) : null), null)) !== null) { /* 규칙 적용 */ }
   else {
-    if (!trRe) trRe = new RegExp(Object.keys(KO).filter(k => /[A-Za-z]/.test(k)).sort((x, y) => y.length - x.length).map(k => (/^[A-Za-z]/.test(k) ? '(?<![A-Za-z])' : '') + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[A-Za-z]$/.test(k) ? '(?![a-z])' : '')).join('|'), 'g');
-    r = KO_SUBS.reduce((x, [re, f]) => x.replace(re, f), t).replace(trRe, m => KO[m]);
+    if (!trRe) trRe = trMake();
+    r = KO_SUBS.reduce((x, [re, f]) => x.replace(re, f), t).replace(trRe, (m, i, s) => trOld && i > 0 && /^[A-Za-z]/.test(m) && /[A-Za-z]/.test(s[i - 1]) ? m : KO[m]);
   }
   if (trCache.size > 4000) trCache.clear();
   trCache.set(t, r); return r;
+}
+let trOld = false;
+function trMake(old) {   // 옛 아이폰은 '앞 글자 살피기' 규칙을 몰라 오류가 나므로, 그때는 규칙을 빼고 바꿀 때 앞 글자를 직접 살핀다
+  const src = lb => Object.keys(KO).filter(k => /[A-Za-z]/.test(k)).sort((x, y) => y.length - x.length).map(k => (lb && /^[A-Za-z]/.test(k) ? '(?<![A-Za-z])' : '') + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/[A-Za-z]$/.test(k) ? '(?![a-z])' : '')).join('|');
+  if (!old) try { return new RegExp(src(true), 'g'); } catch (_) {}
+  trOld = true; return new RegExp(src(false), 'g');
 }
 Object.assign(KO, {
   'Barracks & infantry': '병영과 보병', 'Enemy troops live here. Wreck it and the soldiers run out with rifles': '적 병사들이 사는 곳. 부수면 병사들이 소총을 들고 뛰쳐나옵니다', 'Strafe it with the machine gun': '기관총으로 훑어 쏘세요', 'Where do the enemy soldiers sleep?': '적 병사들은 어디서 잠을 잘까?',

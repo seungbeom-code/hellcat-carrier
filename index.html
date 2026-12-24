@@ -14,6 +14,8 @@
   html,body{margin:0;height:100%;background:#0b1622;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#8fc4e8}
   #rot{display:none;position:fixed;inset:0;background:#0b1622;color:#fff;font:600 20px system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;z-index:5}
+  #rotp{transform-origin:60px 60px;animation:rotp 2.6s ease-in-out infinite}
+  @keyframes rotp{0%,18%{transform:rotate(0)}48%,82%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
   @media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
   #ld{position:fixed;inset:0;background:#0b1622;color:#fff;font:600 18px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:4;line-height:1.6}
   #ld b{font-size:44px;font-weight:900;letter-spacing:.12em;margin-right:-.12em;color:#eef4fa;text-shadow:0 2px 18px rgba(2,8,18,.8)}
@@ -26,7 +28,7 @@
 </head>
 <body>
 <canvas id="c" width="960" height="540"></canvas>
-<div id="rot">Please turn your phone sideways<br><span style="font-size:0.8em;opacity:0.75">휴대폰을 가로로 돌려 주세요</span></div>
+<div id="rot"><div><svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><g id="rotp"><rect x="38" y="16" width="44" height="88" rx="8" fill="#13283f" stroke="#ffb52e" stroke-width="3"/><path d="M46 60h28M68 60l-10 -13h-4l4 13l-4 13h4zM49 60l-3 -6h-3l2 6l-2 6h3z" fill="#9fc4e8" stroke="#9fc4e8" stroke-width="2.4" stroke-linejoin="round" transform="rotate(-90 60 60)"/></g></svg><p id="rott">Please turn your phone sideways<br><span style="font-size:0.8em;opacity:0.75">휴대폰을 가로로 돌려 주세요</span></p></div></div>
 <div id="ld"><b></b><span></span><i></i></div>
 <script>
 // 게임이 준비되는 동안의 안내 화면. 첫 화면을 못 그리면 까맣게 두지 않고 다시 시작하는 단추가 된다
@@ -4891,7 +4893,7 @@ function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrier
 function hurt(d, why) {
   if (p === WP) { wingHurt(d * 0.65); return; }   // 내 비행기와 같은 피해(적 공격력 -35%)   // 적의 사격 대상이 동료기일 때
   if (p.mode !== 'air' || G.result) return; if (G.t - (G.luckT === undefined ? -9 : G.luckT) < 1.5 && G.t >= G.luckT) return; if (CHEAT.god) { if (G.t - (G.godHitT || -9) > 0.1) { G.godHitT = G.t; sfx('ehit', { x: p.x }); } return; }   // 무적: 맞아도 피해가 없다
-  d *= DF().dmg * AF().arm * (1 - 0.08 * sg('plate')) * (skOn('d1') ? 0.9 : 1) * (skOn('d2') ? 0.9 : 1) * (skOn('d4') ? 0.85 : 1) * (1 + 0.04 * (((G.cur && G.cur.lvl) || 1) - 1)) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
+  d *= (G.lives === 1 && G.cur && G.cur.gen ? 0.8 : 1) * DF().dmg * AF().arm * (1 - 0.08 * sg('plate')) * (skOn('d1') ? 0.9 : 1) * (skOn('d2') ? 0.9 : 1) * (skOn('d4') ? 0.85 : 1) * (1 + 0.04 * (((G.cur && G.cur.lvl) || 1) - 1)) * (G.t < (G.bufArm || 0) ? 0.5 : 1);
   G.lastHitT = G.t; if (has('rage')) G.bufRage = G.t + 6;
   if (has('shield') && (G.shield || 0) > 0) { const ab = Math.min(G.shield, d); G.shield -= ab; d -= ab; G.shieldHitT = G.t; if (d <= 0.001) { sfx('ehit', { x: p.x }); return; } }   // 보호막이 먼저 막는다
   p.hp -= d; p.smokeT = G.t + 0.35; sfx('hit', { d }); G.hurtT = G.t; G.hurtA = Math.min(1, (G.hurtA && G.t - G.hurtT0 < 0.4 ? G.hurtA : 0) + d / 12); G.hurtT0 = G.t; buzz(d >= 8 ? 45 : 18, 140);   // 쉬운 난이도: 적의 공격력 -35%, 맞으면 잠시 하얀 연기
@@ -9458,7 +9460,7 @@ function mmPlanes(c, L, X, y) {   // 줄지어 선 적기: 지도가 넓어 서�
 }
 const MMX = { a: 330, b: 630 };   // 미니맵의 왼쪽·오른쪽 끝 (맨 윗줄에서 남는 자리에 맞춘다)
 function hudRow(c, wv) {   // 맨 위 한 줄: 단추 · 미션 번호 · 미니맵 · 연료 (사용자 요청)
-  if (wv) { MMX.a = 330; MMX.b = 630; return; } const ko = LANG === 'ko', Y = 4, H1 = 28, B = Y + 19, ext = Math.max(0, OX - 4), F = (w, px) => { c.font = w + ' ' + px + 'px system-ui,sans-serif'; }, wd = t => c.measureText(t.replace(/\d/g, '0')).width, box = (x, w) => hudBox(c, x, Y, w, H1, 8, 0.8), T = (t, x, col) => { c.fillStyle = col; c.fillText(t, x, B); }; let L = 6 - ext, R = W - 6 + ext; c.textAlign = 'left';
+  if (wv) { MMX.a = 330; MMX.b = 630; return; } const ko = LANG === 'ko', Y = 4 - OY, H1 = 28, B = Y + 19, ext = Math.max(0, OX - 4), F = (w, px) => { c.font = w + ' ' + px + 'px system-ui,sans-serif'; }, wd = t => c.measureText(t.replace(/\d/g, '0')).width, box = (x, w) => hudBox(c, x, Y, w, H1, 8, 0.8), T = (t, x, col) => { c.fillStyle = col; c.fillText(t, x, B); }; let L = 6 - ext, R = W - 6 + ext; c.textAlign = 'left';
   for (const b of BTN) { F(800, 12); const w = Math.max(44, Math.ceil(b.id === 'auto' ? wd('Auto ON') : wd(b.label)) + 14); b.x = L; b.y = Y; b.w = w; b.h = H1; L += w + 4; } L += 3; if (!(G.scene === 'play' && G.cur && G.cur.gen)) return;
   const lt = '✈' + Math.max(0, G.lives), ms = (ko ? '미션 ' : 'Mission ') + (G.cur.lvl || 1); F(900, 13); const mw = wd(ms); F(800, 12); const lw = wd(lt); box(L, mw + lw + 21); F(900, 13); T(ms, L + 7, '#fff'); F(800, 12); T(lt, L + 14 + mw, G.lives <= 1 ? '#ff9a7a' : '#a9d4ff'); L += mw + lw + 26;
   const fw = 78, w1 = fw + 12; R -= w1; box(R, w1);   // 오른쪽 끝: 연료
@@ -9468,12 +9470,12 @@ function hudRow(c, wv) {   // 맨 위 한 줄: 단추 · 미션 번호 · 미니
   MMX.a = Math.round(L + 6); MMX.b = Math.round(Math.max(L + 96, R - 6));   // 미니맵은 남는 자리를 모두 쓴다 (사용자 요청)
 }
 function drawMiniMap(c) {
-  const x0 = MMX.a, x1 = MMX.b, y0 = 7, h = 22, wmin = G.map ? G.map.a : -1000, wmax = G.map ? G.map.b : 8000;   // 작전마다 고정된 축척
+  const x0 = MMX.a, x1 = MMX.b, y0 = 7 - OY, h = 22, wmin = G.map ? G.map.a : -1000, wmax = G.map ? G.map.b : 8000;   // 작전마다 고정된 축척
   const mx = x => x0 + clamp((x - wmin) / (wmax - wmin), 0, 1) * (x1 - x0), base = y0 + h - 3, vf = (x1 - x0) / (wmax - wmin) * 0.7;   // 섬 높이도 같은 축척
-  hudBox(c, x0 - 6, 4, x1 - x0 + 12, 28, 8, 0.8); const uk = clamp((x1 - x0) / (wmax - wmin) / 0.07, 0.5, 1);
+  hudBox(c, x0 - 6, 4 - OY, x1 - x0 + 12, 28, 8, 0.8); const uk = clamp((x1 - x0) / (wmax - wmin) / 0.07, 0.5, 1);
   c.fillStyle = 'rgba(40,120,160,0.6)'; c.fillRect(x0, base, x1 - x0, 2);
   {   // 섬·나무·활주로는 잘 안 바뀌므로 그림을 저장해 두고, 섬 탈환·나무·활주로가 바뀔 때만 다시 그린다 (매 프레임 땅 높이 계산을 줄인다)
-    const sc = c.getTransform().a, nt = TREES.reduce((n, t) => n + (t.alive ? 1 : 0), 0), key = [wmin, wmax, x0, x1, sc, G.cur && G.cur.seed, ISLANDS.map(s => (s.cleared ? 1 : 0) + ':' + Math.round(s.a)).join(','), nt, TARGETS.reduce((n, t) => n + (t.type === 'runway' && t.alive ? 1 : 0), 0)].join('|');
+    const sc = c.getTransform().a, nt = TREES.reduce((n, t) => n + (t.alive ? 1 : 0), 0), key = [wmin, wmax, x0, x1, y0, sc, G.cur && G.cur.seed, ISLANDS.map(s => (s.cleared ? 1 : 0) + ':' + Math.round(s.a)).join(','), nt, TARGETS.reduce((n, t) => n + (t.type === 'runway' && t.alive ? 1 : 0), 0)].join('|');
     const bx = x0 - 2, by = y0 - 6, bw = x1 - x0 + 4, bh = h + 10;
     if (MMC.key !== key) { MMC.key = key; const cw = Math.max(1, Math.ceil(bw * sc)), ch = Math.max(1, Math.ceil(bh * sc)); if (!MMC.cv) MMC.cv = document.createElement('canvas'); MMC.cv.width = cw; MMC.cv.height = ch; const q = MMC.cv.getContext('2d'); q.setTransform(sc, 0, 0, sc, -bx * sc, -by * sc);
       ISLANDS.forEach(s => { q.fillStyle = s.cleared ? '#ffffff' : '#4f8a45'; q.fillRect(mx(s.a), base - 1, mx(s.b) - mx(s.a), 2.5); });   // 섬 전체 띠: 항복한 섬은 하얗게
@@ -9516,7 +9518,7 @@ function drawMiniMap(c) {
 }
 
 function drawMiniBoss(c) {   // 미니맵의 보스: 고동치는 자주색 마름모 + 해골, 몸집에 비례한 바닥 띠 (하늘 보스는 고도에 맞춰 떠 있다). 흐린 HUD 위에도 또렷하게 한 번 더 그린다
-  const x0 = MMX.a, x1 = MMX.b, y0 = 7, h = 22, wmin = G.map ? G.map.a : -1000, wmax = G.map ? G.map.b : 8000;
+  const x0 = MMX.a, x1 = MMX.b, y0 = 7 - OY, h = 22, wmin = G.map ? G.map.a : -1000, wmax = G.map ? G.map.b : 8000;
   const mx = x => x0 + clamp((x - wmin) / (wmax - wmin), 0, 1) * (x1 - x0), base = y0 + h - 3, vf = (x1 - x0) / (wmax - wmin) * 0.7;
   for (const t of TARGETS) {
     if (!t.boss || !t.alive || t.gone) continue; const B = BOSSES[t.bk]; if (!B) continue;
@@ -9791,7 +9793,7 @@ function drawFwdView(m) {   // 3D 조준 화면을 작은 창으로 늘 보여 �
   const wv = G.camWing && G.scene === 'play' && wingAir(); let x, y, dir, ang;
   if (wv) { x = WG.x; y = WG.y; ang = WG.turn > 0 ? (WG.s > 0 ? 0 : Math.PI) : WG.h; dir = Math.cos(ang) >= 0 ? 1 : -1; }
   else { if (G.result || G.scene !== 'play' || G.intro || hangarOpen()) return; const air = p.mode === 'air'; x = p.x; y = p.y; dir = air || p.mode === 'fall' ? (p.vx >= 0 ? 1 : -1) : p.s < 0 ? -1 : 1; ang = p.turn > 0 ? (dir > 0 ? 0 : Math.PI) : air && p.ammo.rk > 0 ? rkAng() : p.th; }
-  const PW = 224, PH = 150, ext = Math.max(0, OX - 4), X = dir > 0 ? W - 6 + ext - PW : 6 - ext, Y = wv && dir > 0 ? 160 : 40; if (!G.paused || !D3.f) d3View(x, y, ang, dir, !wv); if (!D3.cv) return;
+  const PW = 224, PH = 150, ext = Math.max(0, OX - 4), X = dir > 0 ? W - 6 + ext - PW : 6 - ext, Y = wv && dir > 0 ? 160 : 40 - OY; if (!G.paused || !D3.f) d3View(x, y, ang, dir, !wv); if (!D3.cv) return;
   const c = ctx0; c.save(); c.setTransform(m); c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fill(); c.clip(); { const j = Math.min(4, G.shk || 0) * 0.7; c.drawImage(D3.cv, X - 3 + (Math.random() - 0.5) * j, Y - 2 + (Math.random() - 0.5) * j, PW + 6, PH + 4); } if (!wv) drawGlass(c, X, Y, PW, PH); const a = D3.a; { const g = c.createLinearGradient(0, Y + PH - 26, 0, Y + PH); g.addColorStop(0, 'rgba(4,10,18,0)'); g.addColorStop(1, 'rgba(4,10,18,0.55)'); c.fillStyle = g; c.fillRect(X, Y + PH - 26, PW, 26); }
   if (a && (a.gd || a.en)) { c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'left'; c.fillStyle = a.al < GUN_RANGE ? '#9ff3b4' : '#ffffff'; c.fillText(Math.round(a.al / 10) * 10 + ' m', X + 9, Y + PH - 8); } c.restore();
   c.save(); c.setTransform(m); c.strokeStyle = 'rgba(6,12,20,0.7)'; c.lineWidth = 4; c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.stroke(); c.strokeStyle = 'rgba(176,210,255,0.85)'; c.lineWidth = 1.8; c.stroke(); c.restore();
@@ -10091,7 +10093,7 @@ function frame(ts) {
   try { drawWorld(); ctx.restore(); if (!G.upg) pfxDraw(ctx); photoStep(); if (shotN >= 0 && G.scene === 'title' && ++shotN === 90) { shotN = -1; shotSave(); } if (G.scene === 'play') { const ea = estAge(); if (ea >= 0 && ea < EST_T) { drawRegBan(ctx0.getTransform()); drawEst(ea); } else { drawHudFaded(); if (ea >= 0) drawEst(ea); } } else drawScene(); G.drawBad = 0; ldDone(); } catch (err) { G.drawBad = (G.drawBad || 0) + 1; if (G.drawBad === 90) ldFail(); try { ctx.restore(); } catch (_) {} if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
   requestAnimationFrame(frame);
 }
-try { document.getElementById('rot').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}
+try { document.getElementById('rott').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}
 importCustomFromUrl(); G.mode = 'campaign'; if (!diffOpen(G.diff)) G.diff = 'normal'; registerShips(); try { grantPastRewards(); } catch (_) {} try { medalSweep(); } catch (_) {} reset(); startDemo(); cam.x = p.x; cam.y = 60;
 try { if (localStorage.getItem('hellcat-newgame')) { localStorage.removeItem('hellcat-newgame'); goMenu(); launchLevel(1); } else if (snapHas()) snapLoad(); } catch (_) {}   // 하던 작전이 저장되어 있으면 바로 그 자리로 (일시정지된 채로)   // 새 게임을 누르고 다시 불러왔으면 바로 미션 1
 requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(frame), 30));   // 안내 화면이 먼저 보이고 나서 그림을 만들기 시작한다

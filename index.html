@@ -7478,7 +7478,7 @@ function zeroPal(type) {   // 적기 입체 모형의 색: 위는 짙은 녹색,
   return (ZPAL[type] = { kind: type, body: top, belly: type === 'j1n' ? '#3a4440' : '#c5cbb8', cowl: '#2b2f33', top: top, topE: '#4c5a42', bot: type === 'j1n' ? '#3a4440' : '#c5cbb8', botE: '#a3a996', tail: type === 'ace' ? '#b8262a' : top, mark: '#c8262c' });
 }
 function plK(y, x) {   // 화면이 넓게 빠져 비행기가 작아지면 그만큼 비행기 그림만 조금 크게 그린다 (움직임과 피격 판정은 그대로). 땅·갑판 가까이에서는 원래 크기
-  if (cam.z >= 2.4) return 1; const g = x > ship.x - 60 && x < ship.x + DECK_L + 60 ? DECK_Y : Math.max(0, gh(x)); return 1 + (Math.min(1.9, Math.pow(2.4 / cam.z, 0.66)) - 1) * clamp((y - g - 14) / 45, 0, 1);
+  if (cam.z >= 2.4) return 1; const g = x > ship.x - 60 && x < ship.x + DECK_L + 60 ? DECK_Y : Math.max(0, gh(x)); return 1 + (Math.min(3, Math.pow(2.4 / cam.z, 0.66) * (cam.z < 0.95 ? Math.pow(0.95 / cam.z, 0.34) : 1)) - 1) * clamp((y - g - 14) / 45, 0, 1);
 }
 function drawEnemies(c) {
   const span = VW / cam.z;

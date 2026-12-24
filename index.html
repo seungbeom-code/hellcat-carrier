@@ -6010,7 +6010,7 @@ function aimHelp(k, x, y, a, sp) {   // 직접 조종할 때만 쓴다. 자동 �
     see(t.x, t.y + (SHIPS[t.type] ? 4 : BOX[t.type].h * 0.5));
   }
   if (bd > M) for (const o of SOLD) if (o.alive && o.st !== 'enter') see(o.x, o.y + 3);
-  if (k === 'b') for (const e of ENE) if (!e.dead) see(e.x, e.y, e.vx, e.vy);
+  if (k === 'b') for (const e of ENE) if (!e.dead) see(e.x, e.y, Math.cos(e.h) * e.v, Math.sin(e.h) * e.v);
   if (bd >= M * 1.6) return 0;
   return clamp(bo, -M, M) * (bd <= M ? 1 : (M * 1.6 - bd) / (M * 0.6));
 }

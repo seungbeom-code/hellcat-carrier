@@ -920,7 +920,7 @@ function drawFx() {
     if (q.sd === undefined) { q.sd = Math.random(); q.vn = Math.floor(q.sd * 4.99); q.ro = q.sd * 6.283; q.rs = (q.sd - 0.5) * 1.6; }
     const X = sx(q.x), Y = sy(q.y), k = clamp(q.t / (q.t + q.life), 0, 1), z = cam.z;
     const spr = (T, r, a) => { if (a <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(X, Y); c.rotate(q.ro + q.rs * q.t); c.drawImage(T, -r, -r, r * 2, r * 2); c.restore(); }, glow = (T, r, a) => { if (a <= 0.01) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a); c.drawImage(T, X - r, Y - r, r * 2, r * 2); c.restore(); };
-    if (q.k === 'flash') { const s = (q.s || 9) * z, e = 1 - k; glow(glowTex('glO', '255,150,60'), s * (2.6 + k), 0.75 * e * e); glow(glowTex('glW', '255,246,214'), s * (1.1 + 0.5 * k), e); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = e; c.translate(X, Y); c.rotate(q.ro); const w = s * (0.9 + k * 0.9); c.drawImage(starTex(), -w, -w, w * 2, w * 2); c.restore(); }
+    if (q.k === 'flash') { const s = (q.s || 9) * z, e = 1 - k; glow(glowTex('glO', '255,150,60'), s * (1.9 + k), 0.55 * e * e); glow(glowTex('glW', '255,240,200'), s * (0.8 + 0.4 * k), 0.85 * e); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = e; c.translate(X, Y); c.rotate(q.ro); const w = s * (0.9 + k * 0.9); c.drawImage(starTex(), -w, -w, w * 2, w * 2); c.restore(); }
     else if (q.k === 'ring') { const r = q.s * (0.12 + 0.88 * (1 - (1 - k) * (1 - k))) * z, e = 1 - k; const f = q.up ? Math.asin(clamp((sy(Math.max(0, gh(q.x))) - Y) / r, 0, 1)) : 0, w = r * 0.3; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'butt'; const rg = c.createRadialGradient(X, Y, Math.max(0, r - w), X, Y, r); rg.addColorStop(0, 'rgba(255,240,220,0)'); rg.addColorStop(0.75, 'rgba(255,244,226,' + (0.1 * e * e).toFixed(3) + ')'); rg.addColorStop(0.95, 'rgba(255,252,244,' + (0.34 * e * e).toFixed(3) + ')'); rg.addColorStop(1, 'rgba(255,252,244,0)'); c.strokeStyle = rg; c.lineWidth = w; c.beginPath(); c.arc(X, Y, Math.max(0.1, r - w / 2), q.up ? Math.PI - f : 0, 6.283 + f); c.stroke(); c.restore(); }
     else if (q.k === 'fire') { const r = q.s * (0.8 + k * 1.15) * z * 1.35; if (k > 0.28) spr(puff(q.c || 'dark', q.vn), r * (0.9 + 0.35 * k), Math.min(1, (k - 0.28) * 3) * (1 - k) * 1.5); if (k < 0.62) { spr(fball(q.vn), r, 1 - Math.max(0, k - 0.3) / 0.32); glow(glowTex('glO', '255,150,60'), r * 2, 0.2 * (1 - k / 0.62)); } }
     else if (q.k === 'trail') spr(puff('white', q.vn), q.s * (0.9 + k * 2.3) * z, 0.66 * (1 - k));   // 로켓 뒤쪽 하얀 연기
@@ -9268,7 +9268,7 @@ function drawWorld() {
 const MSG_CX = 652, MSG_W = 580;   // 왼쪽 정보판(오른쪽 끝 354) 옆 빈 곳
 function fitFont(c, text, size, weight, maxW) { let z = size; do { c.font = weight + ' ' + z + 'px system-ui,sans-serif'; } while (c.measureText(text).width > maxW && --z > 10); return c.measureText(text).width; }
 const HUD_C = { bg: 'rgba(6,16,30,', edge: 'rgba(170,205,255,0.42)', hi: 'rgba(255,255,255,0.08)', amber: '#ffc83d', text: '#eef3f9', sub: '#9fb3c8' };   // 화면 표시의 공통 색: 계기판 느낌의 짙은 남색 바탕, 얇은 하늘색 테두리, 호박색 강조
-function hudBox(c, x, y, w, h, r, a, edge) { c.fillStyle = HUD_C.bg + a + ')'; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.strokeStyle = edge || HUD_C.edge; c.lineWidth = 1.5; c.stroke(); c.fillStyle = HUD_C.hi; c.fillRect(x + r, y + 1.5, w - 2 * r, 1.2); }
+function hudBox(c, x, y, w, h, r, a, edge) { c.fillStyle = HUD_C.bg + a + ')'; cutPath(c, x, y, w, h, Math.min(r, h * 0.3)); c.fill(); c.strokeStyle = edge || HUD_C.edge; c.lineWidth = 1.5; c.stroke(); c.fillStyle = HUD_C.hi; c.fillRect(x + r, y + 1.5, w - 2 * r, 1.2); }
 function panel(x, y, w, h, a) { hudBox(ctx, x, y, w, h, 9, Math.min(0.92, (a || 0.55) + 0.15)); }
 
 function hint() {
@@ -9596,6 +9596,18 @@ function drawFwdView(m) {   // 3D 조준 화면을 작은 창으로 늘 보여 �
     c.textAlign = 'center'; fitFont(c, tx, 14, '800', PW - 24); c.fillStyle = '#fff'; c.fillText(tx, X + PW / 2, Y + PH - 15); c.restore();
   }
 }
+// ───────── 조작 단추의 모양: 십자는 가운데로 뾰족한 네 조각, 발사 단추는 귀퉁이를 자른 판에 탄 그림과 남은 양 막대 ─────────
+function padPath(c, s, r) {   // 오른쪽 조각: 왼쪽(가운데 쪽)이 뾰족하다
+  const h = s / 2; c.beginPath(); c.moveTo(h - r, -h); c.quadraticCurveTo(h, -h, h, -h + r); c.lineTo(h, h - r); c.quadraticCurveTo(h, h, h - r, h); c.lineTo(-h * 0.42, h); c.quadraticCurveTo(-h * 0.62, h, -h * 0.74, h * 0.82); c.lineTo(-h * 1.16, h * 0.16); c.quadraticCurveTo(-h * 1.26, 0, -h * 1.16, -h * 0.16); c.lineTo(-h * 0.74, -h * 0.82); c.quadraticCurveTo(-h * 0.62, -h, -h * 0.42, -h); c.closePath();
+}
+function drawPadKey(c, d, rot, on) {
+  c.save(); c.translate(d.x + d.w / 2, d.y + d.h / 2); c.rotate(rot); padPath(c, d.w, 13); const g = c.createLinearGradient(d.w / 2, 0, -d.w * 0.6, 0); if (on) { g.addColorStop(0, 'rgba(255,196,80,0.98)'); g.addColorStop(1, 'rgba(214,132,24,0.8)'); } else { g.addColorStop(0, 'rgba(26,44,66,0.86)'); g.addColorStop(1, 'rgba(10,20,34,0.62)'); } c.fillStyle = g; c.fill(); c.strokeStyle = on ? '#ffe9b8' : 'rgba(176,206,240,0.72)'; c.lineWidth = 1.8; c.stroke();
+  c.strokeStyle = on ? '#2a1a00' : '#eef5fc'; c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(1, -13); c.lineTo(14, 0); c.lineTo(1, 13); c.stroke(); c.restore();
+}
+function ammoIco(c, k, x, y, col) {   // 탄 그림: 총알 세 발 또는 로켓 한 발
+  c.save(); c.translate(x, y); c.fillStyle = col; if (k === 'gun') for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(i * 8, 9); c.lineTo(i * 8, -3); c.quadraticCurveTo(i * 8 + 0.4, -8, i * 8 + 2.6, -10); c.quadraticCurveTo(i * 8 + 4.8, -8, i * 8 + 5.2, -3); c.lineTo(i * 8 + 5.2, 9); c.closePath(); c.fill(); c.fillRect(i * 8 - 0.5, 10.2, 6.2, 1.8); }
+  else { c.translate(11, 0); c.rotate(-0.5); c.beginPath(); c.moveTo(-10, -2.6); c.lineTo(7, -2.6); c.quadraticCurveTo(12, -1.6, 14, 0); c.quadraticCurveTo(12, 1.6, 7, 2.6); c.lineTo(-10, 2.6); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-5, -2.6); c.lineTo(-13, -7); c.lineTo(-11, 0); c.lineTo(-13, 7); c.lineTo(-5, 2.6); c.closePath(); c.fill(); } c.restore();
+}
 function drawHUD() {
   const c = ctx, kt = p.turn > 0 ? Math.abs(p.v0) * KT : kts(), xr = p.x - ship.x;
   if (G.dark > 0) { c.fillStyle = 'rgba(3,7,18,' + G.dark + ')'; c.fillRect(-OX, -OY, VW, VH); }
@@ -9630,16 +9642,11 @@ function drawHUD() {
   }
   c.restore();
   // 방향 버튼
-  if (!wv) { c.fillStyle = HUD_C.bg + '0.45)'; c.beginPath(); c.arc(PAD_C.x, PAD_C.y, PAD_S / 2 - 8, 0, 7); c.fill(); c.strokeStyle = 'rgba(170,205,255,0.3)'; c.lineWidth = 1.5; c.stroke();   // 십자 가운데
-    c.fillStyle = 'rgba(170,205,255,0.5)'; c.beginPath(); c.arc(PAD_C.x, PAD_C.y, 4, 0, 7); c.fill();
+  if (!wv) {
     const DIR = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 };
-    for (const d of DPAD) {
-      const on = ctl[d.k]; hudBox(c, d.x, d.y, d.w, d.h, 16, on ? 0.15 : 0.66, on ? '#fff1c2' : 'rgba(170,205,255,0.5)');
-      if (on) { c.fillStyle = 'rgba(255,200,61,0.92)'; c.beginPath(); c.roundRect(d.x, d.y, d.w, d.h, 16); c.fill(); }
-      c.save(); c.translate(d.x + d.w / 2, d.y + d.h / 2); c.rotate(DIR[d.k]); c.fillStyle = on ? '#2a1d00' : HUD_C.text; c.beginPath(); c.moveTo(15, 0); c.lineTo(-9, -15); c.lineTo(-9, 15); c.closePath(); c.fill(); c.restore();
-    } }
+    for (const d of DPAD) drawPadKey(c, d, DIR[d.k], ctl[d.k]); }
   for (const b of BTN) {
-    hudBox(c, b.x, b.y, b.w, b.h, 9, 0.8); if (b.id === 'auto' && G.auto) { c.fillStyle = 'rgba(255,200,61,0.6)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 9); c.fill(); } c.fillStyle = HUD_C.amber; c.fillRect(b.x + 2, b.y + 8, 2.5, b.h - 16);
+    hudBox(c, b.x, b.y, b.w, b.h, 9, 0.8); if (b.id === 'auto' && G.auto) { c.fillStyle = 'rgba(255,181,46,0.62)'; cutPath(c, b.x, b.y, b.w, b.h, 9); c.fill(); } c.fillStyle = HUD_C.amber; c.fillRect(b.x, b.y + 1, 2.5, b.h - 11);
     c.fillStyle = HUD_C.text; c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center';
     { const lb = b.id === 'snd' ? (sound.muted ? 'Effects off' : 'Effects on') : b.id === 'mus' ? (sound.musOff ? 'Music off' : 'Music on') : b.id === 'wing' ? (G.camWing ? 'My plane' : 'Wingman') : b.id === 'auto' ? (G.auto ? 'Auto ON' : 'Auto') : b.label; fitFont(c, lb, 12, '800', b.w - 9); c.fillText(lb, b.x + b.w / 2 + 2, b.y + b.h / 2 + 5); }
   }
@@ -9647,14 +9654,16 @@ function drawHUD() {
   if (!wv && (p.mode === 'air' || onDeckArm())) fireBtns().forEach(b => {   // 발사 버튼 (갑판 위에서도 보인다: 기관총·로켓은 기수가 수평 이상일 때만, 폭탄·어뢰는 날 때만)
     const n = b.k === 'gun' ? p.ammo.gun : b.k === 'rocket' ? p.ammo.rk : b.k === 'torp' ? (p.ammo.tp || 0) : p.ammo.bm, can = p.mode === 'air' || ((b.k === 'gun' || b.k === 'rocket') && deckArmOk()); let live = can && (b.k === 'gun' ? !p.ovh && n >= gunPer() : n > 0);
     const held = can && (b.k === 'gun' ? (keys.Space || keys.KeyZ || touch.on.gun > 0) && !p.ovh : b.k === 'rocket' ? touch.on.rocket > 0 : b.k === 'bomb' ? touch.on.bomb > 0 : false);
-    const acc = { gun: '#ffc83d', rocket: '#ff7a45', bomb: '#a9c4e4', torp: '#7fd8ff' }[b.k] || '#fff';
-    hudBox(c, b.x, b.y, b.w, b.h, 12, live ? 0.78 : 0.5, live ? acc : 'rgba(150,160,175,0.4)');
-    if (held) { c.globalAlpha = 0.85; c.fillStyle = acc; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.globalAlpha = 1; }
-    c.fillStyle = live ? acc : 'rgba(150,160,175,0.6)'; c.beginPath(); c.roundRect(b.x + 6, b.y + 12, 5, b.h - 24, 2.5); c.fill();   // 무기 색 줄
+    const acc = { gun: '#ffb52e', rocket: '#ff7a45', bomb: '#a9c4e4', torp: '#7fd8ff' }[b.k] || '#fff';
+    const mx = b.k === 'gun' ? gunMax() : b.k === 'rocket' ? shopMax('rk') : 0, fr = mx ? clamp(n / mx, 0, 1) : 1, low = live && fr < 0.2, off = 'rgba(150,160,175,0.45)';
+    cutPath(c, b.x, b.y, b.w, b.h, 15); { const g = c.createLinearGradient(0, b.y, 0, b.y + b.h); if (held) { g.addColorStop(0, acc); g.addColorStop(1, 'rgba(190,96,20,0.92)'); } else { g.addColorStop(0, live ? 'rgba(28,46,68,0.88)' : 'rgba(28,36,46,0.6)'); g.addColorStop(1, live ? 'rgba(8,16,28,0.8)' : 'rgba(12,16,22,0.5)'); } c.fillStyle = g; c.fill(); c.strokeStyle = held ? '#ffe9b8' : live ? 'rgba(176,206,240,0.72)' : off; c.lineWidth = 1.8; c.stroke(); }
+    c.fillStyle = live ? acc : off; c.fillRect(b.x, b.y + 2, 4, b.h - 17);
+    ammoIco(c, b.k, b.x + 18, b.y + b.h - 31, held ? '#2a1a00' : live ? acc : off);
+    { const bx = b.x + 18, bw = b.w - 32, by = b.y + b.h - 11, N = 10; for (let i = 0; i < N; i++) { c.fillStyle = i < Math.ceil(fr * N) ? (held ? '#2a1a00' : low ? '#ff5a3c' : live ? acc : off) : 'rgba(190,210,235,0.18)'; c.fillRect(bx + i * bw / N, by, bw / N - 2, 3.5); } }   // 남은 양: 열 칸 막대
     const tc = held ? '#1c1405' : live ? HUD_C.text : 'rgba(200,208,218,0.6)';
-    c.textAlign = 'left'; c.fillStyle = tc; { const lb = b.k === 'gun' ? GN().ab : b.label; fitFont(c, lb, 17, '800', b.w - 34); c.fillText(lb, b.x + 20, b.y + 30); }
-    c.font = '600 11px system-ui,sans-serif'; c.fillStyle = held ? '#3a2a08' : HUD_C.sub; if (!IS_TOUCH) c.fillText(b.key, b.x + 20, b.y + b.h - 14);
-    c.textAlign = 'right'; c.font = '800 24px system-ui,sans-serif'; c.fillStyle = tc; c.fillText(String(n), b.x + b.w - 14, b.y + b.h - 14);
+    c.textAlign = 'left'; c.fillStyle = tc; { const lb = b.k === 'gun' ? GN().ab : b.label; fitFont(c, lb, 17, '800', b.w - 34); c.fillText(lb, b.x + 18, b.y + 27); }
+    c.font = '600 11px system-ui,sans-serif'; c.fillStyle = held ? '#3a2a08' : HUD_C.sub; if (!IS_TOUCH) { c.textAlign = 'right'; c.fillText(b.key, b.x + b.w - 20, b.y + 25); }
+    c.textAlign = 'right'; c.font = '800 24px system-ui,sans-serif'; c.fillStyle = tc; c.fillText(String(n), b.x + b.w - 14, b.y + b.h - 21);
     if (false) {   // 총열 온도 막대 (과열 없음: 사용자 요청으로 뺐다): 초록 → 노랑 → 빨강, 과열이면 깜빡이며 '과열'
       const ht = clamp(p.heat || 0, 0, 1), bx = b.x + 20, by = b.y + 38, bw = b.w - 40;
       c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.roundRect(bx, by, bw, 7, 3.5); c.fill();

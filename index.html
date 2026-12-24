@@ -8025,7 +8025,7 @@ function sceneKey(e) {
   if (G.scene === 'menu' && G.logOpen) { G.logOpen = false; LOG_PAGE = 0; return; }
   if (G.scene === 'menu' && G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
   if (G.scene === 'menu' && G.settings) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'KeyS') G.settings = false; else { const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }[e.code]; if (n !== undefined) setOpts()[n][3](); } return; }
-  if (G.scene === 'menu' && G.help) { G.help = G.help === 2 || e.code === 'Escape' ? false : 2; return; }   // 도움말: 아무 키나 누르면 다음 쪽, 둘째 쪽에서 닫힌다
+  if (G.scene === 'menu' && G.help) { G.help = G.help === 3 || e.code === 'Escape' ? false : G.help === 2 ? 3 : 2; return; }   // 도움말: 아무 키나 누르면 다음 쪽, 둘째 쪽에서 닫힌다
   if (G.scene === 'menu' && e.code === 'Escape') { startDemo(); return; }
   if (G.scene === 'menu') {
     G.menuMsg = '';
@@ -8056,7 +8056,7 @@ function sceneTap(m) {
   if (G.scene === 'menu') {
     if (G.alb) { albTap(m); return; }
     if (G.settings) { settingsTap(m); return; }
-    if (G.help) { G.help = G.help === 2 ? false : 2; return; }
+    if (G.help) { G.help = G.help === 3 ? false : G.help === 2 ? 3 : 2; return; }
     if (G.upg) { arsTap(m); return; }
     if (G.files) { filesTap(m); return; }
     if (G.news) { G.news = false; G.save.news = NEWS_VER; saveProg(); return; }
@@ -8114,14 +8114,54 @@ const HELP = [   // [영문 제목, 한글 제목, 영문, 한글, (터치 영�
   ["ARSENAL","정비창","At the start of each mission (or Main menu → Arsenal, U): tap a bay on the plane and pick which gun, rocket, engine or airframe to use","미션을 시작할 때(또는 메인화면 → 정비창, U): 비행기 그림의 칸을 눌러 가지고 있는 기관총·로켓·엔진·기체 중에서 골라 답니다."],
   ["ITEMS","아이템","Every mission you win gives you one random item: a new gun, rocket, engine, airframe or special gear.","미션을 성공할 때마다 아이템을 무작위로 하나 받습니다: 새 기관총·로켓·엔진·기체나 특수 장비."],
   ["FINISH","마무리","After \"Mission complete\", land on the carrier and stop. You have 3 aircraft for the whole campaign: lose them all and it starts over.","\"미션 완료\"가 뜨면 항모에 착륙해 멈추세요. 비행기는 모두 3대뿐이고, 다 잃으면 처음부터 다시 시작합니다."],
-  ["KEYS","키","P pause · M sound · N wingman view · Esc main menu (press twice) · music and effects: Settings or the pause screen","P 일시정지 · M 소리 · N 동료기 화면 · Esc 메인화면(두 번) · 배경음악·효과음은 설정이나 일시정지 화면에서","Pause button · Main menu button (tap twice) · Wingman button: wingman view · music and effects: Settings or the pause screen","일시정지 버튼 · 메인화면 버튼(두 번) · 동료기 버튼: 동료기 화면 · 배경음악·효과음은 설정이나 일시정지 화면에서"]
+  ["KEYS","키","P pause · M sound · Esc main menu (press twice) · music and effects: Settings or the pause screen","P 일시정지 · M 소리 · Esc 메인화면(두 번) · 배경음악·효과음은 설정이나 일시정지 화면에서","Pause button · Main menu button (tap twice) · music and effects: Settings or the pause screen","일시정지 버튼 · 메인화면 버튼(두 번) · 배경음악·효과음은 설정이나 일시정지 화면에서"]
 ];
+function hpBld(k, z) {   // 조작법 그림에 쓰는 적 시설 (게임 그림 그대로, 한 번만 그린다)
+  const key = 'hpb' + k; if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = 260; cv.height = 200; const g = cv.getContext('2d'); g.translate(130, 184); g.scale(z, -z);
+  const t = { type: k, bv: 0, x: 0, y: 0, hp: HP[k] || 10, hp0: HP[k] || 10, alive: true, crew: 3, aim: 2.6, dir: -1, fire: 0, burn: 0, deadT: 0, isl: -1, hk: 1, x0: 0, launch: 99 }, sv = ctx; ctx = g; try { drawTarget(g, t, false); } finally { ctx = sv; } return TEX[key] = cv;
+}
+function hpGear() {   // 바퀴를 내린 내 비행기 (이륙·착륙 그림용)
+  const id = partCur('af'), key = 'hpg' + id; if (TEX[key]) return TEX[key]; const A = AIRF[id]; if (!A) return partBig('af', id); const cv = document.createElement('canvas'); cv.width = 480; cv.height = 280; const g = cv.getContext('2d'); g.scale(4, 4); g.translate(58, 30); g.scale(6.1, -6.1); const oc = ctx; ctx = g; try { drawPlane({ gear: 1, flaps: 0, hook: 0, thr: 1, pal: A.pal }); } finally { ctx = oc; } return TEX[key] = cv;
+}
+const HELP_CARDS = [
+  ['오르내리기', '▲ ▼ 로 기수를 올리고 내립니다', 'Climb and dive', '▲ ▼ raise and lower the nose'],
+  ['방향 바꾸기', '날아가는 쪽은 가속, 반대쪽은 방향 전환', 'Speed and turn', 'Forward arrow speeds up, the opposite one turns'],
+  ['이륙', '갑판에서 ▶ 를 누르고 있으면 떠오릅니다', 'Take off', 'Hold ▶ on the deck until you lift off'],
+  ['기관총', '적기와 병사에게. 가까울수록 셉니다', 'Machine gun', 'For planes and soldiers. Stronger up close'],
+  ['로켓', '건물과 군함에게. 누르고 있으면 이어서 나갑니다', 'Rockets', 'For buildings and ships. Hold to keep firing'],
+  ['착륙과 보급', '항모 가운데에 멈추면 수리하고 채워 줍니다', 'Land and rearm', 'Stop mid-deck for repairs, fuel and ammo']
+];
+function drawHelpCards(c) {   // 조작법 첫 쪽: 움직이는 그림 카드 여섯 장
+  const ko = LANG === 'ko', T = performance.now() / 1000, PL = partBig('af', partCur('af')), CW = 280, PH = 112;
+  const key = (x, y, d, on) => { c.save(); c.translate(x, y); c.fillStyle = on ? '#e8a531' : 'rgba(18,30,46,0.82)'; c.strokeStyle = on ? '#ffe2a0' : 'rgba(160,190,220,0.5)'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(-13, -13, 26, 26, 6); c.fill(); c.stroke(); c.rotate(d * Math.PI / 2); c.fillStyle = on ? '#2a1c00' : '#dfe8f0'; c.beginPath(); c.moveTo(-5, 6.5); c.lineTo(7, 0); c.lineTo(-5, -6.5); c.closePath(); c.fill(); c.restore(); };
+  const plane = (x, y, w, a, fx) => { if (!PL) return; c.save(); c.translate(x, y); c.rotate(a || 0); c.scale(fx === undefined ? 1 : fx, 1); c.drawImage(PL, -w / 2, -w / 4, w, w / 2); c.restore(); };
+  const geared = (x, y, w, a) => { c.save(); c.translate(x, y); c.rotate(a); c.drawImage(hpGear(), -w / 2, -w / 4, w, w * 280 / 480); c.restore(); };
+  const deck = (x, y) => { const l = c.createLinearGradient(0, y, 0, y + 30); l.addColorStop(0, '#8b9299'); l.addColorStop(0.2, '#5d656e'); l.addColorStop(1, '#39414a'); c.fillStyle = l; c.fillRect(x, y, CW, 40); c.fillStyle = 'rgba(255,255,255,0.65)'; for (let i = 0; i < 10; i++) c.fillRect(x + 8 + i * 28, y + 3, 15, 2); };
+  HELP_CARDS.forEach((q, i) => {
+    const x = 50 + (i % 3) * 290, y = 82 + Math.floor(i / 3) * 200, k = (T + i * 0.7);
+    c.save(); c.fillStyle = 'rgba(14,26,42,0.95)'; c.beginPath(); c.roundRect(x, y, CW, 190, 8); c.fill(); c.strokeStyle = 'rgba(130,165,200,0.35)'; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.roundRect(x + 1, y + 1, CW - 2, PH, 7); c.clip();
+    const s = c.createLinearGradient(0, y, 0, y + PH); s.addColorStop(0, '#3f86c4'); s.addColorStop(1, '#cfe9f2'); c.fillStyle = s; c.fillRect(x, y, CW, PH + 2);
+    c.globalAlpha = 0.75; for (let j = 0; j < 3; j++) { const X = x + ((j * 120 + 300 - (k * (i === 2 || i === 5 ? 2 : 14)) % 360) % 360 + 360) % 360 - 50; c.drawImage(puff('white', (i + j) % 5), X, y + 14 + j * 19 % 34, 64, 20); } c.globalAlpha = 1;
+    if (i === 0) { const w = k * 1.5, up = Math.cos(w); plane(x + 160, y + 58 - 22 * Math.sin(w), 104, -up * 0.36); key(x + 30, y + 40, -1, up > 0.2); key(x + 30, y + 72, 1, up < -0.2); }
+    else if (i === 1) { const u = k * 0.24 % 1, f = u < 0.4 ? 1 : u < 0.5 ? Math.cos((u - 0.4) * 10 * Math.PI) : u < 0.9 ? -1 : -Math.cos((u - 0.9) * 10 * Math.PI), X = u < 0.45 ? u / 0.45 : u < 0.95 ? 1 - (u - 0.45) / 0.5 : 0; plane(x + 78 + X * 124, y + 42, 96, 0, Math.abs(f) < 0.12 ? 0.12 : f); key(x + CW / 2 - 17, y + 92, 2, u > 0.38 && u < 0.88); key(x + CW / 2 + 17, y + 92, 0, u <= 0.38 || u >= 0.88); }
+    else if (i === 2) { deck(x, y + 86); const u = Math.min(1, k * 0.3 % 1.25), r = u * u, L = Math.max(0, (u - 0.6) / 0.4); geared(x + 44 + r * 250, y + 69 - L * L * 58, 92, -0.1 - L * 0.16); key(x + 24, y + 24, 0, u < 0.95); }
+    else if (i === 3) { const B = hpBld('tower', 9); c.fillStyle = '#5f9348'; c.fillRect(x, y + 98, CW, 20); c.drawImage(B, x + 178, y + 18, 109, 84); plane(x + 62, y + 40, 92, 0.2); const a = Math.atan2(38, 150); for (let j = 0; j < 5; j++) { const v = (k * 2.4 + j / 5) % 1; c.save(); c.translate(x + 100 + v * 126, y + 50 + v * 126 * Math.tan(a)); c.rotate(a); c.fillStyle = 'rgba(255,236,150,0.95)'; c.fillRect(-9, -1.1, 18, 2.2); c.restore(); } if (k * 7 % 1 < 0.5) c.drawImage(glowTex('glC', '255,220,130'), x + 82, y + 34, 32, 32); c.drawImage(glowTex('glC', '255,220,130'), x + 212 + 6 * Math.sin(k * 40), y + 72, 26, 26); }
+    else if (i === 4) { const B = hpBld('bunker', 7); c.fillStyle = '#5f9348'; c.fillRect(x, y + 98, CW, 20); c.drawImage(B, x + 162, y + 24, 104, 80); plane(x + 62, y + 36, 92, 0.24); const u = k * 0.55 % 1, v = Math.min(1, u / 0.45), X0 = x + 96, Y0 = y + 48, X1 = x + 206, Y1 = y + 88; if (u < 0.45) { for (let j = 0; j < 9; j++) { const w = v - j * 0.07; if (w < 0) break; c.globalAlpha = 0.8 - j * 0.08; const r = 5 + j * 1.1; c.drawImage(puff('white', j % 5), X0 + (X1 - X0) * w - r, Y0 + (Y1 - Y0) * w - r, r * 2, r * 2); } c.globalAlpha = 1; c.save(); c.translate(X0 + (X1 - X0) * v, Y0 + (Y1 - Y0) * v); c.rotate(0.35); c.fillStyle = '#eceff1'; c.fillRect(-8, -1.8, 16, 3.6); c.fillStyle = '#ff9a3c'; c.fillRect(-13, -1.5, 5, 3); c.restore(); } else { const e = (u - 0.45) / 0.55; c.globalAlpha = Math.max(0, 1 - e * 1.25); const r = 24 + e * 34; c.drawImage(glowTex('glO', '255,150,60'), X1 - r * 1.5, Y1 - r * 1.5, r * 3, r * 3); c.save(); c.translate(X1, Y1 + 10); c.scale(1, -1); flame(c, 0, 0, 34 * (1 - e * 0.5), 48 * (1 - e * 0.4), i); c.restore(); c.globalAlpha = Math.max(0, 0.8 - e * 0.8); for (let j = 0; j < 5; j++) c.drawImage(puff('cstorm', j), X1 - 34 + j * 13, Y1 - 30 - e * 30 - (j % 2) * 9, 34 + e * 12, 34 + e * 12); c.globalAlpha = 1; } }
+    else { deck(x, y + 86); c.fillStyle = 'rgba(90,230,130,0.75)'; c.fillRect(x + 96, y + 86, 92, 4); const u = k * 0.17 % 1, r = Math.min(1, u / 0.34), e = 1 - (1 - r) * (1 - r); geared(x - 40 + e * 182, y + 69 - Math.max(0, 1 - r * 2.2) * 34, 92, -0.1); if (u > 0.4) { const f = Math.min(1, (u - 0.4) / 0.42); c.fillStyle = 'rgba(8,16,28,0.8)'; c.fillRect(x + 88, y + 18, 108, 9); c.fillStyle = f >= 1 ? '#7dffa0' : '#59d37a'; c.fillRect(x + 90, y + 20, 104 * f, 5); icoDraw(c, 'wrench', x + 72, y + 22, 18, '#ffffff'); } }
+    c.restore();
+    if (i === 3 || i === 4) { if (!IS_TOUCH) { const kx = x + (i === 3 ? 112 : 126), kw = i === 3 ? 52 : 24; c.fillStyle = 'rgba(12,22,36,0.8)'; c.beginPath(); c.roundRect(kx, y + 8, kw, 20, 5); c.fill(); c.fillStyle = '#ffd48a'; c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(i === 3 ? 'Space' : 'C', kx + kw / 2, y + 22); } }
+    c.textAlign = 'left'; c.fillStyle = '#ffc24a'; c.font = '800 18px system-ui,sans-serif'; c.fillText(ko ? q[0] : q[2], x + 12, y + PH + 26);
+    const tx = ko ? q[1] : q[3]; c.fillStyle = '#e6eef6'; c.font = '600 14px system-ui,sans-serif'; const L = ['']; for (const wd of tx.split(' ')) { const n = L[L.length - 1] ? L[L.length - 1] + ' ' + wd : wd; if (L[L.length - 1] && c.measureText(n).width > CW - 24) L.push(wd); else L[L.length - 1] = n; } L.forEach((l, j) => c.fillText(l, x + 12, y + PH + 47 + j * 18));
+  });
+}
 const HELP_SPLIT = 9;   // 조작법 첫 쪽: 비행·갑판·착함·무기 / 둘째 쪽: 자동·미션·정비창·돈·키
 function drawHelp(c) {
   c.fillStyle = 'rgba(4,10,20,0.88)'; c.fillRect(-OX, -OY, VW, VH); panelBox(c, 36, 24, 888, 492, '#ffb52e');
   c.textAlign = 'center'; c.fillStyle = '#ffc24a'; c.font = '900 26px system-ui,sans-serif'; c.fillText('How to play', 480, 64);
   c.textAlign = 'left';
-  const pg = G.help === 2 ? 1 : 0, ko = LANG === 'ko', items = HELP.slice(pg ? HELP_SPLIT : 0, pg ? HELP.length : HELP_SPLIT).map(([k, kk, en, kt, enT, ktT]) => [ko ? kk : k, IS_TOUCH && enT ? (ko ? ktT : enT) : (ko ? kt : en)]);
+  if (G.help !== 2 && G.help !== 3) { drawHelpCards(c); c.textAlign = 'center'; c.fillStyle = '#9fb0c4'; c.font = '700 15px system-ui,sans-serif'; c.fillText(LANG === 'ko' ? '누르면 다음 쪽 (1/3)' : 'Tap for the next page (1/3)', 480, 503); c.textAlign = 'left'; return; }
+  const pg = G.help === 3 ? 1 : 0, ko = LANG === 'ko', items = HELP.slice(pg ? HELP_SPLIT : 0, pg ? HELP.length : HELP_SPLIT).map(([k, kk, en, kt, enT, ktT]) => [ko ? kk : k, IS_TOUCH && enT ? (ko ? ktT : enT) : (ko ? kt : en)]);
   const wrap = (t, w) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const nx = cur ? cur + ' ' + wd : wd; if (cur && c.measureText(nx).width > w) { out.push(cur); cur = wd; } else cur = nx; } if (cur) out.push(cur); return out; };
   let fs = 18, rows; for (; fs >= 13; fs--) { c.font = '600 ' + fs + 'px system-ui,sans-serif'; rows = items.map(([k, t]) => [k, wrap(t, 690)]); const tot = rows.reduce((q, r) => q + r[1].length * (fs + 5), 0) + (rows.length - 1) * 7; if (tot <= 372) break; }
   let y = 104 + fs * 0.4;
@@ -8129,7 +8169,7 @@ function drawHelp(c) {
     if (k) { c.fillStyle = '#ffc24a'; c.font = '800 ' + (fs - 1) + 'px system-ui,sans-serif'; c.fillText(k, 64, y); }
     c.fillStyle = k ? '#fff' : '#cfd9e4'; c.font = '600 ' + fs + 'px system-ui,sans-serif'; for (const l of ls) { c.fillText(l, 190, y); y += fs + 5; } y += 7;
   }
-  c.textAlign = 'center'; c.fillStyle = '#9fb0c4'; c.font = '700 15px system-ui,sans-serif'; c.fillText(pg ? 'Tap or press any key to close' : 'Tap for the next page (1/2)', 480, 500); c.textAlign = 'left';
+  c.textAlign = 'center'; c.fillStyle = '#9fb0c4'; c.font = '700 15px system-ui,sans-serif'; c.fillText(pg ? 'Tap or press any key to close' : ko ? '누르면 다음 쪽 (2/3)' : 'Tap for the next page (2/3)', 480, 500); c.textAlign = 'left';
 }
 // ───────── 엔딩: 마지막 레벨을 깨면 연병장 시상식 (도열한 병사들 앞에서 훈장을 받고 경례) ─────────
 const endClock = () => (performance.now() - (G.endT0 || 0)) / 1000;

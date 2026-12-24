@@ -2296,7 +2296,7 @@ function drawRegBan(m) {   // 작전 시작 때 지역 제목 (새 적 카드를
   c.save(); c.setTransform(m); c.globalAlpha = a; c.textAlign = 'center'; c.lineJoin = 'round';
   const u = 1 - Math.pow(1 - clamp(age / 0.9, 0, 1), 3), Lw = 250 * u; goldText(c, t1, 480, 88, 38, age); { const g = c.createLinearGradient(480 - Lw, 0, 480 + Lw, 0); g.addColorStop(0, 'rgba(255,181,46,0)'); g.addColorStop(0.5, 'rgba(255,181,46,0.95)'); g.addColorStop(1, 'rgba(255,181,46,0)'); c.fillStyle = g; c.fillRect(480 - Lw, 102, Lw * 2, 1.6); }
   if (G.cur.tw && G.cur.tw.length) { const n = G.cur.tw.length; c.lineWidth = 3; c.strokeStyle = 'rgba(6,12,22,0.7)';
-    G.cur.tw.forEach((k, i) => { const tx = (LANG === 'ko' ? '특명 ' : 'Special order ') + twText(k); fitFont(c, tx, 15, '600', 590); c.strokeText(tx, 480, 126 + 22 * i); c.fillStyle = '#dbe7f3'; c.fillText(tx, 480, 126 + 22 * i); }); }
+    G.cur.tw.forEach((k, i) => { const ic = TW_INFO[k].ic, tx = twText(k).replace(ic, '').trim(), hd = LANG === 'ko' ? '특명  ' : 'Special order  ', y = 126 + 22 * i; fitFont(c, hd + tx, 15, '600', 590); const wt = c.measureText(hd + tx).width, wh = c.measureText(hd).width, x0 = 480 - wt / 2; c.textAlign = 'left'; c.strokeText(hd + tx, x0, y); c.fillStyle = '#ffc24a'; c.fillText(hd, x0, y); c.fillStyle = '#dbe7f3'; c.fillText(tx, x0 + wh, y); c.textAlign = 'center'; }); }
   c.restore();
 }
 function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (또렷하게). 체력은 보스 머리 위 막대로만 보인다
@@ -7419,7 +7419,7 @@ function drawEnemyMarks(c) {
     if (!left.length || left.length > 5) return;
     for (const m of left) { const X = sx(m.x), Y = sy(m.y) - 14 + Math.sin(G.t * 5 + m.x) * 3; if (X < -OX || X > W + OX || Y < 60 || Y > H) continue; c.fillStyle = '#ff3b30'; c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, Y + 9); c.lineTo(X - 7, Y); c.lineTo(X + 7, Y); c.closePath(); c.stroke(); c.fill(); }
   });
-  const lab = [];   // 화면 밖 적기 거리 글자: 겹치면 아래로 비켜 쓴다
+  const off = [];   // 화면 밖 적기
   for (const e of ENE) {
     if (e.dead || inCloud(e.x, e.y) > 0.5) continue;
     const X = sx(e.x), Y = sy(e.y), bomber = e.type === 'd4y' || e.type === 'b6n', col = '#ff3b30';   // 화살표는 모두 빨간색 (폭격기도)
@@ -7431,12 +7431,13 @@ function drawEnemyMarks(c) {
     } else {
       const cx = W / 2, cy = H / 2 + 20, a = Math.atan2(Y - cy, X - cx), ca = Math.cos(a), sa = Math.sin(a);
       const k = Math.min((W / 2 + OX - m) / Math.max(1e-6, Math.abs(ca)), (H / 2 - 60) / Math.max(1e-6, Math.abs(sa))), ex = cx + ca * k, ey = cy + sa * k;
-      c.save(); c.translate(ex, ey); c.rotate(a); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(12, 0); c.lineTo(-6, -9); c.lineTo(-2, 0); c.lineTo(-6, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
-      const d = Math.hypot(e.x - p.x, e.y - p.y); c.fillStyle = '#fff'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.7)';
-      const tx = ex - ca * 22, txt = d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm'; let ty = ey - sa * 22 + 4; for (let g = 0; g < 6 && lab.some(u => Math.abs(u.x - tx) < 36 && Math.abs(u.y - ty) < 11); g++) ty += 11; lab.push({ x: tx, y: ty }); c.strokeText(txt, tx, ty); c.fillText(txt, tx, ty);
+      off.push({ ex, ey, a, d: Math.hypot(e.x - p.x, e.y - p.y), n: 1 });
     }
   }
+  off.sort((q, r) => q.d - r.d); const grp = []; for (const q of off) { const g = grp.find(r => Math.hypot(r.ex - q.ex, r.ey - q.ey) < 40); if (g) g.n++; else grp.push(q); }   // 가까이 모인 화살표는 하나로 묶고, 가장 가까운 거리와 몇 대인지만 쓴다
+  for (const { ex, ey, a, d, n } of grp) { const ca = Math.cos(a), sa = Math.sin(a), k = d < 700 ? 1.25 : 1;
+    c.save(); c.translate(ex, ey); c.rotate(a); c.scale(k, k); c.fillStyle = '#ff3b30'; c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, 0); c.lineTo(-6, -9); c.lineTo(-2, 0); c.lineTo(-6, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
+    const txt = (d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm') + (n > 1 ? ' ×' + n : ''), tw = c.measureText(txt).width / 2; c.fillStyle = '#fff'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.7)'; const tx = ex - ca * (12 + tw), ty = ey - sa * 24 + 4; c.strokeText(txt, tx, ty); c.fillText(txt, tx, ty); }
   c.restore();
 }
 const ZPAL = {};
@@ -9681,8 +9682,8 @@ function drawFwdView(m) {   // 3D 조준 화면을 작은 창으로 늘 보여 �
   c.save(); c.setTransform(m); c.strokeStyle = 'rgba(6,12,20,0.7)'; c.lineWidth = 4; c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.stroke(); c.strokeStyle = 'rgba(176,210,255,0.85)'; c.lineWidth = 1.8; c.stroke(); c.restore();
   if (!wv && pullUpWarn()) {   // 급강하 중 상승할 때: 붉게 깜빡이는 안내를 작은 창 안에 크게 띄운다
     const tx = 'Pull up now! Press ▲', on = Math.sin(G.t * 14) > -0.3; c.save(); c.setTransform(m);
-    c.fillStyle = on ? 'rgba(210,30,30,0.88)' : 'rgba(120,16,16,0.88)'; c.beginPath(); c.roundRect(X + 6, Y + PH - 34, PW - 12, 28, 6); c.fill();
-    c.textAlign = 'center'; fitFont(c, tx, 14, '800', PW - 24); c.fillStyle = '#fff'; c.fillText(tx, X + PW / 2, Y + PH - 15); c.restore();
+    c.fillStyle = on ? 'rgba(210,30,30,0.88)' : 'rgba(120,16,16,0.88)'; c.beginPath(); c.roundRect(X + 6, Y + 6, PW - 12, 26, 6); c.fill(); if (on) { c.strokeStyle = '#ff4a3a'; c.lineWidth = 3; c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.stroke(); }
+    c.textAlign = 'center'; fitFont(c, tx, 14, '800', PW - 24); c.fillStyle = '#fff'; c.fillText(tx, X + PW / 2, Y + 24); c.restore();
   }
 }
 // ───────── 조작 단추의 모양: 십자는 가운데로 뾰족한 네 조각, 발사 단추는 귀퉁이를 자른 판에 탄 그림과 남은 양 막대 ─────────

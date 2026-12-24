@@ -5988,6 +5988,22 @@ function gunCool(dt, firing) {   // 쏘지 않는 동안 총열이 식는다 (�
   if (p.ovh && p.heat <= GUN_RESUME) { p.ovh = false; sfx('clunk'); chatPush(LANG === 'ko' ? '기관총이 식었습니다 — 다시 쏠 수 있습니다' : 'Machine gun cooled — ready to fire', { col: '#59d37a', life: 3 }); }
   if (p.ovh && p.mode === 'air' && Math.random() < dt * 14) { const a = p.th; FX.push({ k: 'smoke', x: p.x + Math.cos(a) * 6, y: p.y + Math.sin(a) * 6, vx: p.vx * 0.6, vy: p.vy * 0.6 + 3, life: 0.7, t: 0, s: 0.7 }); }   // 과열된 총구에서 연기
 }
+const AIM_HELP = { b: 0.05, r: 0.05 };   // 조준 도움: 표적이 이 각도(라디안, 약 3도) 안에 있으면 탄이 그쪽으로 살짝 휜다. 조작과 비행기 방향은 그대로다
+function aimHelp(k, x, y, a, sp) {   // 직접 조종할 때만 쓴다. 자동 비행은 스스로 조준한다
+  if (G.auto || G.demoFire || p === WP || p.mode !== 'air') return 0;
+  const M = AIM_HELP[k], R = k === 'b' ? GUN_RANGE : 900; let bd = M * 1.6, bo = 0;
+  const see = (tx, ty, vx, vy) => { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); if (d > R || d < 25) return; const n = Math.abs(angd(Math.atan2(dy, dx), a)); if (n > 0.3) return; const T = d / sp, o = angd(Math.atan2(dy + (vy || 0) * T, dx + (vx || 0) * T), a), q = Math.min(n, Math.abs(o)); if (q < bd) { bd = q; bo = o; } };
+  for (const t of TARGETS) {
+    if (t.type === 'runway') { if (Math.abs(t.x - x) < R + RUNWAY_L) for (const o of rwPk(t)) if (o.st === 'park' || o.st === 'roll') see(t.x + o.x, t.y + 2.5); continue; }
+    if (!t.alive || Math.abs(t.x - x) > R + 150) continue;
+    if (WS[t.type]) { const d = wsDr(t); for (const g of t.guns) if (g.alive) see(t.x + g.lx * d, g.y + 1.5); for (const u of t.tur) if (u.alive) see(t.x + u.x * d, u.y + 2); for (const o of t.pls) if (o.st === 'park' || o.st === 'roll') see(t.x + o.x * d, o.y + 2); continue; }
+    see(t.x, t.y + (SHIPS[t.type] ? 4 : BOX[t.type].h * 0.5));
+  }
+  if (bd > M) for (const o of SOLD) if (o.alive && o.st !== 'enter') see(o.x, o.y + 3);
+  if (k === 'b') for (const e of ENE) if (!e.dead) see(e.x, e.y, e.vx, e.vy);
+  if (bd >= M * 1.6) return 0;
+  return clamp(bo, -M, M) * (bd <= M ? 1 : (M * 1.6 - bd) / (M * 0.6));
+}
 function fireStep(dt) {
   const ok = (p.mode === 'air' && p.turn <= 0 && !p.off) || deckArmOk();
   gunCool(dt, ok && gunTrig() && !p.ovh);
@@ -6001,7 +6017,7 @@ function fireStep(dt) {
       const GW = GN(); p.gunT += 1 / GW.rate; if (!CHEAT.ammo) { p.ammo.gun -= gunPer(); if (p.ammo.gun < gunPer()) { p.ammo.gun = Math.max(0, p.ammo.gun); sfx('clunk'); G.msg = { text: 'Out of gun ammo! Land on the carrier to rearm', until: G.t + 3 }; } } p.gsn = (p.gsn || 0) + 1; G.gunFireT = G.t;
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
-      const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, x0: p.x, y0: p.y, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
+      const [fvx, fvy] = fireVel(), ux = fvx + dx * 640, uy = fvy + dy * 640; if (!(p.ahT > G.t)) { p.ahT = G.t + 0.05; const sp = Math.hypot(fvx + Math.cos(p.th) * 640, fvy + Math.sin(p.th) * 640); p.ahO = aimHelp('b', p.x, p.y, Math.atan2(fvy + Math.sin(p.th) * 640, fvx + Math.cos(p.th) * 640), sp); } const hc = Math.cos(p.ahO || 0), hs = Math.sin(p.ahO || 0); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, x0: p.x, y0: p.y, vx: ux * hc - uy * hs, vy: ux * hs + uy * hc, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
       if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5 * (p.pk1 || 1), y: p.y + dy * 6.5 * (p.pk1 || 1) - 0.4, vx: fvx, vy: fvy, a, s: 1.9 + Math.random() * 1.1, life: 0.05, t: 0 }); if (!IS_PHONE || Math.random() < 0.5) FX.push({ k: 'case', x: p.x + dx * 1.2, y: p.y - 0.8, vx: fvx * 0.86 + (Math.random() - 0.5) * 6, vy: fvy - 3 - Math.random() * 4, life: 1.1, t: 0 }); }
     }
   } else p.gunT = 0;
@@ -6025,7 +6041,8 @@ function fireRocket() {
   for (let k = 0; k < n; k++) {   // 여러 발이면 양 날개 아래에서 살짝 벌어지며 동시에 나간다
     if (!(has('recycle') && Math.random() < 0.25)) p.ammo.rk--;
     const off = n > 1 ? (k - (n - 1) / 2) : 0, a = p.th + off * 0.012, dx = Math.cos(a), dy = Math.sin(a), px = -Math.sin(p.th) * off * 1.1, py = Math.cos(p.th) * off * 1.1;
-    PROJ.push({ k: 'r', x: p.x + dx * 8 + px, y: p.y + dy * 8 + py - (p.mode === 'air' ? 1 : 0), vx: fvx + dx * 130 * kick, vy: fvy + dy * 130 * kick, life: 14, rt: rid });
+    const ux = fvx + dx * 130 * kick, uy = fvy + dy * 130 * kick, h = p.turn > 0 ? 0 : aimHelp('r', p.x, p.y, Math.atan2(uy, ux), 330), hc = Math.cos(h), hs = Math.sin(h);
+    PROJ.push({ k: 'r', x: p.x + dx * 8 + px, y: p.y + dy * 8 + py - (p.mode === 'air' ? 1 : 0), vx: ux * hc - uy * hs, vy: ux * hs + uy * hc, life: 14, rt: rid });
   }
   if (p.ammo.rk <= 0) { p.ammo.rk = 0; lastShot(0); }
 }

@@ -4502,7 +4502,7 @@ function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
 }
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 1 ? 'Ensign' : n < 3 ? 'Lt (jg)' : n < 5 ? 'Lieutenant' : n < 7 ? 'Lt Cmdr' : n < 9 ? 'Commander' : n < 12 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
-const EASY = { 1: [0.5, 0.35], 2: [0.6, 1], 4: [0.75, 1], 6: [0.85, 1], 7: [0.7, 0.4], 9: [0.7, 1], 14: [0.85, 1], 16: [0.85, 0.5], 24: [0.55, 0.5], 31: [0.7, 0.5] };   // 첫 미션들은 짧고 시원하게: [건물, 열차·철교] 튼튼함 배수 (유닛 수는 그대로)
+const EASY = { 1: [0.5, 0.35], 2: [0.6, 1], 4: [0.75, 1], 6: [0.85, 1], 7: [0.7, 0.4], 9: [0.7, 1], 14: [0.85, 1], 16: [0.85, 0.5], 24: [0.55, 0.5], 29: [0.65, 0.6], 31: [0.7, 0.5] };   // 첫 미션들은 짧고 시원하게: [건물, 열차·철교] 튼튼함 배수 (유닛 수는 그대로)
 function startMission(i) {
   if (!G.demoBoot) snapClear();
   G.upg = false; G.logBig = false;
@@ -6476,6 +6476,32 @@ function drawLm(c, s, hf) {
     else if (o.k === 'light' || o.k === 'mill') { const L = o.k === 'light', top = () => { mipDraw(c, lmSp(L ? 'light' : 'mill')); if (!L) { c.save(); c.translate(0, 19.4); c.rotate(o.f ? 0.4 : G.t * 0.55); mipDraw(c, lmSp('sail')); c.restore(); } }; if (L) mipDraw(c, lmSp('lightb')); if (!o.f) top(); else { const J = [[-7, 5.4], [-3.4, 6.6], [-1.6, 5], [0.6, 7], [2.2, 5.3], [7, 6.4]], an = Math.min(1.5, 0.1 * u + 0.62 * u * u * u), pv = o.d * (L ? 3.4 : 4); if (an >= 1.5) lmDrop(o, o.x + o.d * 20); const k = an / 1.5; c.save(); c.beginPath(); c.moveTo(-7, -4); J.forEach(q => c.lineTo(q[0], q[1])); c.lineTo(7, -4); c.clip(); mipDraw(c, lmSp(L ? 'light' : 'mill')); c.restore(); c.save(); c.translate(pv + o.d * 3 * k, 6 - 4.2 * k * k); c.rotate(-o.d * an); c.translate(-pv, -6); c.beginPath(); c.moveTo(-15, 40); c.lineTo(-15, 6); J.forEach(q => c.lineTo(q[0], q[1])); c.lineTo(15, 6); c.lineTo(15, 40); c.clip(); top(); c.restore(); } }
     else mipDraw(c, lmSp(o.k)); c.restore(); c.restore(); }
 }
+// 섬을 되찾으면 숨어 있던 주민들이 상징물과 나무 뒤에서 나와 손을 흔든다. 부딪힘도 피해도 없는 구경거리
+const FKC = ['#d9483b', '#f0b429', '#2f8f83', '#e8e4d8', '#7a4fa0', '#3f78c4', '#e07a3a', '#5a9a48'], FKP = ['#3d4a5c', '#8a6b42', '#e6dcc2', '#4c6b52', '#6b3a34'], FKS = ['#8d5a38', '#a06a44', '#7a4a2e'];
+function folkCheer(t, r) { const j = Math.max(0, Math.sin(t * 6 + r)), k = Math.sin(t * 9 + r * 2) * 0.16; return POSE(1.5 + 0.2 * j, 0, 0, -0.2, [0.2, 0.2 * j, -0.4 * j], [-0.2, 0.2 * j, -0.4 * j], cH(0.42 + k, 1.02), cH(-0.42 + k, 1.0)); }
+function folkSet(s) {
+  if (s.fk) return s.fk; const L = s.fk = [], R = rngOf(Math.round(s.a) % 9973 + 17), A = (s.lm || []).map(o => [o.x, LMK[o.k].w * 0.5]), x0 = s.lastX;
+  if (x0 !== undefined) { const T = TREES.filter(t => t.x > s.a + 30 && t.x < s.b - 30 && Math.abs(t.x - x0) > 30 && Math.abs(t.x - x0) < 320).sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0)); for (const t of [T[0], T.find(q => T[0] && Math.abs(q.x - T[0].x) > 60)]) if (t) A.push([t.x, 3]); }
+  A.slice(0, 5).forEach(([x, w], g) => { for (let i = 0; i < 4; i++) { const d = (i + g) % 2 ? 1 : -1; L.push({ x, tx: clamp(x + d * (w + 5 + i * 5 + R() * 4), s.a + 14, s.b - 14), t0: 1.2 + R() * 2.4, v: 11 + R() * 5, r: R() * 6.28, S: i === 3 ? 2.7 : 3.7 + R() * 0.5, c: Math.floor(R() * 8), p: Math.floor(R() * 5), k: Math.floor(R() * 3), h: Math.floor(R() * 3), w: R() < 0.45 }); } }); return L;
+}
+function drawFolk(c, s, hf) {
+  const t = G.t - s.clearT, w = isWin(); if (t < 1) return; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const m of folkSet(s)) {
+    const u = t - m.t0; if (u < 0) continue; const D = Math.abs(m.tx - m.x), go = Math.min(D, u * m.v), d = m.tx < m.x ? -1 : 1, x = m.x + d * go; if (Math.abs(x - cam.x) > hf + 8) continue;
+    const run = go < D, dp = p.x - x, near = p.mode === 'air' && Math.abs(dp) < 420, f = run ? d : near ? (dp < 0 ? -1 : 1) : Math.sin(m.r * 7) < 0 ? -1 : 1, T = G.t, P = run ? crewGait({ gp: (go / 7.4 + m.r) % 1 }, 10)[0] : near || (T * 0.13 + m.r) % 1 < 0.45 ? (m.h === 1 ? CACT.wave(T, m.r) : folkCheer(T, m.r)) : CACT.chat(T, m.r), J = trpJ(P), X = i => J[i * 2], Y = i => J[i * 2 + 1], ln = (W, col, ...q) => { c.strokeStyle = col; c.lineWidth = W; c.beginPath(); q.forEach((i, n) => n ? c.lineTo(X(i), Y(i)) : c.moveTo(X(i), Y(i))); c.stroke(); };
+    const sk = FKS[m.k], cl = w ? FKC[(m.c * 3 + 1) % 8] : FKC[m.c], pt = FKP[m.p], sl = w ? cl : sk; c.save(); c.globalAlpha = clamp(u * 3, 0, 1); c.translate(x, gh(x)); c.scale(m.S * f, m.S); c.fillStyle = 'rgba(8,10,6,0.3)'; c.beginPath(); c.ellipse(0, 0.01, 0.4, 0.05, 0, 0, 7); c.fill();
+    ln(0.1, sl, 1, 9, 10); ln(0.14, w ? pt : sk, 5, 6); ln(0.14, w ? pt : sk, 3, 4); ln(0.19, pt, 2, 5); ln(0.19, pt, 2, 3);
+    if (m.w) { c.fillStyle = pt; c.beginPath(); c.moveTo(X(2) - 0.14, Y(2) + 0.08); c.lineTo(X(2) + 0.14, Y(2) + 0.08); c.lineTo(Math.max(X(3), X(5)) + 0.13, Math.min(Y(3), Y(5)) - 0.1); c.lineTo(Math.min(X(3), X(5)) - 0.13, Math.min(Y(3), Y(5)) - 0.1); c.closePath(); c.fill(); }
+    { const a = X(1), b = Y(1), e = X(2), h = Y(2), W = w ? 1.18 : 1; c.fillStyle = cl; c.beginPath(); c.moveTo(a - 0.05, b + 0.03); c.quadraticCurveTo(a - 0.2 * W, b - 0.01, a - 0.17 * W, b - 0.2); c.lineTo(e - 0.12 * W, h + 0.1); c.lineTo(e - 0.15 * W, h - 0.08); c.lineTo(e + 0.15 * W, h - 0.08); c.lineTo(e + 0.12 * W, h + 0.12); c.quadraticCurveTo(a + 0.2 * W, b - 0.3, a + 0.17 * W, b - 0.1); c.quadraticCurveTo(a + 0.13, b + 0.02, a + 0.05, b + 0.03); c.closePath(); c.fill(); c.fillStyle = 'rgba(20,16,30,0.2)'; c.beginPath(); c.moveTo(a - 0.18 * W, b - 0.05); c.lineTo(a - 0.03, b - 0.08); c.lineTo(e - 0.04, h - 0.08); c.lineTo(e - 0.15 * W, h - 0.08); c.closePath(); c.fill(); ln(0.08, sk, 0, 1); } ln(0.13, cl, 1, 7); ln(0.1, sl, 7, 8); c.fillStyle = sk; c.beginPath(); c.arc(X(8), Y(8), 0.065, 0, 7); c.arc(X(10), Y(10), 0.06, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(X(0), Y(0), 0.14, 0.165, 0, 0, 7); c.fill(); const hx = X(0), hy = Y(0);
+    if (w) { c.fillStyle = '#5d4a3a'; c.beginPath(); c.arc(hx - 0.02, hy + 0.04, 0.175, 0.1, 3.5); c.fill(); c.strokeStyle = '#d8cfc0'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(hx - 0.18, hy + 0.02); c.lineTo(hx + 0.16, hy + 0.07); c.stroke(); }
+    else if (m.h === 0) { c.fillStyle = '#e3c57c'; c.beginPath(); c.moveTo(hx - 0.33, hy + 0.05); c.lineTo(hx, hy + 0.29); c.lineTo(hx + 0.33, hy + 0.05); c.closePath(); c.fill(); c.strokeStyle = '#b08f4c'; c.lineWidth = 0.035; c.stroke(); }
+    else { c.fillStyle = '#1d1712'; c.beginPath(); c.arc(hx - 0.02, hy + 0.03, 0.16, 0.15, 3.6); c.fill(); if (m.w) { c.beginPath(); c.ellipse(hx - 0.13, hy - 0.06, 0.07, 0.17, 0, 0, 7); c.fill(); } }
+    if (!run && m.h === 1) { c.fillStyle = '#f6f3ea'; const q = Math.sin(T * 9 + m.r) * 0.1; c.beginPath(); c.moveTo(X(8), Y(8)); c.quadraticCurveTo(X(8) - 0.18, Y(8) + 0.14 + q, X(8) - 0.42, Y(8) + 0.04 - q); c.lineTo(X(8) - 0.38, Y(8) - 0.2 - q); c.quadraticCurveTo(X(8) - 0.16, Y(8) - 0.08 + q, X(8), Y(8) - 0.04); c.fill(); }
+    c.restore();
+  }
+  c.restore();
+}
 function drawIsland(c) {
   const span = VW / cam.z; G.fno = (G.fno || 0) + 1; world(0, 0, () => { drawFarHills(c); drawFleet(c); if (G.lmS) drawLmSea(c, span / 2 + 2); });
   for (const s of ISLANDS) {
@@ -6487,7 +6513,7 @@ function drawIsland(c) {
   world(0, 0, () => { drawPiers(c, span / 2); drawSmokeCols(c, span / 2); });
   world(0, 0, () => {
     try { for (const t of TREES) { if (Math.abs(t.x - cam.x) > span / 2 + 30) continue; drawTree(c, t); } } finally {}   // 모든 섬의 나무를 열대우림처럼 푸릇푸릇하게
-    drawFauna(c, span);
+    drawFauna(c, span); for (const s of ISLANDS) if (s.cleared && s.clearT > 0 && cam.x + span / 2 > s.a && cam.x - span / 2 < s.b) drawFolk(c, s, span / 2);
   });
   world(0, 0, () => {
     for (const s of ISLANDS) {

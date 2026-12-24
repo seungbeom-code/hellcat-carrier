@@ -16,11 +16,12 @@
   #rot{display:none;position:fixed;inset:0;background:#0b1622;color:#fff;font:600 20px system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;z-index:5}
   @media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
   #ld{position:fixed;inset:0;background:#0b1622;color:#fff;font:600 18px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:4;line-height:1.6}
-  #ld b{font-size:34px;color:#ffd84a}
-  #ld i{display:block;width:200px;height:6px;margin-top:16px;border-radius:3px;background:#24384c;overflow:hidden}
-  #ld i::after{content:'';display:block;width:70px;height:6px;border-radius:3px;background:#ffd84a;animation:ld 1.1s ease-in-out infinite alternate}
+  #ld b{font-size:44px;font-weight:900;letter-spacing:.12em;margin-right:-.12em;color:#eef4fa;text-shadow:0 2px 18px rgba(2,8,18,.8)}
+  #ld span{font-size:14px;color:#c3d3e3}
+  #ld i{display:block;width:220px;height:2px;margin-top:18px;background:rgba(176,204,232,.25);overflow:hidden}
+  #ld i::after{content:'';display:block;width:80px;height:2px;background:#ffb52e;animation:ld 1.1s ease-in-out infinite alternate}
   #ld.bad i{display:none}
-  @keyframes ld{from{transform:translateX(0)}to{transform:translateX(130px)}}
+  @keyframes ld{from{transform:translateX(0)}to{transform:translateX(140px)}}
 </style>
 </head>
 <body>
@@ -1011,7 +1012,7 @@ function initAudio() {
   if (sound.ctx) { if (sound.ctx.state === 'suspended') sound.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const a = sound.ctx = new AC();
-  sound.master = a.createGain(); sound.master.gain.value = 0; { const cp = a.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 12; cp.ratio.value = 6; cp.attack.value = 0.003; cp.release.value = 0.2; sound.master.connect(cp); cp.connect(a.destination); }   // 소리가 겹쳐도 깨지지 않게 눌러 준다
+  sound.master = a.createGain(); sound.master.gain.value = 0; { const cp = a.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 12; cp.ratio.value = 6; cp.attack.value = 0.003; cp.release.value = 0.2; const lp = sound.lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.3; sound.master.connect(lp); lp.connect(cp); cp.connect(a.destination); }   // 소리가 겹쳐도 깨지지 않게 눌러 준다
   const nb = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = nb.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   sound.noise = nb;
@@ -1410,6 +1411,7 @@ function updateSound(dt) {
   const t = a.currentTime, alive = (p.mode === 'air' || p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift') && p.fuel > 0;
   const thr = p.mode === 'lift' ? 0 : p.mode === 'taxi' ? Math.min(1, Math.abs(p.vr) / TAXI_V) : p.thr, V = Math.hypot(p.vx, p.vy);
   sound.master.gain.setTargetAtTime((sound.muted && sound.musOff) || G.paused ? 0 : 0.55, t, 0.05);
+  if (sound.lp) { const k = G.fin && G.scene === 'play' ? finK() : 0; sound.lp.frequency.setTargetAtTime(k > 0.3 ? 700 : 20000, t, k > 0.3 ? 0.05 : 0.18); }   // 마지막 일격의 느린 순간에는 소리도 먹먹해진다
   const ef = 92 + thr * 30 + (p.mode === 'air' ? Math.min(8, V * 0.04) : 0);
   sound.es.playbackRate.setTargetAtTime(clamp(ef / 94, 0.45, 1.7), t, 0.3); sound.elf.frequency.setTargetAtTime(500 + 900 * thr, t, 0.3);
   { const hurt = p.mode === 'air' ? clamp((40 - p.hp) / 40, 0, 1) : 0; if (hurt > 0 && t > (sound.misT || 0)) { sound.misT = t + 0.12 + Math.random() * (0.9 - 0.6 * hurt); if (Math.random() < 0.35 + 0.5 * hurt) { const g = sound.mis.gain, n = 1 + Math.floor(Math.random() * 3 * hurt); for (let i = 0; i < n; i++) { g.setTargetAtTime(0.12, t + i * 0.09, 0.008); g.setTargetAtTime(1.15, t + i * 0.09 + 0.045, 0.012); } g.setTargetAtTime(1, t + n * 0.09, 0.05); } } }   // 크게 다치면 엔진이 털털거린다
@@ -9802,7 +9804,9 @@ function pfxLights() {   // 지금 화면에서 가장 밝은 불빛 여덟 개�
   for (const t of TARGETS) { if (t.alive || !BURNW[t.type]) continue; const el = G.t - (t.deadT || -99), T = burnFor(t); if (el < 0 || el > T) continue; const k = 1 - el / T, w = BURNW[t.type]; add(t.x, t.y + 4, 42 + w * 3, (0.3 + 0.35 * k) * Math.min(1, k * 3) * (0.86 + 0.14 * Math.sin(G.t * 17 + t.x) * Math.sin(G.t * 11 + t.x * 2)), 0); }
   if (p.mode === 'air' && G.gunFireT !== undefined && G.t - G.gunFireT < 0.05) add(p.x + Math.cos(p.th) * 6, p.y + Math.sin(p.th) * 6, 16, 0.3 + 0.2 * Math.random(), 1, true);
   for (const q of PROJ) if (q.k === 'r') add(q.x, q.y, 15, 0.3, 0, true);
-  const A = [...B.values()].sort((a, b) => b.k * b.r - a.k * a.r).slice(0, 8), la = PFX.la, lc = PFX.lc; la.fill(0); A.forEach((o, i) => { la[i * 4] = (sx(o.x) + OX) * RS; la[i * 4 + 1] = (sy(o.y) + OY) * RS; la[i * 4 + 2] = Math.min(o.r * z, cv.width * 0.3); la[i * 4 + 3] = Math.min(o.k, 1.9); const c = o.c ? [1, 0.82, 0.55] : [1, 0.56, 0.24]; lc.set(c, i * 3); }); PFX.n = A.length;
+  if (G.boltA > 0.02) add(cam.x + (-OX + VW * (0.1 + 0.8 * fhs(Math.floor(G.t / 6.5) * 5.7)) - W / 2) / cam.z, cam.y + hw * 0.55, hw * 1.5, 1.5 * G.boltA, 2, true);   // 먹구름 속 번개
+  for (const q of FX) if (q.k === 'flak' && q.t / q.life < 0.2) add(q.x, q.y, 34, 0.7 * (1 - q.t / q.life / 0.2), 1, true);
+  const A = [...B.values()].sort((a, b) => b.k * b.r - a.k * a.r).slice(0, 8), la = PFX.la, lc = PFX.lc; la.fill(0); A.forEach((o, i) => { la[i * 4] = (sx(o.x) + OX) * RS; la[i * 4 + 1] = (sy(o.y) + OY) * RS; la[i * 4 + 2] = Math.min(o.r * z, cv.width * (o.c === 2 ? 0.6 : 0.3)); la[i * 4 + 3] = Math.min(o.k, 1.9); const c = o.c === 2 ? [0.62, 0.78, 1] : o.c ? [1, 0.82, 0.55] : [1, 0.56, 0.24]; lc.set(c, i * 3); }); PFX.n = A.length;
 }
 function pfxDraw(x) {
   if (PFX.off) return; if (!PFX.st) pfxInit(); if (PFX.st < 0) return; const gl = PFX.gl, w = cv.width, h = cv.height, bw = Math.max(8, w >> 3), bh = Math.max(8, h >> 3), T = PFX.tx, F = PFX.fb;

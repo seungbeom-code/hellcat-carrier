@@ -9757,7 +9757,7 @@ function drawHUD() {
   // 알림·속보·아이템·안내는 drawChat 이 아래쪽 채팅창에 그린다
   if (!wv && (p.mode === 'air' || onDeckArm())) fireBtns().forEach(b => {   // 발사 버튼 (갑판 위에서도 보인다: 기관총·로켓은 기수가 수평 이상일 때만, 폭탄·어뢰는 날 때만)
     const n = b.k === 'gun' ? p.ammo.gun : b.k === 'rocket' ? p.ammo.rk : b.k === 'torp' ? (p.ammo.tp || 0) : p.ammo.bm, can = p.mode === 'air' || ((b.k === 'gun' || b.k === 'rocket') && deckArmOk()); let live = can && (b.k === 'gun' ? !p.ovh && n >= gunPer() : n > 0);
-    const held = can && (b.k === 'gun' ? (keys.Space || keys.KeyZ || touch.on.gun > 0) && !p.ovh : b.k === 'rocket' ? touch.on.rocket > 0 : b.k === 'bomb' ? touch.on.bomb > 0 : false);
+    const held = can && (b.k === 'gun' ? (keys.Space || keys.KeyZ || touch.on.gun > 0) && !p.ovh : b.k === 'rocket' ? touch.on.rocket > 0 || !!keys.KeyC : b.k === 'bomb' ? touch.on.bomb > 0 : false);
     const acc = { gun: '#ffb52e', rocket: '#ff7a45', bomb: '#a9c4e4', torp: '#7fd8ff' }[b.k] || '#fff';
     const mx = b.k === 'gun' ? gunMax() : b.k === 'rocket' ? shopMax('rk') : 0, fr = mx ? clamp(n / mx, 0, 1) : 1, low = live && fr < 0.2, off = 'rgba(150,160,175,0.45)';
     cutPath(c, b.x, b.y, b.w, b.h, 15); { const g = c.createLinearGradient(0, b.y, 0, b.y + b.h); if (held) { g.addColorStop(0, acc); g.addColorStop(1, 'rgba(190,96,20,0.92)'); } else { g.addColorStop(0, live ? 'rgba(28,46,68,0.88)' : 'rgba(28,36,46,0.6)'); g.addColorStop(1, live ? 'rgba(8,16,28,0.8)' : 'rgba(12,16,22,0.5)'); } c.fillStyle = g; c.fill(); c.strokeStyle = held ? '#ffe9b8' : live ? 'rgba(176,206,240,0.72)' : off; c.lineWidth = 1.8; c.stroke(); }

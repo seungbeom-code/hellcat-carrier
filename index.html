@@ -9259,7 +9259,7 @@ function mmPlanes(c, L, X, y) {   // 줄지어 선 적기: 지도가 넓어 서�
 }
 const MMX = { a: 330, b: 630 };   // 미니맵의 왼쪽·오른쪽 끝 (맨 윗줄에서 남는 자리에 맞춘다)
 function hudRow(c, wv) {   // 맨 위 한 줄: 단추 · 미션 번호 · 미니맵 · 연료 (사용자 요청)
-  if (wv) { MMX.a = 330; MMX.b = 630; return; } const ko = LANG === 'ko', Y = 4, H1 = 28, B = Y + 19, ext = Math.min(40, OX * 0.5), F = (w, px) => { c.font = w + ' ' + px + 'px system-ui,sans-serif'; }, wd = t => c.measureText(t.replace(/\d/g, '0')).width, box = (x, w) => hudBox(c, x, Y, w, H1, 8, 0.8), T = (t, x, col) => { c.fillStyle = col; c.fillText(t, x, B); }; let L = 6 - ext, R = W - 6 + ext; c.textAlign = 'left';
+  if (wv) { MMX.a = 330; MMX.b = 630; return; } const ko = LANG === 'ko', Y = 4, H1 = 28, B = Y + 19, ext = Math.max(0, OX - 4), F = (w, px) => { c.font = w + ' ' + px + 'px system-ui,sans-serif'; }, wd = t => c.measureText(t.replace(/\d/g, '0')).width, box = (x, w) => hudBox(c, x, Y, w, H1, 8, 0.8), T = (t, x, col) => { c.fillStyle = col; c.fillText(t, x, B); }; let L = 6 - ext, R = W - 6 + ext; c.textAlign = 'left';
   for (const b of BTN) { F(800, 12); const w = Math.max(44, Math.ceil(b.id === 'auto' ? wd('Auto ON') : wd(b.label)) + 14); b.x = L; b.y = Y; b.w = w; b.h = H1; L += w + 4; } L += 3; if (!(G.scene === 'play' && G.cur && G.cur.gen)) return;
   const lt = '✈' + Math.max(0, G.lives), ms = (ko ? '미션 ' : 'Mission ') + (G.cur.lvl || 1); F(900, 13); const mw = wd(ms); F(800, 12); const lw = wd(lt); box(L, mw + lw + 21); F(900, 13); T(ms, L + 7, '#fff'); F(800, 12); T(lt, L + 14 + mw, G.lives <= 1 ? '#ff9a7a' : '#a9d4ff'); L += mw + lw + 26;
   const fw = 78, w1 = fw + 12; R -= w1; box(R, w1);   // 오른쪽 끝: 연료
@@ -9532,7 +9532,7 @@ function drawFwdView(m) {   // 3D 조준 화면을 작은 창으로 늘 보여 �
   const wv = G.camWing && G.scene === 'play' && wingAir(); let x, y, dir, ang;
   if (wv) { x = WG.x; y = WG.y; ang = WG.turn > 0 ? (WG.s > 0 ? 0 : Math.PI) : WG.h; dir = Math.cos(ang) >= 0 ? 1 : -1; }
   else { if (G.result || G.scene !== 'play' || G.intro || hangarOpen()) return; const air = p.mode === 'air'; x = p.x; y = p.y; dir = air || p.mode === 'fall' ? (p.vx >= 0 ? 1 : -1) : p.s < 0 ? -1 : 1; ang = p.turn > 0 ? (dir > 0 ? 0 : Math.PI) : air && p.ammo.rk > 0 ? rkAng() : p.th; }
-  const PW = 224, PH = 150, X = dir > 0 ? 732 : 100, Y = wv && dir > 0 ? 160 : 40; if (!G.paused || !D3.f) d3View(x, y, ang, dir, !wv); if (!D3.cv) return;
+  const PW = 224, PH = 150, ext = Math.max(0, OX - 4), X = dir > 0 ? W - 6 + ext - PW : 6 - ext, Y = wv && dir > 0 ? 160 : 40; if (!G.paused || !D3.f) d3View(x, y, ang, dir, !wv); if (!D3.cv) return;
   const c = ctx0; c.save(); c.setTransform(m); c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fill(); c.clip(); c.drawImage(D3.cv, X, Y, PW, PH); const a = D3.a; { const g = c.createLinearGradient(0, Y + PH - 26, 0, Y + PH); g.addColorStop(0, 'rgba(4,10,18,0)'); g.addColorStop(1, 'rgba(4,10,18,0.55)'); c.fillStyle = g; c.fillRect(X, Y + PH - 26, PW, 26); }
   if (a && (a.gd || a.en)) { c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'left'; c.fillStyle = a.al < GUN_RANGE ? '#9ff3b4' : '#ffffff'; c.fillText(Math.round(a.al / 10) * 10 + ' m', X + 9, Y + PH - 8); } c.restore();
   c.save(); c.setTransform(m); c.strokeStyle = 'rgba(6,12,20,0.7)'; c.lineWidth = 4; c.beginPath(); c.roundRect(X, Y, PW, PH, 9); c.stroke(); c.strokeStyle = 'rgba(176,210,255,0.85)'; c.lineWidth = 1.8; c.stroke(); c.restore();

@@ -6115,6 +6115,10 @@ function bombSplash(q, hit, y) {   // 모든 일반 폭탄: 폭발 범위 안의
   }
 }
 let LF_T = -9, LF_V = false;
+function homeNeed() {   // 항모로 돌아갈 때: 로켓이 떨어졌거나, 많이 다쳤거나, 연료가 적거나, 임무를 마쳤을 때
+  const m = G.m; if (!m || G.result || p.mode !== 'air') return false;
+  return !!m.obj || p.hp < 35 || p.fuel < p.fuelMax * 0.25 || p.ammo.gun < gunPer() || !(p.ammo.rk > 0) && !!(p.loaded && p.loaded.rk) && !lastFew() && TARGETS.some(t => t.alive && t.type !== 'runway');
+}
 function lastFew() {   // 막판: 로켓이 떨어졌고 섬의 건물이 두 개 이하로 남았다. 금이 간 마지막 건물은 기관총으로도 마무리할 수 있다 (항모까지 헛걸음하지 않게)
   if (G.t >= LF_T && G.t < LF_T + 0.4) return LF_V; LF_T = G.t; let n = 0, s = 0; for (const t of TARGETS) if (t.alive && t.type !== 'runway') { if (SHIPS[t.type]) s++; else n++; }
   return LF_V = !(p.ammo.rk > 0) && s === 0 && n > 0 && n <= 2;
@@ -9502,6 +9506,7 @@ function drawMiniMap(c) {
   if (G.m && G.m.sub) { const s = G.m.sub; if (subIn(s) && !s.t0) { c.fillStyle = Math.sin(G.t * 7) > -0.3 ? '#ffc24a' : '#ff5a3c'; c.fillRect(mx(s.x) - 3, base - 1.5, 6, 2.2); c.fillRect(mx(s.x) - 0.9, base - 4, 1.8, 3); } c.fillStyle = Math.sin(G.t * 12) > 0 ? '#ff3b30' : '#fff'; for (const o of s.tp) c.fillRect(mx(o.x) - 1.5, base - 1, 3, 2); }
   drawMiniBoss(c);
   c.fillStyle = '#c3ccd6'; c.fillRect(mx(ship.x), base - 3, Math.max(8, mx(ship.x + DECK_L) - mx(ship.x)), 3); c.fillRect(mx(ship.x + DECK_L / 2), base - 6, 3, 3);
+  if (homeNeed()) { const a = mx(ship.x), w = Math.max(8, mx(ship.x + DECK_L) - a), k = 0.5 + 0.5 * Math.sin(G.t * 4), X = a + w / 2, Y = base - 10 - 2 * k; c.fillStyle = 'rgba(90,255,150,' + (0.12 + 0.2 * k) + ')'; c.fillRect(a - 4, base - 8, w + 8, 10); c.fillStyle = 'rgba(120,255,170,' + (0.45 + 0.55 * k) + ')'; c.fillRect(a, base - 3.4, w, 3.6); c.beginPath(); c.moveTo(X - 4, Y - 4); c.lineTo(X + 4, Y - 4); c.lineTo(X, Y); c.closePath(); c.fill(); }   // 보급이 필요하면 항모가 초록으로 깜빡인다 (글자 없이)
  
   const px = mx(p.x), py = base - clamp(p.y / CEIL, 0, 1) * (h - 7) - 2, d = p.s >= 0 ? 1 : -1;
   c.fillStyle = '#ffc24a'; c.beginPath(); c.moveTo(px + 4 * d, py); c.lineTo(px - 3 * d, py - 2.6); c.lineTo(px - 3 * d, py + 2.6); c.closePath(); c.fill();

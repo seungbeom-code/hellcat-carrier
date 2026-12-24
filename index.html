@@ -1368,6 +1368,7 @@ function musBar(S, n, T, bd, int, R) {   // 한 마디를 미리 예약한다
   // 주선율
   let k = 0; for (const [m, l] of mel) { if (m) { const t = T + k * e, d = l * e * (l > 3 ? 1 : 0.94), q = m + tp; for (const L of s.lead) { if (L === 'hn') { const o = q > 79 ? -12 : 0; oN(t, 'hn', q + o, d, s.lead.length > 1 ? 0.17 : 0.27); if (s.lead.length === 1 && q - 12 >= 45) oN(t, 'hn', q - 12, d, 0.17); } else if (L === 'tp') { oN(t, 'tp', q, d, 0.15 + 0.05 * hot); oN(t, 'tp', q - 12 < 58 ? q : q - 12, d, 0.09); } else { oN(t, 'str', q, d * 1.04, 0.24); oN(t, 'str', q > 78 ? q - 12 : q + 12, d * 1.04, 0.15); } } } k += l; }
   // 타악기
+  if (R && R.soft) { if (i % 4 === 0) oN(T, 'timp', b + 12 < 38 ? b + 24 : b + 12, 1, 0.2); return; }   // 조용히 날아갈 때는 북을 쉰다
   if (i === 0) { oN(T, 'cym', 60, 1, si ? 0.3 : 0.2); oN(T, 'gc', 60, 1, 0.7); } else if (big && i === 4) oN(T, 'cym', 60, 1, 0.2);
   const tm = m => { let q = m + 12; while (q < 38) q += 12; while (q > 50) q -= 12; return q; }, tr = tm(b), t5 = tm(b + 7);
   if (s.pc) { oN(T, 'timp', tr, 1, big ? 0.55 : 0.36); if (i % 2) oN(T + 6 * e, 'timp', t5, 1, 0.32); if (big) { oN(T + 4 * e, 'timp', t5, 1, 0.4); oN(T, 'gc', 60, 1, 0.5); } }
@@ -1383,6 +1384,17 @@ function musSting(win) {   // 작전 결과: 승리는 금관의 팡파르와 �
   else { for (const [t, L, ms, bs] of [[0, 1.5, [57, 62, 65], 38], [1.5, 1.5, [55, 58, 62], 31], [3, 3.2, [53, 57, 62], 38]]) { for (const m of ms) { oN(T + t, 'str', m, L, 0.18); oN(T + t, 'hn', m, L, 0.1); } oN(T + t, 'str', bs, L, 0.3); oN(T + t, 'tb', bs, L, 0.14); oN(T + t, 'timp', 38, 1, 0.4); } [[74, 0, 1.5], [70, 1.5, 0.75], [69, 2.25, 0.75], [62, 3, 3]].forEach(([m, d, l]) => oN(T + d, 'str', m, l, 0.22)); oN(T, 'gc', 60, 1, 0.6); oN(T + 3, 'gc', 60, 1, 0.4); }
 }
 const REG_MUS = { spring: { tp: 0, sp: 1 }, summer: { tp: 2, sp: 1.05 }, autumn: { tp: -2, sp: 0.96 }, winter: { tp: -4, sp: 0.9, bell: true } };   // 지역별 조 옮김(반음)과 빠르기
+// 싸움의 흐름을 따라가는 음악: 0 조용히 날아가는 중 · 1 싸우는 중 · 2 마지막 고비 (몇 남지 않았거나 기체가 위태롭다)
+function musMood() {
+  if (p.mode === 'taxi' || p.mode === 'deck' || p.mode === 'lift') return 0; let near = 0, left = 0, all = 0;
+  for (const t of TARGETS) { if (t.type === 'runway' || t.type === 'dam') continue; const n = WS[t.type] ? (t.tur ? t.tur.length : 0) + (t.guns ? t.guns.length : 0) : 1, a = WS[t.type] ? (t.alive ? wsLeft(t) : 0) : t.alive ? 1 : 0; all += n; left += a; if (t.alive && Math.abs(t.x - p.x) < 1500 + (WS[t.type] ? WS[t.type].L / 2 : 0)) near = 1; }
+  for (const e of ENE) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 1300) near = 1;
+  if (near && p.mode === 'air' && (all > 6 && left > 0 && left <= Math.max(2, all * 0.3) || p.hp < 35)) return 2; return near;
+}
+const MUS_SEQ = [[2, 0], [1, 0, 3], [3, 1]];
+function musNext() {   // 다음 마디를 고른다: 네 마디마다 분위기를 살펴서, 바뀌었으면 그 분위기의 대목으로 넘어간다
+  const M = MUS.md || (MUS.md = { m: 0, k: 0, b: 0 }); if (M.b % 4 === 0) { const m = musMood(); if (m !== M.m && (m > M.m || M.b % 8 === 0)) { M.m = m; M.k = 0; M.b = 0; } } if (M.b >= 8) { M.b = 0; M.k++; } const q = MUS_SEQ[M.m]; return { n: q[M.k % q.length] * 8 + M.b++, m: M.m };
+}
 function musicStep(t) {
   if (!sound.ctx || sound.ctx.state !== 'running') return; if (!sound.musOff || !sound.muted) orLoad(); if (orReady < 2) return; musOut();   // 악기 녹음이 끝나면 시작한다
   if (G.scene === 'result') { if (MUS.sting !== G.res && G.res && !sound.musOff) { MUS.sting = G.res; MUS.song = null; musSting(G.res.win); } return; }
@@ -1391,12 +1403,12 @@ function musicStep(t) {
   let near = 0; if (want === 'mission') for (const e of ENE) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 1800) { near = 1; break; }
   if (want === 'mission' && G.bossT && G.bossT.alive && Math.abs(G.bossT.x - p.x) < 2500) near = 1;
   MUS.int += (near - MUS.int) * 0.02;
-  if (MUS.song !== want) { MUS.song = want; MUS.next = t + 0.15; MUS.step = 0; }
+  if (MUS.song !== want) { MUS.song = want; MUS.next = t + 0.15; MUS.step = 0; MUS.md = null; }
   MUS.g.gain.setTargetAtTime(sound.musOff ? 0 : S.vol, t, 0.8); MUS.wet.gain.setTargetAtTime(sound.musOff ? 0 : S.vol, t, 0.8);
   const R = want === 'mission' && G.cur && G.cur.reg ? REG_MUS[G.cur.reg] : null, boss = want === 'mission' && G.bossT && G.bossT.alive && Math.abs(G.bossT.x - p.x) < 2500;
   const bd = 4 * 60 / (S.bpm * (R ? R.sp : 1) * (boss ? 1.08 : 1));   // 보스 가까이에서는 조금 빨라진다
   if (MUS.next < t - 0.3) MUS.next = t + 0.1;   // 탭을 비웠다 돌아오면 밀린 마디를 한꺼번에 울리지 않고 지금부터 다시
-  while (MUS.next < t + 0.6) { if (!sound.musOff) musBar(S, MUS.step, MUS.next, bd, MUS.int, R); MUS.step++; MUS.next += bd; }
+  while (MUS.next < t + 0.6) { if (want === 'mission') { const q = musNext(); if (!sound.musOff) musBar(S, q.n, MUS.next, bd, q.m === 2 ? 1 : MUS.int, { bell: R && R.bell, tp: (R ? R.tp : 0) + (q.m === 2 ? 2 : 0), soft: q.m === 0 }); } else if (!sound.musOff) musBar(S, MUS.step, MUS.next, bd, MUS.int, R); MUS.step++; MUS.next += bd; }
 }
 const IS_PHONE = (() => { try { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches); } catch (_) { return false; } })();   // 폰·태블릿(터치 기기)이면 비행 중 엔진·바람 소리를 내지 않는다
 let buzzT = 0;
@@ -2639,7 +2651,7 @@ function drawLoot(c) {   // 떨어진 아이템: 등급 색 빛무리, 희귀 �
   for (const L of LOOT) {
     if (L.t < 0) continue;
     const it = ITEMS[L.it], col = RAR[it.r].c, X = sx(L.x), Y = sy(L.y), z = Math.max(0.8, cam.z), pop = Math.min(1, L.t / 0.18), R = Math.max(1, (5 + it.r * 2) * z * pop + Math.sin(G.t * 8) * 0.6 * pop);
-    if (X < -60 || X > W + 60) continue;
+    if (X < -OX - 60 || X > W + OX + 60) continue;
     c.save();
     if (it.r >= 2) { const g = c.createLinearGradient(X, Y, X, Y - 90 * z); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,0)'); c.globalAlpha = 0.55; c.fillStyle = g; c.fillRect(X - 2.5 * z, Y - 90 * z, 5 * z, 90 * z); c.globalAlpha = 1; }
     if (it.r >= 3) { c.save(); c.translate(X, Y); c.rotate(G.t * 1.6); c.fillStyle = col; c.globalAlpha = 0.35; for (let k = 0; k < 8; k++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(0, 0); c.lineTo(R * 2.6, -R * 0.3); c.lineTo(R * 2.6, R * 0.3); c.closePath(); c.fill(); } c.restore(); }
@@ -2647,7 +2659,7 @@ function drawLoot(c) {   // 떨어진 아이템: 등급 색 빛무리, 희귀 �
     c.font = Math.max(10, Math.round(R * 1.15)) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(it.ic, X, Y + 1);
     c.restore();
   }
-  for (const f of FLOATS) { const a = clamp(1 - f.t / f.life, 0, 1), X = sx(f.x), Y = sy(f.y); if (X < -60 || X > W + 60) continue; c.save(); c.globalAlpha = a; c.font = '800 ' + Math.round(clamp(4 * cam.z, 12, 18)) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = 'rgba(20,12,0,0.8)'; c.strokeText(f.text, X, Y); c.fillStyle = f.col; c.fillText(f.text, X, Y); c.restore(); }
+  for (const f of FLOATS) { const a = clamp(1 - f.t / f.life, 0, 1), X = sx(f.x), Y = sy(f.y); if (X < -OX - 60 || X > W + OX + 60) continue; c.save(); c.globalAlpha = a; c.font = '800 ' + Math.round(clamp(4 * cam.z, 12, 18)) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = 'rgba(20,12,0,0.8)'; c.strokeText(f.text, X, Y); c.fillStyle = f.col; c.fillText(f.text, X, Y); c.restore(); }
 }
 // ───────── 채팅창: 아이템 획득·안내·알림·속보를 화면 아래쪽 가운데에 반투명한 줄로 쌓는다 (새 줄은 아래, 오래된 줄은 흐려지며 사라진다) ─────────
 const CT = () => performance.now() / 1000;   // 채팅창 시계: 일시정지 중에도 흐른다
@@ -3395,7 +3407,7 @@ const wsPl = () => G.cur && G.cur.gen ? afType(G.cur.lvl || 1) : 'zero';
 function wsDraw(c, t) {
   const S = WS[t.type], el = t.alive ? 0 : G.t - t.deadT; if (el > WS_SD || Math.abs(t.x - cam.x) > VW / cam.z / 2 + S.L / 2 + 40) return; const k = clamp(el / WS_SD, 0, 1), dy = Math.sin(G.t * 0.7 + t.x) * 0.35 - (el > 1.6 ? 106 * Math.pow((el - 1.6) / (WS_SD - 1.6), 1.45) : 0), dr = wsDr(t), brk = !t.alive && S.c === 'bb' && el > 1.6;
   world(t.x, 0, () => { c.scale(dr, 1); const h = 17, q = 0.5; c.save(); c.beginPath(); c.rect(-S.L / 2 - 20, -h, S.L + 40, h); c.clip(); c.scale(1, -q); if (t.alive) { c.save(); c.globalAlpha = 0.28; c.translate(Math.sin(G.t * 1.1) * 0.3, 0); wsParts(c, t, S); c.restore(); } const g = c.createLinearGradient(0, 0, 0, h / q * 0.9); g.addColorStop(0, 'rgba(6,20,32,' + 0.62 * (1 - k) + ')'); g.addColorStop(0.16, 'rgba(6,24,38,' + 0.34 * (1 - k) + ')'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; wsHull(c, S); c.fill(); c.restore(); });
-  c.save(); c.beginPath(); c.rect(-60, -60, W + 120, sy(0) + 60); c.clip(); world(t.x, dy, () => { c.scale(dr, 1);
+  c.save(); c.beginPath(); c.rect(-OX - 20, -OY - 60, VW + 40, sy(0) + OY + 60); c.clip(); world(t.x, dy, () => { c.scale(dr, 1);
     if (!brk) { if (!t.alive) { c.translate(-S.L * 0.3, 0); c.rotate(0.2 * Math.pow(k, 1.2)); c.translate(S.L * 0.3, 0); } wsBody(c, t, S); }
     else for (const s of [-1, 1]) { const a = 0.34 * (1 - Math.exp(-(el - 1.6) / 9)); c.save(); c.translate(0, 6); c.rotate(s * a); c.translate(s * a * 6, -6); c.beginPath(); c.moveTo(s * 400, -80); c.lineTo(0, -80); for (let y = -4; y < 26; y += 3) c.lineTo(s * (fhs(y * 3.3) * 5), y); c.lineTo(0, 90); c.lineTo(s * 400, 90); c.closePath(); c.clip(); WSD = s; try { wsBody(c, t, S); } finally { WSD = 0; } c.fillStyle = 'rgba(16,12,10,0.92)'; c.beginPath(); for (let y = -4; y < 26; y += 3) c.lineTo(s * (fhs(y * 3.3) * 5), y); for (let y = 23; y > -6; y -= 3) c.lineTo(s * (3.4 + fhs(y * 7.1) * 7), y); c.fill(); if (el < 16) flame(c, s * 4, 8, 13 * (1 - el / 16), 24 * (1 - el / 16), 3 + s); c.restore(); } });
   c.restore();
@@ -9079,7 +9091,7 @@ function drawShip0(front) {
     const h = 15, k = 0.5; c.save(); c.beginPath(); c.rect(-20, -h, DECK_L + 60, h); c.clip(); c.save(); c.globalAlpha = 0.3; c.translate(Math.sin(G.t * 1.1) * 0.3, -shipBob * k); c.scale(1, -k); carrierBody(c); c.restore();
     c.scale(1, -k); const g = c.createLinearGradient(0, 0, 0, h / k * 0.9); g.addColorStop(0, 'rgba(6,20,32,0.66)'); g.addColorStop(0.14, 'rgba(6,24,38,0.36)'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; cvHull(c); c.fill(); c.restore();
   });
-  c.save(); c.beginPath(); c.rect(-50, -50, W + 100, sy(0) + 50); c.clip();   // 수면 아래는 보이지 않는다: 배가 출렁여도 물은 그대로 있다
+  c.save(); c.beginPath(); c.rect(-OX - 20, -OY - 60, VW + 40, sy(0) + OY + 60); c.clip();   // 수면 아래는 보이지 않는다: 배가 출렁여도 물은 그대로 있다
   world(ship.x, sinkDy, () => {
     if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); }   // 이물이 들리며 기운다
     carrierBody(c);
@@ -9690,6 +9702,14 @@ function drawEst(a) {   // 위아래 검은 띠와 화면 전환, 미션 번호
 for (const k of ['pointerdown', 'keydown', 'touchstart']) addEventListener(k, () => { if (G.est) G.est = 0; }, { capture: true, passive: true });
 
 const ZOOM_MIN = 0.6;   // 가장 많이 축소했을 때 (화면에 약 1.6km 폭)
+function camAct(dt) {   // 적에게 바짝 붙어 싸우는 순간: 0~1 로 천천히 오르내린다
+  let a = 0; if (p.mode === 'air' && G.scene === 'play' && p.y < 260) {
+    for (const t of TARGETS) { if (!t.alive || t.type === 'runway') continue; const d = Math.max(0, Math.abs(t.x - p.x) - (WS[t.type] ? WS[t.type].L * 0.4 : 0)); if (d < 330) a = Math.max(a, Math.min(1, (330 - d) / 170)); }
+    for (const e of ENE) if (!e.dead) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < 260) a = Math.max(a, Math.min(1, (260 - d) / 130)); }
+    a *= clamp((260 - p.y) / 90, 0, 1);
+  }
+  G.actZ = lerp(G.actZ || 0, a, Math.min(1, dt * (a > (G.actZ || 0) ? 1.6 : 0.9))); return G.actZ;
+}
 function updateCam(dt) {
   if (estCam()) return;
   if (G.camWing && WG && G.scene === 'play') {   // 동료기 시점
@@ -9700,6 +9720,7 @@ function updateCam(dt) {
   }
   const xr = p.x - ship.x, near = Math.abs(xr - DECK_L / 2) < APP_R + 400 && p.y < 260;
   let zt = p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'lift' || (p.mode === 'down' && !G.result.sea) ? 2.9 : near ? 2.1 : 1.6 + 0.35 * clamp((190 - p.y) / 130, 0, 1);   // 낮게 파고들면 조금 다가간다
+  { const a = camAct(dt); if (p.mode === 'air' && !near) zt += 0.6 * a; }
   if (p.mode === 'taxi' || (p.mode === 'lift' && !(p.el && p.el.st === 'pick')) || (p.mode === 'deck' && Math.abs(p.vr || 0) < (p.landing ? 7 : 2))) zt = 4.9;   // 갑판에 서 있을 때는 가까이 다가가 승무원들이 일하는 모습을 보여 준다
   zt = Math.max(ZOOM_MIN, Math.min(zt, 0.5 * H / Math.max(p.y, 40))) * VIEWK;   // 높이 올라가면 바다가 보이도록 축소하되, 너무 작아지지 않게 한계를 둔다
   const wreck = p.mode === 'fall' || p.mode === 'slide' || p.mode === 'down';
@@ -9755,7 +9776,7 @@ const PFX = { st: 0, off: (() => { try { return localStorage.getItem('hellcat-gf
 const PFXV = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
 const PFXB = 'precision mediump float;varying vec2 v;uniform sampler2D T;uniform vec2 P;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);vec3 c=texture2D(T,v+o*P).rgb;float w=smoothstep(.80,1.,c.r)*smoothstep(.16,.5,c.r-c.b);s+=c*w;}gl_FragColor=vec4(s*.25,1.);}';
 const PFXG = 'precision mediump float;varying vec2 v;uniform sampler2D T;uniform vec2 P;void main(){vec3 s=texture2D(T,v).rgb*.227;s+=(texture2D(T,v+P*1.385).rgb+texture2D(T,v-P*1.385).rgb)*.316;s+=(texture2D(T,v+P*3.231).rgb+texture2D(T,v-P*3.231).rgb)*.0703;gl_FragColor=vec4(s,1.);}';
-const PFXM = `precision highp float;varying vec2 v;uniform sampler2D T,B,N;uniform vec2 R;uniform float t,sea,z,camx,dk,refl,hit,fin;uniform vec4 sp;uniform vec4 L[8];uniform vec3 C[8];uniform vec4 W[4];
+const PFXM = `precision highp float;varying vec2 v;uniform sampler2D T,B,N;uniform vec2 R;uniform float t,sea,z,camx,dk,refl,hit,fin;uniform vec4 sp;uniform vec3 amb,rim;uniform vec4 L[8];uniform vec3 C[8];uniform vec4 W[4];
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(N,(i+f+.5)/64.).r;}
 void main(){vec2 px=v*R,q=px;float haze=0.;
@@ -9774,6 +9795,7 @@ vec3 s=texture2D(T,vec2(clamp(r.x/R.x,.001,.999),max(r.y/R.y,.02))).rgb;
 float lum=dot(c,vec3(.3,.59,.11)),f=refl*(.62-.36*smoothstep(0.,40.,m))*(.45+.8*smoothstep(.12,.62,lum))*(1.-gs*.38);
 vec3 g=max(s-vec3(.62,.42,.30),0.);
 c=mix(c,s*vec3(.80,.92,1.),f*mix(.35,1.,edge))+g*vec3(1.1,.75,.4)*refl*.55;}
+{float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),w=1.-smoothstep(.12,.5,(mx-mn)/(mx+.01));c*=mix(vec3(1.),amb,w*(wat?.35:1.));if(!wat){float l0=dot(c,vec3(.3,.59,.11)),l1=dot(texture2D(T,vec2(q.x,q.y-R.y*.0042)/R).rgb,vec3(.3,.59,.11));c+=rim*smoothstep(.08,.26,l1-l0)*(.35+l0);}}
 lt=lt/(1.+.55*max(lt.r,lt.g));float bl=dot(c,vec3(.3,.59,.11));float kd=1.-.86*smoothstep(.25,.72,bl);c*=1.+lt*(1.15+dk)*kd;c+=lt*.035*kd;
 vec3 b=texture2D(B,vec2(v.x,1.-v.y)).rgb;c+=b*(.34+dk*.2)*(1.-.5*bl);
 c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));c=clamp(c,0.,1.);
@@ -9782,6 +9804,7 @@ c+=vec3(-.012,.0,.020)*(1.-y)+vec3(.018,.008,-.014)*y;
 vec2 u=v-.5;float vg=dot(u*vec2(.95,1.05),u*vec2(.95,1.05));c*=1.-vg*(.42+fin*.9);if(fin>0.){float s=dot(c,vec3(.3,.59,.11));c=mix(c,mix(vec3(s),c,1.25)*vec3(1.06,1.,.92),fin);}
 c+=(h1(px+fract(t)*61.)-.5)*.012;
 gl_FragColor=vec4(c,1.);}`;
+const PFX_AMB = { day: [[1.03, 1, 0.96], [0.2, 0.19, 0.15]], dawn: [[1.17, 0.95, 0.93], [0.5, 0.33, 0.27]], dusk: [[1.24, 0.92, 0.74], [0.62, 0.33, 0.13]], night: [[0.8, 0.92, 1.2], [0.16, 0.2, 0.3]], storm: [[0.92, 0.99, 1.06], [0.08, 0.1, 0.13]] };   // 시간대마다 물체에 물드는 빛과 윗면 테두리 빛
 function pfxProg(gl, f) {
   const P = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, PFXV], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('shader ' + gl.getShaderInfoLog(o)); gl.attachShader(P, o); }
   gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error('link ' + gl.getProgramInfoLog(P));
@@ -9820,7 +9843,7 @@ function pfxDraw(x) {
   pass(PFX.b, F[0], T[0], bw, bh, 2 / w, 2 / h); pass(PFX.g, F[1], T[1], bw, bh, 1 / bw, 0); pass(PFX.g, F[0], T[2], bw, bh, 0, 1 / bh);
   pfxLights(); const M = PFX.m, u = M.u, wa = PFX.wa, z = cam.z * RS; pass(M, null, T[0], w, h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T[1]); gl.uniform1i(u.B, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, PFX.nt); gl.uniform1i(u.N, 2); gl.activeTexture(gl.TEXTURE0);
   wa.fill(0); PFX.wv = PFX.wv.filter(q => G.t >= q.t && G.t - q.t < 0.55); PFX.wv.forEach((q, i) => { const k = (G.t - q.t) / 0.55, r = q.r * (0.6 + 6.2 * Math.pow(k, 0.62)) * z; wa[i * 4] = (sx(q.x) + OX) * RS; wa[i * 4 + 1] = (sy(q.y) + OY) * RS; wa[i * 4 + 2] = r; wa[i * 4 + 3] = Math.min(h * 0.03, q.r * z * 0.34) * (1 - k) * (1 - k); });
-  const tn = G.m && G.cur ? G.cur.tint : 'day', st = G.cur && isStorm(); gl.uniform2f(u.R, w, h); gl.uniform1f(u.t, G.t % 600); gl.uniform1f(u.sea, (sy(0) + OY) * RS); gl.uniform1f(u.z, z); gl.uniform1f(u.camx, cam.x % 5000); gl.uniform1f(u.dk, st ? 0.45 : tn === 'day' ? 0 : 0.3); gl.uniform1f(u.refl, st ? 0.55 : 1); gl.uniform1f(u.fin, G.scene === 'play' ? finK() : 0); { const v = p.mode === 'air' && G.scene === 'play' && !G.paused ? clamp((kts() - 290) / 90, 0, 1) : 0, a = Math.atan2(-p.vy, p.vx), b = 0.0055 * v; gl.uniform4f(u.sp, (sx(p.x) + OX) / VW, (sy(p.y) + OY) / VH, Math.cos(a) * b * h / w, Math.sin(a) * b); } { const a = G.scene === 'play' && G.hurtT !== undefined ? G.t - G.hurtT : 9; gl.uniform1f(u.hit, a >= 0 && a < 0.35 ? Math.min(1, 0.3 + (G.hurtA || 0)) * (1 - a / 0.35) : 0); } gl.uniform4fv(u.L, PFX.la); gl.uniform3fv(u.C, PFX.lc); gl.uniform4fv(u.W, wa); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const tn = G.m && G.cur ? G.cur.tint : 'day', st = G.cur && isStorm(); gl.uniform2f(u.R, w, h); gl.uniform1f(u.t, G.t % 600); gl.uniform1f(u.sea, (sy(0) + OY) * RS); gl.uniform1f(u.z, z); gl.uniform1f(u.camx, cam.x % 5000); gl.uniform1f(u.dk, st ? 0.45 : tn === 'day' ? 0 : 0.3); gl.uniform1f(u.refl, st ? 0.55 : 1); { const Q = st ? PFX_AMB.storm : PFX_AMB[tn] || PFX_AMB.day; gl.uniform3fv(u.amb, Q[0]); gl.uniform3fv(u.rim, Q[1]); } gl.uniform1f(u.fin, G.scene === 'play' ? finK() : 0); { const v = p.mode === 'air' && G.scene === 'play' && !G.paused ? clamp((kts() - 290) / 90, 0, 1) : 0, a = Math.atan2(-p.vy, p.vx), b = 0.0055 * v; gl.uniform4f(u.sp, (sx(p.x) + OX) / VW, (sy(p.y) + OY) / VH, Math.cos(a) * b * h / w, Math.sin(a) * b); } { const a = G.scene === 'play' && G.hurtT !== undefined ? G.t - G.hurtT : 9; gl.uniform1f(u.hit, a >= 0 && a < 0.35 ? Math.min(1, 0.3 + (G.hurtA || 0)) * (1 - a / 0.35) : 0); } gl.uniform4fv(u.L, PFX.la); gl.uniform3fv(u.C, PFX.lc); gl.uniform4fv(u.W, wa); gl.drawArrays(gl.TRIANGLES, 0, 3);
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(PFX.cv, 0, 0); x.restore();
 }
 

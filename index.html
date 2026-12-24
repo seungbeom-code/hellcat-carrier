@@ -5928,8 +5928,8 @@ function applyDmg(t, d) {
   t.hitAt = G.t;   // 맞으면 잠깐 체력바를 보여 준다
   if (t.boss && d >= 3 && FLOATS.length < 40) { const B = BOSSES[t.bk]; FLOATS.push({ x: t.x + (Math.random() - 0.5) * B.w * 1.4, y: t.y + B.h * (0.5 + Math.random() * 0.6), text: String(Math.round(d)), col: d >= 15 ? '#ffb84a' : '#ffe8d0', t: 0, life: 0.9 }); }   // 보스 피해 숫자
   if (t.type === 'cave' && !isOpen(t)) d *= 0.15;
-  if (WS[t.type]) { const n = wsLeft(t); if (d < t.hp0 && (wsCalm(t) || G.t < (t.sup || -9))) { d *= 1.6; if (wsCalm(t) && WS[t.type]) wsAlarm(t, true); } t.hp -= d * dmgBuf() * (n ? 1 : 1.5); if (n && t.hp < wsFloor(t)) t.hp = wsFloor(t); if (t.hp > 0) return; }
-  else { const q = t.isl >= 0 && ISLANDS[t.isl]; if (q && !G.cur.custom) { if (q.alm === undefined || G.t < (q.sup || -9)) d *= 1.6; if (q.alm === undefined) isAlarm(q, true); } t.hp -= d * dmgBuf(); }
+  if (WS[t.type]) { const n = wsLeft(t); if (d < t.hp0 && (wsCalm(t) || G.t < (t.sup || -9))) { d *= 1.6; if (wsCalm(t) && WS[t.type]) wsAlarm(t, true); } t.hp -= d * dmgBuf() * (n ? 1 : 1.5); if (n && t.hp < wsFloor(t)) t.hp = wsFloor(t); else if (!n && t.hp < 0.2) t.hp = Math.min(0, t.hp); if (t.hp > 0) return; }
+  else { const q = t.isl >= 0 && ISLANDS[t.isl]; if (q && !G.cur.custom) { if (q.alm === undefined || G.t < (q.sup || -9)) d *= 1.6; if (q.alm === undefined) isAlarm(q, true); } t.hp -= d * dmgBuf(); if (t.hp < 0.2) t.hp = Math.min(0, t.hp); }   // 체력바가 텅 빌 만큼 조금 남으면 부서진 것으로 친다
   if (t.hp > 0) return;
   if (t.type === 'barracks' && t.crew > 0) { t.exitQ = Math.min(10, t.crew); t.exitT = G.t + 4; t.crew = 0; }   // 막사가 부서지고 4초 뒤부터 안에 있던 병사가 1초에 한 명씩 뛰쳐나온다   // 막사가 부서지면 안에 있던 병사(5~10명)가 모두 뛰쳐나와 섬을 떠돈다
   t.crew = 0;
@@ -5970,7 +5970,7 @@ function explode(x, y, r, kind, sea) {
   if (y < 24) pierHit(x, y, r);
   alarmFauna(x, y, 170); if (r >= 5 && SOLD.length) solFlinch(x, r + 34);
   if (r >= 12 && G.scene === 'play' && Math.abs(x - cam.x) < VW / cam.z / 2 + 60) G.shk = Math.max(G.shk || 0, Math.min(7, r / 5));   // 큰 폭발은 화면을 흔든다
-  if (r >= 6) GUST.push({ x, t: G.t, r }); if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); boomFx(x, 2, r * 0.5); seaFx(x, r); for (let i = 0; i < (r >= 10 ? 4 : 2); i++) FX.push({ k: 'wjet', x: x + (i ? (Math.random() - 0.5) * r * 1.1 : 0), y: 0, vx: 0, vy: 0, life: 1.1 + Math.random() * 0.7, t: 0, s: r * (i ? 1 + Math.random() * 0.8 : 2.3) }); }
+  if (r >= 6) { GUST.push({ x, t: G.t, r }); if (GUST.length > 40) GUST.shift(); } if (sea) { sfx('wsplash', { s: r >= 10 ? 2 : 1, x }); boomFx(x, 2, r * 0.5); seaFx(x, r); for (let i = 0; i < (r >= 10 ? 4 : 2); i++) FX.push({ k: 'wjet', x: x + (i ? (Math.random() - 0.5) * r * 1.1 : 0), y: 0, vx: 0, vy: 0, life: 1.1 + Math.random() * 0.7, t: 0, s: r * (i ? 1 + Math.random() * 0.8 : 2.3) }); }
   else { const ag = y - gh(x); if (ag < 6 && gh(x) > 0) { scorch(x, r); const n = 2 + Math.round(r / 6); for (let i = 0; i < n; i++) FX.push({ k: 'jet', x: x + (Math.random() - 0.5) * r * 0.9, y: gh(x), vx: 0, vy: 0, life: 0.55 + Math.random() * 0.45, t: 0, s: r * (0.7 + Math.random() * 1.1) }); for (let i = 0; i < n + 1; i++) FX.push({ k: 'dust', x: x + (Math.random() - 0.5) * r, y: y + 1, vx: (Math.random() - 0.5) * r * 2.4, vy: 1 + Math.random() * 4, life: 1.2 + Math.random() * 1.2, t: 0, s: 1 + r * 0.05 }); } boomFx(x, y, r, { air: ag > r * 0.8 }); }
   damageAt(x, y, r, kind);
   if (kind !== 'none') for (const o of SOLD) if (o.alive && Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 8) killSoldier(o, x);
@@ -6133,7 +6133,7 @@ function gunHitTarget(t, q) {
     if (!t.guns) return;
     const dr = t.dir < 0 ? -1 : 1, sk = SK[t.type], G2 = SHIP_GUNS[t.type]; let best = null, bd = 1e9;
     for (const g of t.guns) { if (!g.alive) continue; const d = Math.hypot(q.x - (t.x + g.lx * sk * dr), (q.y - (t.y + G2.gy * sk)) * 0.6); if (d < bd) { bd = d; best = g; } }
-    if (best && bd < 10) { best.hp -= 0.25 * (q.far ? 0.7 : 1); if (best.hp <= 0) { best.alive = false; FX.push({ k: 'flash', x: t.x + best.lx * sk * dr, y: t.y + G2.gy * sk, vx: 0, vy: 0, life: 0.25, t: 0 }); } }
+    if (best && bd < 10) { best.hp -= 0.25 * (q.far ? 0.7 : 1); if (best.hp <= 0.05) { best.alive = false; FX.push({ k: 'flash', x: t.x + best.lx * sk * dr, y: t.y + G2.gy * sk, vx: 0, vy: 0, life: 0.25, t: 0 }); } }
     return;
   }
   applyDmg(t, Math.max(DMG.gun[t.type] || 0.1, !q.wg && lastFew() ? 0.35 : 0) * gunK() * (q.dm || 1) * (q.w && GUNT[q.w] && GUNT[q.w].hard && HARD[t.type] ? GUNT[q.w].hard : 1));
@@ -7657,7 +7657,7 @@ function autoNeedHome() {   // 돌아갈 때: 임무 완료, 연료·체력 부�
   const far = Math.abs(p.x - (ship.x + DECK_L / 2));
   if (m.obj || p.fuel < p.fuelMax * (0.2 + far / 55000) || p.hp < 35) return true;   // 연료: 항모에서 멀수록 일찍 돌아간다
   const L = p.loaded || {}, noWpn = (L.rk || L.bm || (G.cur.goal === 'capture' && p.ammo.gun < gunMax() * 0.8)) && p.ammo.rk <= 0 && p.ammo.bm <= 0 && (G.cur.goal !== 'capture' || parkedLeft() > 0 || TARGETS.some(t => t.alive && t.type !== 'runway' && !SHIPS[t.type])), noGun = p.ammo.gun < gunPer() && p.ammo.rk <= 0 && p.ammo.bm <= 0 && !(p.ammo.tp > 0);
-  return !!noWpn && !(lastFew() && p.ammo.gun > 150) || noGun;   // 기관총탄까지 다 쓰면 보급받으러 간다   // 산 로켓을 다 쓰고 살 돈이 있으면 다시 사러 간다
+  return !!noWpn && !(lastFew() && p.ammo.gun > 150 && p.hp >= 55) || noGun;   // 기관총탄까지 다 쓰면 보급받으러 간다   // 산 로켓을 다 쓰고 살 돈이 있으면 다시 사러 간다
 }
 function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가까운 적기, 없으면 가장 가까운 목표, 없으면 바다 쪽
   let best = null, bd = 1e9; const cx = ship.x + DECK_L / 2;
@@ -8718,12 +8718,13 @@ const ASCH = [   // 도색: 위 · 가운데 띠 · 배 · 엔진 덮개 · 날�
 ];
 const aRGB = {}, aHex = h => aRGB[h] || (aRGB[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]), aMix = (h, k) => { const q = aHex(h), t = k > 0 ? 255 : 0, a = Math.abs(k); return 'rgb(' + q.map(v => Math.round(v + (t - v) * a)).join(',') + ')'; };
 function apScheme(K, pal) { const S = ASCH[K.sch]; if (K.k === 'f4u') return { ...S, top: '#3f6286', mid: '#86a2bc', bel: '#eef0f2', cowl: '#345272', wt: '#3b5d80', fin: '#3f6286' }; if (K.red) return { ...S, fin: '#b32a28', cowl: '#1b1e22' }; return S; }
-const MIPS = {};
+const MIPS = {}; let mipSeq = 0;
+function mipTrim() { mipSeq++; for (const k in MIPS) if (MIPS[k].u < mipSeq - 1) delete MIPS[k]; }   // 새 미션을 시작할 때, 바로 앞 미션에서 한 번도 안 쓴 그림은 버린다 (휴대폰 메모리를 아낀다)
 const SNOWY = /^(bar\d|barR|camp|pillb|towerb|camo|howb|fueld|rtow|rpil|tent|bagb|truck_|rockf|crt|rw$)/;
 function mipSprite(key, x0, y0, x1, y1, PX, draw) { if (key && SNOWY.test(key) && isWin()) { key += '_w'; const d0 = draw; draw = (g, q) => { d0(g, q); snowCap(g.canvas, { e: key[0] === 'r' && key[1] === 'w' ? 2 : PX * 0.42, nl: /^(bar|truck|crt|fueld)/.test(key) }); }; }   // 세밀한 그림을 한 번 그려 두고, 멀리서도 자글거리지 않게 절반씩 줄인 그림도 만들어 둔다
   let M = key ? MIPS[key] : null; if (!M) { M = { L: [], x0, y1, w: x1 - x0, h: y1 - y0 }; if (key) MIPS[key] = M; let cv = document.createElement('canvas'); cv.width = Math.ceil(M.w * PX); cv.height = Math.ceil(M.h * PX); const sn = isWin() && /w$/.test(key || ''), g = cv.getContext('2d', sn ? { willReadFrequently: true } : undefined); g.setTransform(PX, 0, 0, -PX, -x0 * PX, y1 * PX); draw(g, PX); if (sn) cv = cvCopy(cv); M.L.push([PX, cv]); let q = PX;
     while (q > 1.7) { q /= 2; const n = document.createElement('canvas'); n.width = Math.max(1, Math.ceil(cv.width / 2)); n.height = Math.max(1, Math.ceil(cv.height / 2)); const h = n.getContext('2d'); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = 'high'; h.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, cv.width / 2, cv.height / 2); M.L.push([q, n]); cv = n; } }
-  return M;
+  M.u = mipSeq; return M;
 }
 function mipDraw(c, M) {
   const m = c.getTransform(), s = Math.hypot(m.a, m.b); let i = 0; while (i < M.L.length - 1 && M.L[i + 1][0] >= s * 0.92) i++; const [q, cv] = M.L[i];
@@ -9293,7 +9294,7 @@ function drawShip0(front) {
 // ───────── 구름: 숨을 수 있다. 구름 속에서는 적이 나를 못 보고(쏘지 않는다), 구름 속 적기도 안 보인다 ─────────
 const CLOUDS = [], CLOUD_COL = { day: ['rgba(255,255,255,', 'rgba(192,204,222,'], dawn: ['rgba(255,242,232,', 'rgba(206,178,180,'], dusk: ['rgba(255,228,212,', 'rgba(178,150,168,'], night: ['rgba(96,108,134,', 'rgba(44,52,72,'] };
 function makeClouds(M) {
-  if (M) { warmFar(M); warmUp(); }
+  if (M) { WARM.length = 0; mipTrim(); warmFar(M); warmUp(); }
   CLOUDS.length = 0; CLOUDS.M = M; const R = rngOf((((M && M.seed) || 7) ^ 0x51ed) >>> 0);
   const a = (G.map ? G.map.a : -2000) - 1500, b = (G.map ? G.map.b : 9000) + 1500;
   for (let x = a + R() * 600; x < b; x += 320 + R() * 620) {

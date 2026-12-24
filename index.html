@@ -2570,10 +2570,14 @@ function drawCombo(c) {
   c.restore();
 }
 function lastHit(x) { for (const s of ISLANDS) if (x > s.a - 30 && x < s.b + 30) s.lastX = x; }   // 섬에서 마지막으로 적이 쓰러진 자리 (마지막 일격 연출용)
+function chainHit(x, y) {   // 큰 표적 셋을 1.8초 안에 부수면 '연쇄 파괴': 잠깐 느려지고, 충격파와 진동이 한 번 더 온다 (글자는 띄우지 않는다)
+  const L = G.mk || (G.mk = []); while (L.length && !(G.t - L[0][0] < 1.8 && G.t >= L[0][0])) L.shift(); L.push([G.t, x, y]); if (L.length < 3 || G.t - (G.mkT ?? -99) < 9 && G.t >= (G.mkT ?? 0) || p.mode !== 'air' || Math.abs(x - p.x) > 800) return;
+  G.mkT = G.t; const cx = L.reduce((a, q) => a + q[1], 0) / L.length, cy = L.reduce((a, q) => a + q[2], 0) / L.length; L.length = 0; finale(cx, cy, 380); pfxWave(cx, cy + 6, 46); G.shk = Math.max(G.shk || 0, 6); buzz([40, 30, 80], 0); photo(66, cx, cy + 12, 0.2, '연쇄 폭발', 'Chain of explosions');
+}
 function onKill(src, x, y) {   // 적을 부쉈다: 기록과 경험치만 (돈·아이템은 없다)
   lastHit(x); if (G.scene !== 'play' || !G.m) return; const D = DROP[src]; if (!D) return;
   if (src !== 'soldier' && p.mode === 'air' && Math.abs(x - p.x) < 700) { const n = performance.now(); if (n - (G.stopT || -1e9) > 1500) { G.stopT = n; G.slowMoT = Math.max(G.slowMoT || 0, n + 75); } }   // 큰 것을 부순 순간 아주 짧게 멈칫한다
-  if (src !== 'soldier') comboStep(x, y);
+  if (src !== 'soldier') { comboStep(x, y); chainHit(x, y); }
   if (src === 'truck') { if (G.m.cv) G.m.cv.kill++; statAdd('trucks'); }
   { const kk = src === 'parked' ? 'runway' : src.startsWith('B_') ? 'strider' : src === 'soldier' ? 'soldier' : INTEL.some(it => it.k === src) && !ES[src] ? src : null; if (kk) statAdd('k_' + kk); }
   if (src === 'zero1' || src === 'zero2' || src === 'ace' || src === 'boss' || src === 'flyboat') statAdd('planes');
@@ -5952,7 +5956,7 @@ function fireStep(dt) {
       const a = p.th + (Math.random() - 0.5) * GW.spread, dx = Math.cos(a), dy = Math.sin(a);
       if (!(p.trN > 0)) p.trN = 0; const trc = --p.trN < 0; if (trc) p.trN = 4 + ((Math.random() * 4) | 0);   // 예광탄: 5~8발에 한 발
       const [fvx, fvy] = fireVel(); PROJ.push({ k: 'b', x: p.x + dx * 9, y: p.y + dy * 9 - 0.4, x0: p.x, y0: p.y, vx: fvx + dx * 640, vy: fvy + dy * 640, life: GUN_LIFE * (1 + 0.08 * upLv('gun')) * (GW.life || 1), tr: trc || GW.rate < 12, w: GNid(), dm: GW.dm, tc: GW.tc });
-      if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5, y: p.y + dy * 6.5 - 0.4, vx: fvx, vy: fvy, a, s: 1.9 + Math.random() * 1.1, life: 0.05, t: 0 }); if (!IS_PHONE || Math.random() < 0.5) FX.push({ k: 'case', x: p.x + dx * 1.2, y: p.y - 0.8, vx: fvx * 0.86 + (Math.random() - 0.5) * 6, vy: fvy - 3 - Math.random() * 4, life: 1.1, t: 0 }); }
+      if (GW.snd === 'gun20' || p.gsn % (GW.rate > 20 ? 3 : 2) === 0) { sfx(GW.snd || 'gun'); FX.push({ k: 'muz', x: p.x + dx * 6.5 * (p.pk1 || 1), y: p.y + dy * 6.5 * (p.pk1 || 1) - 0.4, vx: fvx, vy: fvy, a, s: 1.9 + Math.random() * 1.1, life: 0.05, t: 0 }); if (!IS_PHONE || Math.random() < 0.5) FX.push({ k: 'case', x: p.x + dx * 1.2, y: p.y - 0.8, vx: fvx * 0.86 + (Math.random() - 0.5) * 6, vy: fvy - 3 - Math.random() * 4, life: 1.1, t: 0 }); }
     }
   } else p.gunT = 0;
 }
@@ -7333,15 +7337,15 @@ function hpBar(c, X, Y, bw, fr, col) {   // 체력바: 물체보다 좁고, 화�
 }
 function drawPlayerHp(c) {   // 내 비행기 위에 항상 보이는 체력바
   if (!SMOKY[p.mode] || G.scene !== 'play') return;
-  hpBar(c, sx(p.x), sy(p.y + 8) - 3 * cam.z, 11.7 * cam.z, clamp(p.hp / 100, 0, 1));
+  const k = p.pk1 || 1; hpBar(c, sx(p.x), sy(p.y + 8 * k) - 3 * cam.z, 11.7 * cam.z * k, clamp(p.hp / 100, 0, 1));
 }
 function drawEnemyHp(c, noName) {   // 적기 위에 항상 보이는 체력바 (noName: 이름표 없이)
   let lufN = 0; for (const e of ENE) if (!e.dead && e.rk >= 4 && !e.att && e.st === 'app' && !e.mv) lufN++;
   for (const e of ENE) {
     if (e.dead || Math.abs(e.x - cam.x) > VW / cam.z / 2 + 40 || inCloud(e.x, e.y) > 0.5) continue;   // 구름 속 적기는 이름표도 숨긴다
-    e.hpM = Math.max(e.hpM || 0, e.hp); { const fe = clamp(e.hp / e.hpM, 0, 1); hpBar(c, sx(e.x), sy(e.y + 7) - 3 * cam.z, 10.4 * cam.z, fe, enemyCol(fe)); }
+    e.hpM = Math.max(e.hpM || 0, e.hp); const pk1 = plK(e.y, e.x); { const fe = clamp(e.hp / e.hpM, 0, 1); hpBar(c, sx(e.x), sy(e.y + 7 * pk1) - 3 * cam.z, 10.4 * cam.z * pk1, fe, enemyCol(fe)); }
     const pkN = e.pk && !e.name && !e.boss && PK[e.pk], nm0 = pkN ? (LANG === 'ko' ? pkN.k : pkN.n) : (LANG === 'ko' ? ENEMY_NAME_KO : ENEMY_NAME)[e.type], nm0b = e.nem ? '★ ' + NEM_NAME : e.name ? '★ ' + tr(e.name) + ' Lv.' + (e.lv || e.rk) : nm0 && (e.rk ? nm0 + ' Lv.' + (e.lv || e.rk) : nm0), nm = e.elite && !e.name && !e.boss && nm0b ? (LANG === 'ko' ? '◆ 정예 ' : '◆ Elite ') + nm0b : nm0b;   // 에이스는 별명을 금색으로   // 체력바 위에 적기 종류와 계급(Lv.1~5)을 쓴다
-    if (nm && !noName) { const fs0 = clamp(3.4 * cam.z, 13, 16), by = sy(e.y + 7) - 3 * cam.z; c.save(); c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.nem ? '#ffb52e' : e.boss ? '#ffc24a' : e.elite && !e.name ? '#ffb84a' : pkN ? pkN.c : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
+    if (nm && !noName) { const fs0 = clamp(3.4 * cam.z, 13, 16), by = sy(e.y + 7 * pk1) - 3 * cam.z; c.save(); c.font = '700 ' + fs0 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(8,12,20,0.85)'; c.strokeText(nm, sx(e.x), by - 4); c.fillStyle = e.nem ? '#ffb52e' : e.boss ? '#ffc24a' : e.elite && !e.name ? '#ffb84a' : pkN ? pkN.c : e.rk ? RANK_COL[e.rk] : '#f2f4f8'; c.fillText(nm, sx(e.x), by - 4);
       const mk = e.run ? 'run' : e.mv || (G.t < (e.mvShow || 0) ? e.mvLast : null) || (lufN >= 2 && e.rk >= 4 && !e.att && e.st === 'app' && p.mode === 'air' ? 'luf' : null);   // 특수 기동 중에는 이름을 한 줄 더 띄운다
       if (mk) { const cap = '◆ ' + (LANG === 'ko' ? MV[mk].k : MV[mk].n); c.font = '800 ' + (fs0 + 1) + 'px system-ui,sans-serif'; c.strokeText(cap, sx(e.x), by - 5 - fs0 * 1.25); c.fillStyle = '#ff9d3c'; c.fillText(cap, sx(e.x), by - 5 - fs0 * 1.25); }
       c.restore(); }
@@ -7423,19 +7427,22 @@ function zeroPal(type) {   // 적기 입체 모형의 색: 위는 짙은 녹색,
   const top = type === 'd4y' ? '#5d6f58' : type === 'b6n' ? '#44524a' : type === 'n1k' ? '#566452' : type === 'j2m' ? '#4f5e47' : type === 'j1n' ? '#2f3a33' : '#6f8062';
   return (ZPAL[type] = { kind: type, body: top, belly: type === 'j1n' ? '#3a4440' : '#c5cbb8', cowl: '#2b2f33', top: top, topE: '#4c5a42', bot: type === 'j1n' ? '#3a4440' : '#c5cbb8', botE: '#a3a996', tail: type === 'ace' ? '#b8262a' : top, mark: '#c8262c' });
 }
+function plK(y, x) {   // 화면이 넓게 빠져 비행기가 작아지면 그만큼 비행기 그림만 조금 크게 그린다 (움직임과 피격 판정은 그대로). 땅·갑판 가까이에서는 원래 크기
+  if (cam.z >= 2.4) return 1; const g = x > ship.x - 60 && x < ship.x + DECK_L + 60 ? DECK_Y : Math.max(0, gh(x)); return 1 + (Math.min(1.9, Math.pow(2.4 / cam.z, 0.66)) - 1) * clamp((y - g - 14) / 45, 0, 1);
+}
 function drawEnemies(c) {
   const span = VW / cam.z;
   for (const e of ENE) {
     if (Math.abs(e.x - cam.x) > span / 2 + 40 || Math.abs(e.y - cam.y) > H / cam.z) continue;
-    if (!e.dead) { world(e.x, e.y, () => {   // 방향을 바꿀 때는 입체 모형으로: 수평으로 돌 때는 기수가 화면 안쪽/바깥쪽을 거쳐 돌고, 뒤집혔을 때는 옆으로 굴러 바로 선다
+    const pk1 = plK(e.y, e.x); if (!e.dead) { world(e.x, e.y, () => { c.scale(pk1, pk1);   // 방향을 바꿀 때는 입체 모형으로: 수평으로 돌 때는 기수가 화면 안쪽/바깥쪽을 거쳐 돌고, 뒤집혔을 때는 옆으로 굴러 바로 선다
       const inv = e.fl !== undefined ? e.fl : Math.cos(e.h) < 0, s3 = 0.85 * (ESC[e.type] || 1), pal = pkPal(e.type, e.nem ? 'nem' : e.pk);
       if (e.rv) { const gm = Math.atan2(Math.sin(e.h), Math.abs(Math.cos(e.h))), ph = (e.rv.f0 > 0 ? 0 : Math.PI) + e.rv.a; c.rotate(gm * Math.cos(ph)); c.scale(s3, s3); drawPlane3D(ph, Math.sin(e.rv.a) * 0.9, false, pal); return; }
       c.rotate(e.h); const ra = e.ra === undefined ? (inv ? Math.PI : 0) : e.ra;
       if (Math.abs(angd(ra, inv ? Math.PI : 0)) > 0.04) { c.scale(s3, s3); drawPlane3D(0, ra, false, pal); return; }
       if (inv) c.scale(1, -1); c.scale(1, 1 - 0.3 * Math.abs(e.bank || 0)); drawZero(c, e.type, e.nem ? 'nem' : e.pk);
     }); continue; }
-    if (e.spin) { const C = e.spin, s3 = 0.85 * (ESC[e.type] || 1); world(e.x, e.y, () => { c.rotate(C.pit * Math.cos(C.ph)); c.scale(s3, s3); drawPlane3D(C.ph, C.bank, false, pkPal(e.type, e.nem ? 'nem' : e.pk)); }); continue; }   // 돌아서던 중 격추: 빙글빙글 돌며 떨어진다
-    world(e.x, e.y, () => { c.rotate(e.h); if (e.fl !== undefined ? e.fl : Math.cos(e.h) < 0) c.scale(1, -1); let rs = 1; if (e.mv === 'brl') { rs = Math.cos(e.mvT * 13); if (Math.abs(rs) < 0.12) rs = rs < 0 ? -0.12 : 0.12; } if (e.rv) c.scale(Math.max(0.3, Math.abs(Math.cos(e.rv.a))), 1 + 0.3 * Math.sin(e.rv.a)); c.scale(1, (1 - 0.3 * Math.abs(e.bank || 0)) * rs); drawZero(c, e.type, e.nem ? 'nem' : e.pk); });   // 선회할 때 날개를 기울인다
+    if (e.spin) { const C = e.spin, s3 = 0.85 * pk1 * (ESC[e.type] || 1); world(e.x, e.y, () => { c.rotate(C.pit * Math.cos(C.ph)); c.scale(s3, s3); drawPlane3D(C.ph, C.bank, false, pkPal(e.type, e.nem ? 'nem' : e.pk)); }); continue; }   // 돌아서던 중 격추: 빙글빙글 돌며 떨어진다
+    world(e.x, e.y, () => { c.scale(pk1, pk1); c.rotate(e.h); if (e.fl !== undefined ? e.fl : Math.cos(e.h) < 0) c.scale(1, -1); let rs = 1; if (e.mv === 'brl') { rs = Math.cos(e.mvT * 13); if (Math.abs(rs) < 0.12) rs = rs < 0 ? -0.12 : 0.12; } if (e.rv) c.scale(Math.max(0.3, Math.abs(Math.cos(e.rv.a))), 1 + 0.3 * Math.sin(e.rv.a)); c.scale(1, (1 - 0.3 * Math.abs(e.bank || 0)) * rs); drawZero(c, e.type, e.nem ? 'nem' : e.pk); });   // 선회할 때 날개를 기울인다
   }
 }
 const ROCK = () => mipSprite('rockf', -3.2, -1.1, 2.4, 1.1, 24, g => { let l = g.createLinearGradient(0, 0.36, 0, -0.36); l.addColorStop(0, '#eef1f3'); l.addColorStop(0.4, '#98a0a6'); l.addColorStop(1, '#3b4247'); g.fillStyle = '#59636a'; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(-1.5, sd * 0.3); g.lineTo(-2.5, sd * 0.95); g.lineTo(-3, sd * 0.95); g.lineTo(-2.6, sd * 0.3); g.fill(); } g.fillStyle = l; g.fillRect(-2.6, -0.35, 3.5, 0.7); g.fillStyle = '#c9b23a'; g.fillRect(-0.2, -0.36, 0.22, 0.72); l = g.createLinearGradient(0, 0.45, 0, -0.45); l.addColorStop(0, '#8b9672'); l.addColorStop(1, '#2b3120'); g.fillStyle = l; g.beginPath(); g.moveTo(0.8, 0.42); g.quadraticCurveTo(1.7, 0.4, 2.2, 0); g.quadraticCurveTo(1.7, -0.4, 0.8, -0.42); g.fill(); });
@@ -9260,7 +9267,7 @@ function drawWorld() {
   drawWrecks(c);
   // 플레이어 기체
   if (p.mode !== 'down' || G.result.kind === 'ditch' || (G.result.kind === 'wreck' && G.result.deck)) {
-    world(p.x, p.y, () => {
+    world(p.x, p.y, () => { if (p.mode === 'air' || p.mode === 'fall') { let k = p.gear ? 1 : plK(p.y, p.x); p.pk1 = k = lerp(p.pk1 || 1, k, 0.08); c.scale(k, k); } else p.pk1 = 1;
       if (p.flip > 0) { const f = clamp(1 - p.flip / DECK_FLIP_T, 0, 1), ph = (p.flipFrom > 0 ? 0 : Math.PI) + Math.PI * f;   // 갑판에서 돌아서기: 꼬리바퀴를 갑판에 댄 채(기수를 든 자세 그대로) 제자리에서 돈다
         drawPlane3D(ph, 0, true, myPal(), { pitch: DECK_PITCH3D }); }
       else if (p.crashTurn && p.crashTurn.spin && p.mode === 'fall') {   // 선회 중 격추: 돌던 그대로 빙글빙글 돌며 기수를 숙이고 떨어진다

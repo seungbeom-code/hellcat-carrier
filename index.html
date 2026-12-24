@@ -3101,7 +3101,7 @@ function drawPipe(c, q, half) {
   if (P.t0) for (let sp = IS_PHONE ? 30 : 17, x = Math.ceil(x0 / sp) * sp; x < x1; x += sp) { if (fl && x > fl.a && x < fl.b) continue; const a = ppBurn(P, x), k = a < 0 ? 0 : clamp(1 - a / (7 + 5 * fhs(x)), 0, 1); if (k > 0) flame(c, x, gh(x) + 1.4, 5.5 * k + 1, (a < 0.7 ? 17 : 9) * k + 1.5, x % 17); } c.restore();
 }
 // ───────── 열차 섬: 무장 열차가 협곡의 나무 철교를 오가며 쏜다. 철교를 끊으면 달리던 열차가 협곡으로 떨어진다 ─────────
-HP.trn = 14; HP.brg = 22; BOX.trn = { w: 17, h: 8 }; BOX.brg = { w: 74, h: 23 }; DMG.gun.trn = 0.32; DMG.rocket.trn = 4.6; DMG.bomb.trn = 8; DMG.gun.brg = 0.03; DMG.rocket.brg = 4; DMG.bomb.brg = 10; DMG.pipe.trn = 10; DMG.pipe.brg = 40; BITC.trn = ['#4c5438', '#3a3f33', '#6b6f5a']; BITC.brg = ['#7a5a36', '#8b6b43', '#5b4328'];
+HP.trn = 14; HP.brg = 22; BOX.trn = { w: 17, h: 8 }; BOX.brg = { w: 74, get h() { for (const q of ISLANDS) { const d = q.tr; if (d && !d.off && d.R) { if (d.bh === undefined) d.bh = Math.max(23, trY(d, d.x) - gh(d.x) + 2); return d.bh; } } return 23; } };   /* 철교는 골짜기 바닥에서 선로까지 전체가 맞는다 (전에는 아래 23m만 맞았다) */ DMG.gun.trn = 0.32; DMG.rocket.trn = 4.6; DMG.bomb.trn = 8; DMG.gun.brg = 0.03; DMG.rocket.brg = 4; DMG.bomb.brg = 10; DMG.pipe.trn = 10; DMG.pipe.brg = 40; BITC.trn = ['#4c5438', '#3a3f33', '#6b6f5a']; BITC.brg = ['#7a5a36', '#8b6b43', '#5b4328'];
 const TR_SP = 18, TR_HP = [30, 13, 8, 10];   // 칸 사이 거리, 칸마다 체력 (기관차, 대공포, 탄약, 화물)
 const trCars = L => L < 5 ? [0, 1, 2] : L < 12 ? [0, 1, 2, 3] : L < 20 ? [0, 1, 2, 1, 3] : [0, 1, 2, 1, 2];
 function trRise(d, x, base) { const u = Math.abs(x - d.x), S = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }; if (u > 230) return base; const top = base + d.H * (1 - S((u - 50) / 180)); return u >= 50 ? top : lerp(3.5 + Math.sin(x * 0.4) * 0.5, top, S((u - 24) / 26)); }
@@ -3942,7 +3942,7 @@ function drawWsEyes(c) {   // 배 위의 표시: 감긴 초록 눈은 아직 나
     const top = S.c === 'cv' ? S.D + (S.isl ? S.isl.h * 1.3 : 14) : 13 + S.pag.h + 10, X = clamp(sx(t.x), 60, W - 60), Y = Math.max(74, sy(top) - 6) - 38; eyeMark(c, X, Y, calm, a); }
   for (const t of TARGETS) if (t.oil && t.oil.x && !t.oil.t0 && Math.abs(p.x - t.oil.x) < 1300) { const X = sx(t.oil.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(12) - 10, 1); }
   for (const t of TARGETS) if (t.type === 'dam' && t.alive && Math.abs(p.x - t.x) < 1300) { const X = sx(t.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(t.y + 17), 1); }
-  for (const t of TARGETS) if (t.type === 'brg' && t.alive && Math.abs(p.x - t.x) < 1300 && TARGETS.some(o => o.type === 'trn' && o.alive)) { const X = sx(t.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(t.y + 13), 1); }
+  for (const t of TARGETS) if (t.type === 'brg' && t.alive && Math.abs(p.x - t.x) < 1300 && TARGETS.some(o => o.type === 'trn' && o.alive)) { const X = sx(t.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(t.y + BOX.brg.h * 0.55), 1); }
   for (const q of ISLANDS) if (q.bd && !q.bd.off && !q.bd.t0 && !q.cleared && Math.abs(p.x - q.bd.x) < 1300) { const X = sx(q.bd.x + 7 * q.bd.dir); if (X > 20 && X < W - 20) weakMark(c, X, sy(gh(q.bd.x) + 5), 1); }
   for (const o of mnTips()) if (Math.abs(p.x - o.x) < 1300) { const X = sx(o.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(4) - 14, 1); }
   for (const q of ISLANDS) if (q.pp && q.pp.S && !q.pp.t0 && !q.cleared) { let b = null, bd = 1300; for (const s of q.pp.S) { const d = Math.abs(s.x - p.x - Math.sign(p.vx) * 260); if (d < bd) { bd = d; b = s; } } if (b) { const X = sx(b.x); if (X > 20 && X < W - 20) weakMark(c, X, sy(gh(b.x) + 4) - 18, 1); } }
@@ -4254,8 +4254,8 @@ function drawIntelSide(c, it, x, y, w, h, head, sil, sub) {   // 메뉴·결과 
 }
 // ───── 미션 33개: w 섬 길이(m, 없으면 바다 작전), sh 적 군함, t 하늘빛, r 비, v 활화산, d 댐, g 송유관, o 유조선, b 바위 언덕, c 무장 열차 ─────
 const LEVEL_PLAN = [null,
-  { w: 3000, c: 1 }, { w: 3300, b: 1 }, { sh: ['kongo'], s: 1 }, { w: 3600, g: 1 }, { sh: ['ryujo'], hk: 1.4, u: 1 }, { w: 3800, v: 1 }, { w: 2800, sh: ['fuso'], c: 1 }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn', s: 1, m: 1 }, { w: 4200, d: 1 },
-  { sh: ['nagato'], es: ['yukikaze', 'yukikaze'], t: 'dusk', hk: 1.4, u: 1, f: 1 }, { w: 3200, sh: ['ryujo'], b: 1 }, { w: 4400, v: 1 }, { sh: ['kongo', 'fuso'], o: 1, es: ['yukikaze'], m: 1 }, { w: 4700, r: 1, g: 1 }, { sh: ['shokaku'], es: ['yukikaze', 'akizuki'], u: 1 }, { w: 3400, sh: ['ise'], c: 1 }, { w: 4900, t: 'dusk', d: 1 },
+  { w: 2500, c: 1 }, { w: 2700, b: 1 }, { sh: ['kongo'], s: 1 }, { w: 3600, g: 1 }, { sh: ['ryujo'], hk: 1.4, u: 1 }, { w: 3800, v: 1 }, { w: 2800, sh: ['fuso'], hk: 0.75, c: 1 }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn', s: 1, m: 1 }, { w: 4200, d: 1 },
+  { sh: ['nagato'], es: ['yukikaze', 'yukikaze'], t: 'dusk', hk: 1.4, u: 1, f: 1 }, { w: 3200, sh: ['ryujo'], b: 1 }, { w: 4400, v: 1 }, { sh: ['kongo', 'fuso'], o: 1, es: ['yukikaze'], m: 1 }, { w: 4700, r: 1, g: 1 }, { sh: ['shokaku'], es: ['yukikaze', 'akizuki'], u: 1 }, { w: 3400, sh: ['ise'], hk: 0.8, c: 1 }, { w: 4900, t: 'dusk', d: 1 },
   { sh: ['hiryu', 'nagato'], o: 1, es: ['akizuki'], t: 'dusk', f: 1 }, { w: 5100, v: 1 }, { sh: ['junyo'], es: ['yukikaze', 'akizuki'], r: 1, s: 1 }, { w: 3600, sh: ['nagato'], b: 1 }, { sh: ['ise', 'kongo'], o: 1, es: ['akizuki'], t: 'dawn', m: 1 }, { w: 5400, g: 1 }, { w: 2700, sh: ['shokaku', 'fuso'], hk: 0.54, c: 1 }, { sh: ['taiho'], es: ['yukikaze', 'akizuki'], t: 'dusk', hk: 0.8, u: 1, f: 1 },
   { w: 5800, v: 1 }, { sh: ['junyo', 'nagato'], o: 1, es: ['akizuki'], hk: 0.75, m: 1 }, { w: 3500, sh: ['ise'], r: 1, hk: 0.7, b: 1 }, { w: 6000, d: 1 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.15, u: 1, s: 1 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.52, c: 1 }, { sh: ['shokaku', 'nagato', 'hiryu'], o: 1, es: ['akizuki'], t: 'dusk', hk: 0.65, m: 1 }, { w: 2900, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.25, b: 1 }
 ];
@@ -4492,6 +4492,7 @@ function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
 }
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 1 ? 'Ensign' : n < 3 ? 'Lt (jg)' : n < 5 ? 'Lieutenant' : n < 7 ? 'Lt Cmdr' : n < 9 ? 'Commander' : n < 12 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
+const EASY = { 1: [0.5, 0.35], 2: [0.6, 1], 4: [0.75, 1], 6: [0.85, 1], 7: [0.7, 0.4], 9: [0.85, 1], 16: [0.85, 0.5] };   // 첫 미션들은 짧고 시원하게: [건물, 열차·철교] 튼튼함 배수 (유닛 수는 그대로)
 function startMission(i) {
   if (!G.demoBoot) snapClear();
   G.upg = false; G.logBig = false;
@@ -4535,6 +4536,7 @@ function startMission(i) {
     G.map = { a: a - 200, b: b + 300 };
   }
   startInHangar(true);
+  { const q = M.gen && !M.skirmish && EASY[M.lvl]; if (q) for (const t of TARGETS) if (!WS[t.type] && t.type !== 'runway') { const k = t.type === 'trn' || t.type === 'brg' ? q[1] : q[0]; t.hp *= k; t.hp0 *= k; } }
   G.toast = null; G.brief = mLabel(M) + ' — ' + M.brief;
   G.intro = null; G.newKs = [];
   if (G.scene === 'play' && M.gen) { const L = M.lvl, list = INTEL.filter(it => it.lv <= L && !intelSeen(it.k) && (M.goal === 'duel' ? ['ace', 'squad', 'n1k'].includes(it.k) : it.k !== 'ace' && it.k !== 'squad') && (it.k !== 'strider' || L === unitLv('strider') || L >= MAX_LVL) && (it.k !== 'flyboat' || L === unitLv('flyboat'))).sort((a, b) => (b.lv === L) - (a.lv === L) || b.lv - a.lv).slice(0, 3); if (list.length) { G.save.seen = G.save.seen || {}; for (const it of list) G.save.seen[it.k] = 1; saveProg(); } }   // 새 적 소개 카드와 머리 위 'NEW' 표시는 없앴다 (사용자 요청): 적 도감에만 조용히 기록한다   // 작전 설명은 무장을 고른 뒤에 보여 준다
@@ -5080,7 +5082,7 @@ function soldierStep(dt) {
     o.x += o.dir * o.v * (goal ? 1.6 : 1) * dt; o.y = gh(o.x); o.ph += dt * o.v * (goal ? 1.6 : 1);   // 갈 곳이 있으면 뛰어간다
     if (o.x < s.a + 40) o.dir = 1; else if (o.x > s.b - 40) o.dir = -1;   // 병사는 섬 끝에 닿았을 때만 돌아선다
     if (goal && Math.abs(goal.x - o.x) < 3) {
-      if (goal.type === 'bunker') { goal.inside = (goal.inside || 0) + 1; if (!(goal.repT > 0)) goal.repT = 7; SOLD.splice(i, 1); continue; }   // 일반 벙커에 들어가 수리를 시작한다
+      if (goal.type === 'bunker') { goal.inside = (goal.inside || 0) + 1; if (!(goal.repT > 0)) goal.repT = G.cur.lvl <= 2 && !G.cur.skirmish ? 18 : 7; SOLD.splice(i, 1); continue; }   // 일반 벙커에 들어가 수리를 시작한다
       o.st = 'enter'; o.t = 0; o.gun = goal; goal.claim = true;
     }
   }
@@ -7121,7 +7123,7 @@ function drawBunkerBody(c, t, wreck) {   // 모래주머니를 쌓은 보루: �
   if (wreck) {
     R(-3.4, 0.2, 7, 1.0, '#2a2218');
     for (let i = 0; i < 6; i++) { const bx = -9 + i * 3.6 + Math.sin(i * 2.3) * 0.8; c.fillStyle = i % 2 ? '#7d6e50' : '#6e6144'; c.beginPath(); c.ellipse(bx, 0.45, 1.0, 0.5, 0.3 * Math.sin(i), 0, 7); c.fill(); }   // 흩어진 모래주머니
-    const k = t.repT > 0 ? t.repT / 7 : 1;
+    const k = t.repT > 0 ? Math.min(1, t.repT / 7) : 1;
     for (let i = 0; i < 5; i++) { const u = ((G.t * 0.35 + i / 5 + t.x * 0.01 + 500) % 1); const r = 1.7 + u * 4.2; c.save(); c.globalAlpha *= 0.75 * (1 - u) * k * Math.min(1, u * 7); c.translate(Math.sin(G.t * 0.7 + i) * 0.5 + u * 4, 2.6 + u * 14); c.rotate(i * 2.3 + G.t * 0.2); c.drawImage(puff('dark', i % 5), -r, -r, r * 2, r * 2); c.restore(); }
     if (t.inside > 0) { c.fillStyle = '#5c5a34'; c.beginPath(); c.arc(-0.6 + Math.sin(G.t * 4) * 0.6, 1.6, 0.5, Math.PI, 0); c.fill(); }   // 안에서 수리하는 일본군 철모
   }

@@ -2279,9 +2279,9 @@ function drawRegBan(m) {   // 작전 시작 때 지역 제목 (새 적 카드를
   const R = G.regBan; if (!R || G.scene !== 'play' || G.intro || G.paused || !G.cur || hangarOpen() || p.mode === 'lift') return; if (!R.t0) R.t0 = performance.now(); const TT = G.cur.tw && G.cur.tw.length ? 6 : 3.4, age = (performance.now() - R.t0) / 1000; if (age > TT) { G.regBan = null; return; }
   const a = clamp(Math.min(age / 0.4, (TT - age) / 0.8), 0, 1), RG = REGION[R.reg], ko = LANG === 'ko', t1 = G.cur.gen ? (ko ? '미션 ' : 'Mission ') + G.cur.lvl : mLabel(G.cur), t2 = '', c = ctx0;   // 지역 이름은 빼고 미션 번호만
   c.save(); c.setTransform(m); c.globalAlpha = a; c.textAlign = 'center'; c.lineJoin = 'round';
-  const u = 1 - Math.pow(1 - clamp(age / 0.9, 0, 1), 3), Lw = 250 * u; goldText(c, t1, 480, 196, 40, age); { const g = c.createLinearGradient(480 - Lw, 0, 480 + Lw, 0); g.addColorStop(0, 'rgba(255,181,46,0)'); g.addColorStop(0.5, 'rgba(255,181,46,0.95)'); g.addColorStop(1, 'rgba(255,181,46,0)'); c.fillStyle = g; c.fillRect(480 - Lw, 211, Lw * 2, 1.6); }
+  const u = 1 - Math.pow(1 - clamp(age / 0.9, 0, 1), 3), Lw = 250 * u; goldText(c, t1, 480, 88, 38, age); { const g = c.createLinearGradient(480 - Lw, 0, 480 + Lw, 0); g.addColorStop(0, 'rgba(255,181,46,0)'); g.addColorStop(0.5, 'rgba(255,181,46,0.95)'); g.addColorStop(1, 'rgba(255,181,46,0)'); c.fillStyle = g; c.fillRect(480 - Lw, 102, Lw * 2, 1.6); }
   if (G.cur.tw && G.cur.tw.length) { const n = G.cur.tw.length; c.lineWidth = 3; c.strokeStyle = 'rgba(6,12,22,0.7)';
-    G.cur.tw.forEach((k, i) => { const tx = (LANG === 'ko' ? '특명 ' : 'Special order ') + twText(k); fitFont(c, tx, 15, '600', 590); c.strokeText(tx, 480, 244 + 24 * i); c.fillStyle = '#dbe7f3'; c.fillText(tx, 480, 244 + 24 * i); }); }
+    G.cur.tw.forEach((k, i) => { const tx = (LANG === 'ko' ? '특명 ' : 'Special order ') + twText(k); fitFont(c, tx, 15, '600', 590); c.strokeText(tx, 480, 126 + 22 * i); c.fillStyle = '#dbe7f3'; c.fillText(tx, 480, 126 + 22 * i); }); }
   c.restore();
 }
 function drawBossUI(m) {   // 등장 경고, 화면 밖 방향, 격파 알림 (또렷하게). 체력은 보스 머리 위 막대로만 보인다
@@ -9747,9 +9747,9 @@ if(hit>0.){vec2 o=(v-.5)*dot(v-.5,v-.5)*hit*.05;c.r=texture2D(T,q/R+o).r;c.b=tex
 if(wat&&refl>0.){float m=dep/z,wx=(px.x-R.x*.5)/z+camx;
 float n=ns(vec2(wx*.35/(1.+m*.05),m*1.7-t*1.1))+ns(vec2(wx*.9/(1.+m*.05)+t*.5,m*3.1+t*.8))-1.;
 vec2 r=vec2(px.x+n*z*(.35+m*.10),sea-dep*1.18-abs(n)*z*(.3+m*.10));
-float edge=smoothstep(0.,.10,r.y/R.y);
+float cs=smoothstep(.42,.78,ns(vec2(wx*.0045-t*.012,m*.03+3.))),gs=smoothstep(.5,.85,ns(vec2(wx*.02+t*.05,m*.22+t*.02)));c*=1.-cs*.2*smoothstep(2.,18.,m);float edge=smoothstep(0.,.10,r.y/R.y);
 vec3 s=texture2D(T,vec2(clamp(r.x/R.x,.001,.999),max(r.y/R.y,.02))).rgb;
-float lum=dot(c,vec3(.3,.59,.11)),f=refl*(.62-.36*smoothstep(0.,40.,m))*(.45+.8*smoothstep(.12,.62,lum));
+float lum=dot(c,vec3(.3,.59,.11)),f=refl*(.62-.36*smoothstep(0.,40.,m))*(.45+.8*smoothstep(.12,.62,lum))*(1.-gs*.38);
 vec3 g=max(s-vec3(.62,.42,.30),0.);
 c=mix(c,s*vec3(.80,.92,1.),f*mix(.35,1.,edge))+g*vec3(1.1,.75,.4)*refl*.55;}
 lt=lt/(1.+.55*max(lt.r,lt.g));float bl=dot(c,vec3(.3,.59,.11));float kd=1.-.86*smoothstep(.25,.72,bl);c*=1.+lt*(1.15+dk)*kd;c+=lt*.035*kd;

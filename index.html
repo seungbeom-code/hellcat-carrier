@@ -1756,6 +1756,7 @@ function icoDraw(c, k, x, y, s, col) {   // 단추 앞의 작은 그림 (그림 
   else if (k === 'new') { c.lineWidth = 2.4; Ln(0, -7, 0, 7); Ln(-7, 0, 7, 0); }
   else if (k === 'music') { Ln(-3, 6, -3, -7, 7, -8.5, 7, 4); c.beginPath(); c.arc(-5.4, 6, 2.6, 0, 7); c.arc(4.6, 4.4, 2.6, 0, 7); c.fill(); }
   else if (k === 'snd') { c.beginPath(); c.moveTo(-8, -3); c.lineTo(-4.4, -3); c.lineTo(0, -7); c.lineTo(0, 7); c.lineTo(-4.4, 3); c.lineTo(-8, 3); c.closePath(); c.fill(); A(0.5, 0, 4.6, -0.9, 0.9); A(0.5, 0, 8.2, -0.9, 0.9); }
+  else if (k === 'aim') { A(0, 0, 5.6); Ln(-9, 0, -3, 0); Ln(3, 0, 9, 0); Ln(0, -9, 0, -3); Ln(0, 3, 0, 9); }
   else if (k === 'gfx') { A(0, 0, 3.6); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; Ln(Math.cos(a) * 6.4, Math.sin(a) * 6.4, Math.cos(a) * 9, Math.sin(a) * 9); } }
   else if (k === 'view') { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Ln(x * 8, y * 3, x * 8, y * 7, x * 3.6, y * 7); A(0, 0, 2); }
   else if (k === 'box') { c.strokeRect(-8, -3.5, 16, 11); c.strokeRect(-9, -7.5, 18, 4); Ln(0, -7.5, 0, 7.5); }
@@ -4343,17 +4344,18 @@ function customMission(def, i) {
 const cusEmpty = () => ({ custom: true, empty: true, lvl: 1, name: 'No custom missions yet', kind: 'Custom', tint: 'day', isl: 'Create missions in editor.html (PC)', waves: [], brief: 'Open editor.html in a browser, build a campaign, press Save, then come back here', bonusTxt: '' });
 function customCur() { const l = customList(); if (!l.length) return cusEmpty(); G.cusIdx = clamp(G.cusIdx | 0, 0, l.length - 1); if (!G.cusM || G.cusM.cusIdx !== G.cusIdx || G.cusM.empty) G.cusM = customMission(l[G.cusIdx], G.cusIdx); return G.cusM; }
 const MENU_ONE = { x: 30, y: 130, w: 366, h: 130 }, MENU_CONT = { x: 30, y: 110, w: 366, h: 104 }, MENU_NEWG = { x: 30, y: 230, w: 366, h: 66 }, MENU_SET = { x: 220, y: 394, w: 176, h: 62 };
-const SET_ROWS = [0, 1, 2, 3, 4].map(i => ({ x: 320, y: 126 + i * 58, w: 320, h: 50 })), SET_CLOSE = { x: 400, y: 426, w: 160, h: 42 };
-const setOpts = () => [['music', LANG === 'ko' ? '배경음악' : 'Music', !sound.musOff, () => setMus(!sound.musOff)], ['snd', LANG === 'ko' ? '효과음' : 'Sound effects', !sound.muted, () => setSfx(!sound.muted)], ['pad', LANG === 'ko' ? '진동 (휴대폰)' : 'Vibration (phone)', VIBE, () => { VIBE = !VIBE; try { localStorage.setItem('hellcat-vib', VIBE ? '1' : '0'); } catch (_) {} if (VIBE) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} } }], ['gfx', LANG === 'ko' ? '빛 효과' : 'Light effects', !PFX.off, togGfx], ['view', LANG === 'ko' ? '화면 크기' : 'View size', VIEW_NAME[Math.max(0, VIEW_STEPS.indexOf(VIEWK))][LANG === 'ko' ? 1 : 0], cycleView]];
+let AIMH = (() => { try { return localStorage.getItem('hellcat-aim') !== '0'; } catch (_) { return true; } })();   // 조준 도움 켜기·끄기 (설정 창)
+const SET_ROWS = [0, 1, 2, 3, 4, 5].map(i => ({ x: 320, y: 121 + i * 50, w: 320, h: 44 })), SET_CLOSE = { x: 400, y: 426, w: 160, h: 42 };
+const setOpts = () => [['music', LANG === 'ko' ? '배경음악' : 'Music', !sound.musOff, () => setMus(!sound.musOff)], ['snd', LANG === 'ko' ? '효과음' : 'Sound effects', !sound.muted, () => setSfx(!sound.muted)], ['pad', LANG === 'ko' ? '진동 (휴대폰)' : 'Vibration (phone)', VIBE, () => { VIBE = !VIBE; try { localStorage.setItem('hellcat-vib', VIBE ? '1' : '0'); } catch (_) {} if (VIBE) { try { navigator.vibrate && navigator.vibrate(30); } catch (_) {} } }], ['aim', LANG === 'ko' ? '조준 도움' : 'Aim assist', AIMH, () => { AIMH = !AIMH; try { localStorage.setItem('hellcat-aim', AIMH ? '1' : '0'); } catch (_) {} }], ['gfx', LANG === 'ko' ? '빛 효과' : 'Light effects', !PFX.off, togGfx], ['view', LANG === 'ko' ? '화면 크기' : 'View size', VIEW_NAME[Math.max(0, VIEW_STEPS.indexOf(VIEWK))][LANG === 'ko' ? 1 : 0], cycleView]];
 function togGfx() { PFX.off = !PFX.off; if (!PFX.off && PFX.st < 0) PFX.st = PFX.gl && !PFX.gl.isContextLost() ? 1 : 0; PFX.slow = 0; PFX.keep = 1; try { localStorage.setItem('hellcat-gfx', PFX.off ? '0' : '1'); } catch (_) {} }
 function drawSettings(c) {   // 설정 창: 배경음악 · 효과음 · 진동
   const ko = LANG === 'ko'; c.fillStyle = 'rgba(4,10,20,0.7)'; c.fillRect(-OX, -OY, VW, VH);
   panelBox(c, 290, 62, 380, 424, '#ffb52e');
   c.textAlign = 'center'; goldText(c, ko ? '설정' : 'Settings', 480, 106, 26, 9);
   setOpts().forEach(([ic, nm, on], i) => { const r = SET_ROWS[i]; plate(c, r, '#273a50', null, 10);
-    c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; icoDraw(c, ic, r.x + 28, r.y + 26, 20, '#9fc4e8'); c.fillText(nm, r.x + 50, r.y + 33);
-    if (typeof on === 'string') { c.fillStyle = '#3d5a78'; c.beginPath(); c.roundRect(r.x + r.w - 114, r.y + 11, 100, 28, 14); c.fill(); c.fillStyle = '#eaf3ff'; c.textAlign = 'center'; fitFont(c, on, 13, '800', 88); c.fillText(on, r.x + r.w - 64, r.y + 30); return; }
-    const tx = r.x + r.w - 84, ty = r.y + 11; c.fillStyle = on ? '#d9952a' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(tx, ty, 70, 28, 14); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(on ? tx + 56 : tx + 14, ty + 14, 11, 0, 7); c.fill();
+    c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '800 17px system-ui,sans-serif'; icoDraw(c, ic, r.x + 28, r.y + 22, 20, '#9fc4e8'); c.fillText(nm, r.x + 50, r.y + 28);
+    if (typeof on === 'string') { c.fillStyle = '#3d5a78'; c.beginPath(); c.roundRect(r.x + r.w - 114, r.y + 8, 100, 28, 14); c.fill(); c.fillStyle = '#eaf3ff'; c.textAlign = 'center'; fitFont(c, on, 13, '800', 88); c.fillText(on, r.x + r.w - 64, r.y + 27); return; }
+    const tx = r.x + r.w - 84, ty = r.y + 8; c.fillStyle = on ? '#d9952a' : 'rgba(70,82,98,0.95)'; c.beginPath(); c.roundRect(tx, ty, 70, 28, 14); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(on ? tx + 56 : tx + 14, ty + 14, 11, 0, 7); c.fill();
     c.fillStyle = on ? '#eafff0' : '#dfe5ea'; c.font = '800 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF'), on ? tx + 24 : tx + 46, ty + 18); });
   const r = SET_CLOSE; plate(c, r, '#4a586a', null, 10); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(ko ? '닫기 (Esc)' : 'Close (Esc)', 480, r.y + 27); c.textAlign = 'left';
 }
@@ -6000,7 +6002,7 @@ function gunCool(dt, firing) {   // 쏘지 않는 동안 총열이 식는다 (�
 }
 const AIM_HELP = { b: 0.05, r: 0.05 };   // 조준 도움: 표적이 이 각도(라디안, 약 3도) 안에 있으면 탄이 그쪽으로 살짝 휜다. 조작과 비행기 방향은 그대로다
 function aimHelp(k, x, y, a, sp) {   // 직접 조종할 때만 쓴다. 자동 비행은 스스로 조준한다
-  if (G.auto || G.demoFire || p === WP || p.mode !== 'air') return 0;
+  if (!AIMH || G.auto || G.demoFire || p === WP || p.mode !== 'air') return 0;
   const M = AIM_HELP[k], R = k === 'b' ? GUN_RANGE : 900; let bd = M * 1.6, bo = 0;
   const see = (tx, ty, vx, vy) => { const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy); if (d > R || d < 25) return; const n = Math.abs(angd(Math.atan2(dy, dx), a)); if (n > 0.3) return; const T = d / sp, o = angd(Math.atan2(dy + (vy || 0) * T, dx + (vx || 0) * T), a), q = Math.min(n, Math.abs(o)); if (q < bd) { bd = q; bo = o; } };
   for (const t of TARGETS) {

@@ -126,7 +126,7 @@ function tr(t) {
 }
 Object.assign(KO, {
   'Barracks & infantry': '병영과 보병', 'Enemy troops live here. Wreck it and the soldiers run out with rifles': '적 병사들이 사는 곳. 부수면 병사들이 소총을 들고 뛰쳐나옵니다', 'Strafe it with the machine gun': '기관총으로 훑어 쏘세요', 'Where do the enemy soldiers sleep?': '적 병사들은 어디서 잠을 잘까?',
-  'Guard tower': '보초 타워', 'A sentry with a machine gun fires at any plane that flies by': '기관총을 든 보초가 지나가는 비행기를 쏩니다', 'Guns cannot break it: one rocket brings it down': '기관총으로는 안 부서집니다. 로켓 한 발이면 무너집니다', 'Someone is watching from up high...': '누군가 높은 곳에서 지켜보고 있다...',
+  'Guard tower': '보초 타워', 'A sentry with a machine gun fires at any plane that flies by': '기관총을 든 보초가 지나가는 비행기를 쏩니다', 'Guns barely scratch it: one rocket brings it down': '기관총은 잘 안 통합니다. 로켓 한 발이면 무너집니다', 'Someone is watching from up high...': '누군가 높은 곳에서 지켜보고 있다...',
   'Sandbag gun nest': '모래주머니 기관포 진지', 'A quad autocannon behind sandbags. Soldiers crawl back in to repair it': '모래주머니 뒤의 4연장 기관포. 병사들이 다시 들어가 고칩니다', 'Rockets and bombs wreck it fast': '로켓이면 금방 부서집니다', 'Four barrels hiding behind sandbags': '모래주머니 뒤에 숨은 포신 넷',
   'Concrete pillbox': '콘크리트 벙커', 'Twin AA guns under thick concrete. Bullets bounce off': '두꺼운 콘크리트 아래의 연장 대공포. 총알은 튕겨 나갑니다', 'Only rockets crack it': '로켓만 통합니다', 'Bullets just bounce off this one': '이건 총알이 그냥 튕겨 나간다',
   'Zero fighter patrol': '제로센 순찰대', 'Enemy fighters now hunt you in the sky': '이제 적 전투기가 하늘에서 당신을 노립니다', 'Keep your speed up and turn hard': '속도를 잃지 말고 크게 꺾으세요', 'You will not be alone in the sky': '하늘에 당신 혼자가 아니게 된다',
@@ -4076,7 +4076,7 @@ function twistStep(dt) {
 }
 const INTEL = [
   { k: 'barracks', lv: 1, n: 'Barracks & infantry', d: 'Enemy troops live here. Wreck it and the soldiers run out with rifles', tip: 'Strafe it with the machine gun', q: 'Where do the enemy soldiers sleep?', pt: { t: 'barracks', z: 4.2 } },
-  { k: 'tower', lv: 1, n: 'Guard tower', d: 'A sentry with a machine gun fires at any plane that flies by', tip: 'Guns cannot break it: one rocket brings it down', q: 'Someone is watching from up high...', pt: { t: 'tower', z: 5 } },
+  { k: 'tower', lv: 1, n: 'Guard tower', d: 'A sentry with a machine gun fires at any plane that flies by', tip: 'Guns barely scratch it: one rocket brings it down', q: 'Someone is watching from up high...', pt: { t: 'tower', z: 5 } },
   { k: 'bunker', lv: 2, n: 'Sandbag gun nest', d: 'A quad autocannon behind sandbags. Soldiers crawl back in to repair it', tip: 'Rockets and bombs wreck it fast', q: 'Four barrels hiding behind sandbags', pt: { t: 'bunker', z: 6.5 } },
   { k: 'pill', lv: 2, n: 'Concrete pillbox', d: 'Twin AA guns under thick concrete. Bullets bounce off', tip: 'Only rockets crack it', q: 'Bullets just bounce off this one', pt: { t: 'pill', z: 4.2 } },
   { k: 'zero', lv: 3, n: 'Zero fighter patrol', d: 'Enemy fighters now hunt you in the sky', tip: 'Keep your speed up and turn hard', q: 'You will not be alone in the sky', pt: { plane: 'zero', z: 7 } },
@@ -6112,6 +6112,11 @@ function bombSplash(q, hit, y) {   // 모든 일반 폭탄: 폭발 범위 안의
     applyDmg(t, (DMG.bomb[t.type] || 0) * BT.dm * 0.5);
   }
 }
+let LF_T = -9, LF_V = false;
+function lastFew() {   // 막판: 로켓이 떨어졌고 섬의 건물이 두 개 이하로 남았다. 금이 간 마지막 건물은 기관총으로도 마무리할 수 있다 (항모까지 헛걸음하지 않게)
+  if (G.t >= LF_T && G.t < LF_T + 0.4) return LF_V; LF_T = G.t; let n = 0, s = 0; for (const t of TARGETS) if (t.alive && t.type !== 'runway') { if (SHIPS[t.type]) s++; else n++; }
+  return LF_V = !(p.ammo.rk > 0) && s === 0 && n > 0 && n <= 2;
+}
 function gunHitTarget(t, q) {
   if (t.type !== 'runway') t.hitAt = G.t;   // 기관총탄이 맞았다: 건물은 조금씩 깎이고, 군함은 선체가 아니라 갑판의 대공포·기관총이 상한다
   for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 });
@@ -6125,7 +6130,7 @@ function gunHitTarget(t, q) {
     if (best && bd < 10) { best.hp -= 0.25 * (q.far ? 0.7 : 1); if (best.hp <= 0) { best.alive = false; FX.push({ k: 'flash', x: t.x + best.lx * sk * dr, y: t.y + G2.gy * sk, vx: 0, vy: 0, life: 0.25, t: 0 }); } }
     return;
   }
-  applyDmg(t, (DMG.gun[t.type] || 0.1) * gunK() * (q.dm || 1) * (q.w && GUNT[q.w] && GUNT[q.w].hard && HARD[t.type] ? GUNT[q.w].hard : 1));
+  applyDmg(t, Math.max(DMG.gun[t.type] || 0.1, !q.wg && lastFew() ? 0.35 : 0) * gunK() * (q.dm || 1) * (q.w && GUNT[q.w] && GUNT[q.w].hard && HARD[t.type] ? GUNT[q.w].hard : 1));
   if (q.w === 'inc') t.fireT = G.t + 4;   // 소이탄: 불이 붙는다
   if (q.w === 'c20') FX.push({ k: 'flash', x: q.x, y: q.y, vx: 0, vy: 0, life: 0.08, t: 0 });
 }
@@ -7646,7 +7651,7 @@ function autoNeedHome() {   // 돌아갈 때: 임무 완료, 연료·체력 부�
   const far = Math.abs(p.x - (ship.x + DECK_L / 2));
   if (m.obj || p.fuel < p.fuelMax * (0.2 + far / 55000) || p.hp < 35) return true;   // 연료: 항모에서 멀수록 일찍 돌아간다
   const L = p.loaded || {}, noWpn = (L.rk || L.bm || (G.cur.goal === 'capture' && p.ammo.gun < gunMax() * 0.8)) && p.ammo.rk <= 0 && p.ammo.bm <= 0 && (G.cur.goal !== 'capture' || parkedLeft() > 0 || TARGETS.some(t => t.alive && t.type !== 'runway' && !SHIPS[t.type])), noGun = p.ammo.gun < gunPer() && p.ammo.rk <= 0 && p.ammo.bm <= 0 && !(p.ammo.tp > 0);
-  return !!noWpn || noGun;   // 기관총탄까지 다 쓰면 보급받으러 간다   // 산 로켓을 다 쓰고 살 돈이 있으면 다시 사러 간다
+  return !!noWpn && !(lastFew() && p.ammo.gun > 150) || noGun;   // 기관총탄까지 다 쓰면 보급받으러 간다   // 산 로켓을 다 쓰고 살 돈이 있으면 다시 사러 간다
 }
 function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가까운 적기, 없으면 가장 가까운 목표, 없으면 바다 쪽
   let best = null, bd = 1e9; const cx = ship.x + DECK_L / 2;
@@ -8055,7 +8060,7 @@ const HELP = [   // [영문 제목, 한글 제목, 영문, 한글, (터치 영�
   ["LAND","착함","Come in slow and level and touch down on the yellow zone.","천천히 수평으로 내려와 노란 구역에 닿으세요."],
   ["GUN","기관총","Space or Z — machine gun. Ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","Space 또는 Z — 기관총. 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다.","Gun button — ammo is refilled on the carrier. Hurts planes, soldiers and most buildings","기관총 버튼 — 총알은 항모에서 다시 채워집니다. 비행기·병사·대부분의 건물에 맞습니다."],
   ["ROCKETS","로켓","C — fire a rocket. Hold it to keep firing","C — 로켓 쏘기. 누르고 있으면 이어서 나갑니다.","Rocket button above the gun button. Hold it to keep firing","기관총 버튼 위의 로켓 버튼. 누르고 있으면 이어서 나갑니다."],
-  ["","","Only rockets crack concrete bunkers. Machine-gun bullets lose power beyond 400 m and vanish at 800 m","콘크리트 벙커는 로켓으로만 부서집니다. 기관총은 400m가 넘으면 약해지고 800m까지만 날아갑니다."],
+  ["","","Use rockets on concrete bunkers. When only two buildings are left, guns can finish them. Bullets weaken past 400 m and vanish at 800 m","콘크리트 벙커는 로켓으로 부수세요. 건물이 두 개만 남으면 기관총으로도 부서집니다. 기관총은 400m가 넘으면 약해지고 800m까지만 날아갑니다."],
   ["AUTO","자동","Auto button (or A): the AI flies, fights, lands and rearms for you. Any arrow key takes control back","자동 버튼(또는 A): 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표를 누르면 다시 내가 조종합니다.","Auto button: the AI flies, fights, lands and rearms for you. Any arrow button takes control back","자동 버튼: 대신 날고, 싸우고, 착함과 보급까지 합니다. 화살표 버튼을 누르면 다시 내가 조종합니다."],
   ["MISSIONS","미션","33 missions, harder as you go. Capture enemy islands, or sink enemy battleships and carriers","미션은 33개이고 갈수록 어려워집니다. 적의 섬을 점령하거나, 적 전함과 항공모함을 격침하세요. 섬의 건물과 병사를 모두 없애면 점령합니다."],
   ["","","A destroyed barracks releases soldiers who repair wrecked bunkers and guns. Shoot them first.","막사를 부수면 병사가 나와 부서진 벙커와 포를 고칩니다. 병사부터 쏘세요."],

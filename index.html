@@ -4019,6 +4019,14 @@ function drawSeason(c) {   // 지역 날씨: 봄 꽃잎, 가을 낙엽, 겨울 �
   }
   c.restore();
 }
+const SKIES = {   // 미션마다 다른 하늘: t 시간대, s 하늘 위·아래 색, h 먼 산이 물드는 색, w 바다 위·아래 색
+  clear: { t: 'day', s: ['#4f9ad6', '#bfe4f5'] }, tropic: { t: 'day', s: ['#1f7fcf', '#b4eef0'], w: ['#14a3ad', '#0a5578'] }, crisp: { t: 'day', s: ['#3a78bd', '#f1e7cd'], w: ['#2b8294', '#123f5e'] }, pale: { t: 'day', s: ['#7fa9cc', '#e9eef0'], w: ['#4a93a6', '#1c5571'] }, ice: { t: 'day', s: ['#4d93cf', '#e4f3fb'], w: ['#3a8fac', '#134c70'] },
+  pink: { t: 'dawn', s: ['#3b5f99', '#f0b49a'] }, gold: { t: 'dawn', s: ['#4c86bd', '#ffe2a6'], h: [208, 184, 150], w: ['#3b7f98', '#17475f'] }, lilac: { t: 'dawn', s: ['#5468ae', '#f0cde2'], h: [190, 164, 190], w: ['#466f9c', '#1b3a62'] },
+  sunset: { t: 'dusk', s: ['#4a4f8c', '#f2a65a'] }, amber: { t: 'dusk', s: ['#5a78ac', '#ffc76a'], h: [196, 146, 108], w: ['#3a7288', '#163c52'] }, crimson: { t: 'dawn', s: ['#2f3f78', '#ee9a78'], h: [172, 122, 134], w: ['#2c4f74', '#112843'] }
+};
+const SKY_PLAN = [null, 'clear', 'tropic', 'pale', 'clear', 'amber', 'tropic', 'gold', 'clear', 'pink', 'sunset', 'tropic', 'clear', 'gold', 'clear', 'tropic', 'pale', 'amber', 'crimson', 'crisp', 'clear', 'gold', 'crisp', 'sunset', 'crisp', 'crimson', 'ice', 'pink', 'pale', 'ice', 'lilac', 'amber', 'ice', 'crimson'];
+const skyOf = () => { const M = G.cur; return M && M.gen && !M.skirmish && SKIES[SKY_PLAN[M.lvl]] || null; };
+const skyCol = () => { const q = skyOf(); return q && q.t === G.cur.tint ? q.s : TINTS[(G.cur && G.cur.tint) || 'day'] || TINTS.day; };
 const TINTS = { day: ['#4f9ad6', '#bfe4f5'], dawn: ['#3b5f99', '#f0b49a'], dusk: ['#4a4f8c', '#f2a65a'], night: ['#0b1430', '#2a3f66'] };
 const ESC = { zero: 1, ace: 1, n1k: 1.1, j2m: 1.05, j1n: 1.45, d4y: 1.2, b6n: 1.3 };   // 적기 그림 크기
 const ACE_NAMES = ['Black Kite', 'Crimson Fox', 'Silver Crane', 'Thunder Wolf', 'Night Heron', 'Iron Hawk', 'Storm Crow', 'White Tiger', 'Ghost Falcon', 'Red Lantern', 'Sea Viper', 'Blue Moon'];   // 지어낸 적 에이스 별명
@@ -4255,8 +4263,8 @@ function genMission(OP, seed, rnd) {   // rnd: 정해진 레벨 계획 대신 �
   const L = opL(OP);   // 세기는 예전 20단계 기준으로 계산한다
   const R = rngOf(seed), pick = a => a[Math.floor(R() * a.length)], ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const P0 = LEVEL_PLAN[OP] || LEVEL_PLAN[1]; let spec = { isl: P0.w ? [P0.w >= 4500 ? 'b' : 's'] : [], ships: (P0.sh || []).concat(P0.es || []), goal: P0.w ? 'capture' : 'fleet', waves: 0 };
-  const reg = regOf(OP), goal = spec.goal, tint = P0.t || (L < 3 ? 'day' : !rnd && (OP === unitLv('light') || OP === unitLv('j1n')) ? 'dusk' : pick(REGION[reg].tints.filter(t => t !== 'night')));
-  const rain = !!P0.r || L >= 6 && !P0.sh && ((Math.imul((seed | 0) ^ 0x5bd1e995, 2654435761) >>> 13) & 3) === 0;   // 날씨: 4번에 1번꼴로 비 (다른 무작위 값에 영향을 주지 않게 seed 로 정한다)
+  const reg = regOf(OP), goal = spec.goal, tint0 = P0.t || (L < 3 ? 'day' : !rnd && (OP === unitLv('light') || OP === unitLv('j1n')) ? 'dusk' : pick(REGION[reg].tints.filter(t => t !== 'night'))), tint = !rnd && SKIES[SKY_PLAN[OP]] ? SKIES[SKY_PLAN[OP]].t : tint0;   // 하늘은 표대로 (무작위 순서는 그대로 두어 섬 모양이 바뀌지 않는다)
+  const rain = !!P0.r || L >= 6 && !P0.sh && (rnd || !(LEVEL_PLAN[OP + 1] || {}).r && !(LEVEL_PLAN[OP - 1] || {}).r) && ((Math.imul((seed | 0) ^ 0x5bd1e995, 2654435761) >>> 13) & 3) === 0;   // 날씨: 4번에 1번꼴로 비 (다른 무작위 값에 영향을 주지 않게 seed 로 정한다)
   const place = pick(PLACES), M = { rain, gen: true, skirmish: !!rnd, lvl: OP, reg, seed, name: 'Operation ' + pick(OPS) + ' · ' + place, place, tint, goal, islands: [], waves: [] };
   const fighters = () => { const l = []; for (let k = 0, n = (L <= 5 ? 2 : Math.max(1, Math.round(Math.min(5, 2 + Math.floor(L / 4) + ri(0, 1)) * 0.7))) + DF().fx + (OP >= 3 ? 1 : 0); k < n; k++) l.push(unitOn('j1n', OP) && R() < (tint === 'night' ? 0.35 : 0.12) ? 'j1n' : unitOn('j2m', OP) && R() < 0.22 ? 'j2m' : unitOn('n1k', OP) && R() < 0.2 ? 'n1k' : ZR); return l; };
   const nWave = 0;   // 적기는 아무 데서나 나타나지 않는다: 섬 비행장에서만 뜬다
@@ -6655,7 +6663,7 @@ function warmFar(M) {   // 먼 산은 보급 화면에 있는 동안 미리 만�
 const HILL_N = 12;   // 산 하나를 옆으로 나눈 조각 수
 const farZ = () => clamp(Math.pow(2.2 / cam.z, 0.72), 0.25, 2.4);   // 먼 것은 확대·축소의 영향을 조금만 받는다
 function drawFarHills(c, only, part) {   // only, part: 미리 만들 때 층 번호 (0, 1)와 조각 번호
-  if (!G.cur) return; const half = VW / cam.z / 2, tn = TINTS[G.m ? G.cur.tint : 'day'], ti0 = G.m ? G.cur.tint : 'day', sky = isStorm() ? [104, 114, 126] : ti0 === 'dusk' ? [186, 120, 112] : ti0 === 'dawn' ? [202, 158, 164] : aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), n1 = nzLat(33);
+  if (!G.cur) return; const half = VW / cam.z / 2, tn = G.m ? skyCol() : TINTS.day, ti0 = G.m ? G.cur.tint : 'day', qs = G.m && skyOf(), sky = isStorm() ? [104, 114, 126] : qs && qs.h ? qs.h : ti0 === 'dusk' ? [186, 120, 112] : ti0 === 'dawn' ? [202, 158, 164] : aHex(/^#/.test(tn[1]) ? tn[1] : '#a9cbe8'), n1 = nzLat(33);
   ISLANDS.forEach((s, k) => { const m = (s.a + s.b) / 2, w = (s.b - s.a) * 0.42; const zq = farZ(), hf = half / zq; for (const [f, h, t, sd] of [[0.1, 1.0, 0.74, 3], [0.17, 0.62, 0.55, 9]]) { const cx = cam.x + (m - cam.x) * f, a = cx - (sd < 5 ? 780 : 640), b = cx + (sd < 5 ? 780 : 640); if (only === undefined ? a > cam.x + hf || b < cam.x - hf : (sd < 5 ? 0 : 1) !== only) continue;
     const key = 'hill' + k + '_' + sd + '_' + (G.cur.seed || 0) + (G.cur.reg || '') + (isStorm() ? 'storm' : G.cur.tint || ''), W2 = b - a, HH = 58 * h, PX = Math.min(IS_PHONE ? 1.7 : 2.6, (IS_PHONE ? 7000 : 12000) / W2), cw = W2 / HILL_N, ov = 4 / PX; c.save(); c.translate(cam.x, 0); c.scale(zq, zq); c.translate(a - cam.x, -0.5);
     for (let j = 0; j < HILL_N; j++) { if (only === undefined ? a + (j + 1) * cw < cam.x - hf - 6 || a + j * cw > cam.x + hf + 6 : j !== part) continue; const xa = Math.max(0, j * cw - ov), xb = Math.min(W2, (j + 1) * cw + ov), M = mipSprite(key + '_' + j, xa, 0, xb, HH * 1.3 + 4, PX, g => { const N = x => { const u = x / W2, e = Math.pow(Math.sin(Math.PI * clamp(u, 0, 1)), 0.55); return HH * e * (0.1 + 1.18 * Math.pow(nz2(n1, x / 210 + k * 7 + sd, sd, 64) * 0.58 + (1 - Math.abs(nz2(n1, x / 74 + sd, sd + 4, 64) - 0.5) * 2) * 0.27 + (1 - Math.abs(nz2(n1, x / 27, sd + 8, 64) - 0.5) * 2) * 0.12 + nz2(n1, x / 7, sd + 12, 64) * 0.03, 1.9)); }, base = G.cur.reg === 'winter' ? [205, 216, 228] : [46, 82, 62]; hillPaint(g, W2, HH, N, base, sky, t, k * 7 + sd, xa, xb); }); mipDraw(c, M); }
@@ -8551,6 +8559,14 @@ function drawWing(c) {
     }
     c.restore(); }
 }
+const badSeen = {}, okPos = { x: 0, y: 60, vx: 0, vy: 0, th: 0 };
+function safeStep(fs, dt) {   // 한 단계에서 오류가 나도 나머지 단계(적·포탄·미션 판정)는 그대로 진행한다. 같은 오류는 한 번만 적는다
+  for (const f of fs) try { f(dt); } catch (err) { if (!badSeen[f.name]) { badSeen[f.name] = 1; console.error(err); } }
+}
+function posGuard() {   // 위치나 속도가 숫자가 아니게 되면 화면이 텅 비므로 마지막으로 멀쩡했던 값으로 되돌린다
+  if (Number.isFinite(p.x + p.y + p.vx + p.vy + p.th)) { okPos.x = p.x; okPos.y = p.y; okPos.vx = p.vx; okPos.vy = p.vy; okPos.th = p.th; return; }
+  if (!badSeen.pos) { badSeen.pos = 1; console.error(new Error('position lost')); } Object.assign(p, okPos);
+}
 function update(dt) {
   if (G.scene !== 'play' && G.scene !== 'title') return;
   if (G.scene === 'play' && G.intro) return;   // 새 적 소개 카드를 보는 동안 멈춘다
@@ -8571,11 +8587,11 @@ function update(dt) {
   if (p.mode === 'deck' || p.mode === 'taxi' || p.mode === 'dslide') { const xr = p.x - ship.x; if (xr > -4 && xr < DECK_L + 4) p.y = Math.max(p.y, DECK_Y + WH - (p.mode === 'dslide' ? BELLY : 0)); }   // 바퀴가 갑판에 닿아 있으면 출렁이는 갑판 높이에 맞춰 갑판 밑으로 내려가지 않는다
   if ((p.mode === 'air' || (p.mode === 'deck' && !p.held)) && !CHEAT.god) p.fuel = Math.max(0, p.fuel - (0.03 + 0.25 * p.thr) * dt);   // 무적 치트면 연료도 줄지 않는다
   G.pCloud = p.mode === 'air' ? Math.max(inCloud(p.x, p.y), fogK(p.x, p.y)) : 0; if (G.pCloud > 0.5 && G.scene === 'play' && !G.cloudHint) { G.cloudHint = 1; G.msg = { text: 'In the clouds — enemies cannot see you', until: G.t + 3 }; }
-  lootStep(dt); stepArsenal(dt); bossStep(dt); G.lso = lsoSignal(); fireStep(dt); stepProj(dt); missionStep(dt); wingStep(dt);
-  { const rp = p; p = foePick(); try { enemyStep(dt); ebStep(dt); flakStep(dt); myAAStep(dt); shellStep(dt); quadStep(dt); towerStep(dt); shipMgStep(dt); } finally { p = rp; } }
-  balloonStep(dt); lightStep(dt); rktStep(dt); tailGunStep(dt); bigStep(dt);
-  stepFx(dt);
+  posGuard(); safeStep([lootStep, stepArsenal, bossStep, lsoStep, fireStep, stepProj, missionStep, wingStep], dt);
+  { const rp = p; p = foePick(); try { safeStep([enemyStep, ebStep, flakStep, myAAStep, shellStep, quadStep, towerStep, shipMgStep], dt); } finally { p = rp; } }
+  safeStep([balloonStep, lightStep, rktStep, tailGunStep, bigStep, stepFx], dt);
 }
+function lsoStep() { G.lso = lsoSignal(); }
 
 // ───────── 입력: 방향키 네 개 ─────────
 // ↑↓ 기수, 진행 방향 키 = 출력 최대, 반대 방향 키 = 선회. 출력·바퀴·후크는 자동.
@@ -9380,11 +9396,11 @@ function lowSun(c, seaY) {   // 새벽·노을·폭풍: 땅·나무·배·비행
 }
 function drawWorld() {
   const c = ctx, seaY = sy(0);
-  const sky = c.createLinearGradient(0, -OY, 0, clamp(seaY, H * 0.35, H * 1.15)); const tn = TINTS[G.m ? G.cur.tint : 'day']; sky.addColorStop(0, tn[0]); sky.addColorStop(1, tn[1]);
+  const sky = c.createLinearGradient(0, -OY, 0, clamp(seaY, H * 0.35, H * 1.15)); const tn = G.m ? skyCol() : TINTS.day; sky.addColorStop(0, tn[0]); sky.addColorStop(1, tn[1]);
   c.fillStyle = sky; c.fillRect(-OX, -OY, VW, VH);
   { const R = REG(); if (R.sky && G.cur) { c.fillStyle = R.sky; c.fillRect(-OX, -OY, VW, VH); } }   // 지역 하늘 빛
   drawHaze(c, seaY); if (isStorm()) { drawStorm(c, seaY); stormSky(c, seaY); } else G.boltA = 0;
-  const SEA = { day: ['#1f8fa8', '#0e4f73'], dawn: ['#3a6f93', '#173d5c'], dusk: ['#2f6386', '#14324f'], night: ['#123352', '#06172a'] }[G.m ? G.cur.tint : 'day'] || ['#1f8fa8', '#0e4f73'];   // 시간대에 맞는 바다 색
+  const SEA = { day: ['#1f8fa8', '#0e4f73'], dawn: ['#3a6f93', '#173d5c'], dusk: ['#2f6386', '#14324f'], night: ['#123352', '#06172a'] }[G.m ? G.cur.tint : 'day'] || ['#1f8fa8', '#0e4f73'], qs = G.m && skyOf(); if (qs && qs.w) { SEA[0] = qs.w[0]; SEA[1] = qs.w[1]; }   // 시간대에 맞는 바다 색
   const sea = c.createLinearGradient(0, seaY, 0, H + OY); sea.addColorStop(0, SEA[0]); sea.addColorStop(1, SEA[1]);
   c.fillStyle = sea; c.fillRect(-OX, seaY, VW, Math.max(0, H + OY - seaY));
   { const R = REG(); if (R.sea && G.cur) { c.fillStyle = R.sea; c.fillRect(-OX, seaY, VW, Math.max(0, H + OY - seaY)); } }   // 지역 바다 빛
@@ -9729,7 +9745,7 @@ function d3Fx() {   // 탄환, 폭발, 연기, 물기둥
   for (const q of PROJ) { if (q.x < a || q.x > b) continue; if (q.k === 'b') d3Ln([q.x, q.y, 0], [q.x - q.vx * 0.02, q.y - q.vy * 0.02, 0], 0.5, 'rgba(255,240,150,0.95)'); else if (q.k === 'r') { const v = Math.hypot(q.vx, q.vy) || 1; d3Ln([q.x, q.y, 0], [q.x - q.vx / v * 5, q.y - q.vy / v * 5, 0], 1.1, '#e8ece6'); d3Img(glo, q.x - q.vx / v * 6, q.y - q.vy / v * 6, 0, 5, 0.95, true); } }
 }
 function d3Scene(f, aim) {   // 장면 한 장. aim: { x, y, al, gd 땅에 닿는가, r 터지는 반지름, en 적기 }
-  const c = D3.c, W0 = D3.W, H0 = D3.H, tn = TINTS[(G.cur && G.cur.tint) || 'day'] || TINTS.day, st = isStorm(), h1 = st ? [120, 134, 148] : aHex(tn[1]), h0 = st ? [58, 70, 86] : aHex(tn[0]), dk = st ? 0.72 : G.cur && G.cur.tint !== 'day' ? 0.86 : 1, fg = fogSd() && fogK(f.x, 20) > 0.3; D3.hz = h1; d3Cam(f); c.setTransform(1, 0, 0, 1, 0, 0); if (f.roll) { c.translate(W0 / 2, D3.cy); c.rotate(f.roll); c.translate(-W0 / 2, -D3.cy); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.lineJoin = 'round';
+  const c = D3.c, W0 = D3.W, H0 = D3.H, tn = skyCol(), st = isStorm(), h1 = st ? [120, 134, 148] : aHex(tn[1]), h0 = st ? [58, 70, 86] : aHex(tn[0]), dk = st ? 0.72 : G.cur && G.cur.tint !== 'day' ? 0.86 : 1, fg = fogSd() && fogK(f.x, 20) > 0.3; D3.hz = h1; d3Cam(f); c.setTransform(1, 0, 0, 1, 0, 0); if (f.roll) { c.translate(W0 / 2, D3.cy); c.rotate(f.roll); c.translate(-W0 / 2, -D3.cy); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.lineJoin = 'round';
   const hy = H0 * 0.53 - D3.fl * Math.tan(f.E), S = (a, l) => 'rgb(' + a.map(v => v * l | 0).join(',') + ')'; let g = c.createLinearGradient(0, Math.min(hy - 160, -40), 0, hy); g.addColorStop(0, S(h0, 1)); g.addColorStop(1, S(h1, 1)); c.fillStyle = g; c.fillRect(-150, -150, W0 + 300, H0 + 300); g = c.createLinearGradient(0, hy, 0, Math.max(hy + 260, H0)); g.addColorStop(0, S(h1, 0.92)); g.addColorStop(0.14, S(cMix(h1, [34, 124, 156], 0.72), dk)); g.addColorStop(1, S([20, 92, 128], dk)); c.fillStyle = g; if (hy < H0 + 150) c.fillRect(-150, Math.max(hy, -150), W0 + 300, H0 + 300);
   if (hy > 4 && hy < H0 + 60) { c.fillStyle = S(cMix(h1, [70, 104, 124], 0.34), 1); c.beginPath(); c.moveTo(0, hy); for (let i = 0; i <= 24; i++) { const u = i / 24 * W0 + ((f.x * 0.02 * f.d) % 18); c.lineTo(u, hy - 3 - 13 * Math.pow(fhs(Math.floor(i + f.x * 0.001 * f.d) * 2.7), 2)); } c.lineTo(W0, hy); c.fill(); }
   { const s1 = f.x + f.d * Math.max(0, f.al * 0.5 - 60), kE = clamp(0.1 + 0.85 * Math.sin(f.E), 0.1, 0.85), nS = IS_PHONE ? 9 : 14; for (let i = 0; i < nS; i++) for (let j = -3; j < 4; j++) { const X = (Math.floor(s1 / 80) + i * f.d) * 80, h = fhs(X * 0.017 + j * 7.3), q = d3P(X + h * 70 + Math.sin(G.t * 0.3 + h * 9) * 6, 0, j * 78 + fhs(h * 51) * 60); if (q[2] < 30) continue; const r = (22 + 34 * h) * D3.fl / q[2]; if (r < 5 || q[0] < -r || q[0] > W0 + r || q[1] > H0 + r) continue; const m = Math.min(1, (r - 5) / 14) * clamp(1.5 - q[2] / 1100, 0, 1); if (m <= 0) continue; c.fillStyle = h < 0.55 ? 'rgba(6,44,78,' + (0.17 * m).toFixed(3) + ')' : 'rgba(116,206,214,' + (0.13 * m).toFixed(3) + ')'; c.beginPath(); c.ellipse(q[0], q[1], r, r * kE * 0.42, 0, 0, 7); c.fill(); } }   // 너울이 만드는 짙고 옅은 물빛
@@ -10120,7 +10136,7 @@ function frame(ts) {
   const shake = Math.max(p.mode === 'deck' && !p.landing && p.thr > 0.7 ? 1.6 : 0, G.paused ? 0 : (G.shk || 0));
   ctx.setTransform(RS, 0, 0, RS, OX * RS, OY * RS);   // 설계 좌표(960×540)를 실제 해상도로, 화면 가운데에
   ctx.save(); if (shake) { const q = ts / 1000, a = shake * 0.62; ctx.translate(a * (Math.sin(q * 71) * 0.6 + Math.sin(q * 113 + 1.3) * 0.4), a * (Math.sin(q * 83 + 2.1) * 0.6 + Math.sin(q * 131) * 0.4)); }
-  try { drawWorld(); ctx.restore(); if (!G.upg) pfxDraw(ctx); photoStep(); if (shotN >= 0 && G.scene === 'title' && ++shotN === 90) { shotN = -1; shotSave(); } if (G.scene === 'play') { const ea = estAge(); if (ea >= 0 && ea < EST_T) { drawRegBan(ctx0.getTransform()); drawEst(ea); } else { drawHudFaded(); if (ea >= 0) drawEst(ea); } } else drawScene(); G.drawBad = 0; ldDone(); } catch (err) { G.drawBad = (G.drawBad || 0) + 1; if (G.drawBad === 90) ldFail(); try { ctx.restore(); } catch (_) {} if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
+  try { drawWorld(); ctx.restore(); if (!G.upg) pfxDraw(ctx); photoStep(); if (shotN >= 0 && G.scene === 'title' && ++shotN === 90) { shotN = -1; shotSave(); } if (G.scene === 'play') { const ea = estAge(); if (ea >= 0 && ea < EST_T) { drawRegBan(ctx0.getTransform()); drawEst(ea); } else { drawHudFaded(); if (ea >= 0) drawEst(ea); } } else drawScene(); G.drawBad = 0; ldDone(); } catch (err) { G.drawBad = (G.drawBad || 0) + 1; if (G.drawBad === 90) ldFail(); ctx = ctx0; for (let i = 0; i < 60; i++) ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
   requestAnimationFrame(frame);
 }
 try { document.getElementById('rott').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}

@@ -7561,6 +7561,7 @@ function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가
   return best === null ? cx + 2000 : best;
 }
 function autoDeck(D, dt, K) {   // 갑판 위
+  if (p.landing && p.wx === null && !p.eng || p.bolt > G.t && p.mode === 'deck') { if (p.landing) p.bolt = G.t + 6; const f = p.s > 0; K(kts() >= TAKEOFF_KT ? 0.6 : 0, f ? 0 : 1, f ? 1 : 0); return; }   // 와이어를 놓쳤다: 전속력으로 다시 떠올라 한 바퀴 돌아온다
   K(0);
   if (p.mode === 'lift') { if (hangarOpen()) autoShop(); return; }   // 지난번에 산 무기를 다시 산다
   if (p.mode === 'deck') { if (!p.landing) { const f = p.s > 0; K(kts() >= TAKEOFF_KT ? 1 : 0, !f, f); } return; }

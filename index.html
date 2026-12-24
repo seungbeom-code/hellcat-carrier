@@ -4254,7 +4254,7 @@ function drawIntelSide(c, it, x, y, w, h, head, sil, sub) {   // 메뉴·결과 
 }
 // ───── 미션 33개: w 섬 길이(m, 없으면 바다 작전), sh 적 군함, t 하늘빛, r 비, v 활화산, d 댐, g 송유관, o 유조선, b 바위 언덕, c 무장 열차 ─────
 const LEVEL_PLAN = [null,
-  { w: 2500, c: 1 }, { w: 2700, b: 1 }, { sh: ['kongo'], s: 1 }, { w: 3600, g: 1 }, { sh: ['ryujo'], hk: 1.4, u: 1 }, { w: 3800, v: 1 }, { w: 2800, sh: ['fuso'], hk: 0.75, c: 1 }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn', s: 1, m: 1 }, { w: 4200, d: 1 },
+  { w: 2500, c: 1 }, { w: 2700, b: 1 }, { sh: ['kongo'], s: 1 }, { w: 3600, g: 1 }, { sh: ['ryujo'], hk: 1.4, u: 1 }, { w: 3800, v: 1 }, { w: 2800, sh: ['fuso'], hk: 0.75, c: 1 }, { sh: ['hiryu'], es: ['yukikaze'], t: 'dawn', s: 1, m: 1 }, { w: 3800, d: 1 },
   { sh: ['nagato'], es: ['yukikaze', 'yukikaze'], t: 'dusk', hk: 1.4, u: 1, f: 1 }, { w: 3200, sh: ['ryujo'], b: 1 }, { w: 4400, v: 1 }, { sh: ['kongo', 'fuso'], o: 1, es: ['yukikaze'], m: 1 }, { w: 4700, r: 1, g: 1 }, { sh: ['shokaku'], es: ['yukikaze', 'akizuki'], u: 1 }, { w: 3400, sh: ['ise'], hk: 0.8, c: 1 }, { w: 4900, t: 'dusk', d: 1 },
   { sh: ['hiryu', 'nagato'], o: 1, es: ['akizuki'], t: 'dusk', f: 1 }, { w: 5100, v: 1 }, { sh: ['junyo'], es: ['yukikaze', 'akizuki'], r: 1, s: 1 }, { w: 3600, sh: ['nagato'], b: 1 }, { sh: ['ise', 'kongo'], o: 1, es: ['akizuki'], t: 'dawn', m: 1 }, { w: 5400, g: 1 }, { w: 2700, sh: ['shokaku', 'fuso'], hk: 0.54, c: 1 }, { sh: ['taiho'], es: ['yukikaze', 'akizuki'], t: 'dusk', hk: 0.8, u: 1, f: 1 },
   { w: 5800, v: 1 }, { sh: ['junyo', 'nagato'], o: 1, es: ['akizuki'], hk: 0.75, m: 1 }, { w: 3500, sh: ['ise'], r: 1, hk: 0.7, b: 1 }, { w: 6000, d: 1 }, { sh: ['yamato'], es: ['yukikaze', 'akizuki'], t: 'dawn', hk: 1.15, u: 1, s: 1 }, { w: 2700, sh: ['taiho', 'kongo'], hk: 0.52, c: 1 }, { sh: ['shokaku', 'nagato', 'hiryu'], o: 1, es: ['akizuki'], t: 'dusk', hk: 0.65, m: 1 }, { w: 2900, sh: ['yamato', 'taiho'], t: 'dawn', hk: 0.25, b: 1 }
@@ -4492,7 +4492,7 @@ function syncSave() {   // 지금 고른 모드의 저장으로 바꿔 낀다
 }
 const unlocked = i => i === 0 || (G.save.stars[i - 1] || 0) > 0;
 const rankOf = n => n < 1 ? 'Ensign' : n < 3 ? 'Lt (jg)' : n < 5 ? 'Lieutenant' : n < 7 ? 'Lt Cmdr' : n < 9 ? 'Commander' : n < 12 ? 'Captain' : 'Admiral';   // 깬 최고 레벨로 정하는 계급
-const EASY = { 1: [0.5, 0.35], 2: [0.6, 1], 4: [0.75, 1], 6: [0.85, 1], 7: [0.7, 0.4], 9: [0.85, 1], 16: [0.85, 0.5] };   // 첫 미션들은 짧고 시원하게: [건물, 열차·철교] 튼튼함 배수 (유닛 수는 그대로)
+const EASY = { 1: [0.5, 0.35], 2: [0.6, 1], 4: [0.75, 1], 6: [0.85, 1], 7: [0.7, 0.4], 9: [0.7, 1], 14: [0.85, 1], 16: [0.85, 0.5] };   // 첫 미션들은 짧고 시원하게: [건물, 열차·철교] 튼튼함 배수 (유닛 수는 그대로)
 function startMission(i) {
   if (!G.demoBoot) snapClear();
   G.upg = false; G.logBig = false;
@@ -5036,10 +5036,13 @@ function drawDepots(c) {   // 보급 창고: 위장망을 씌운 나무 창고�
       rect(16, 0, 0.3, 9, '#3b3b3b'); c.fillStyle = '#f4f4f4'; c.fillRect(16.3, 6.4, 3.4, 2.3); c.fillStyle = '#c8102e'; c.beginPath(); c.arc(18, 7.55, 0.7, 0, 7); c.fill();
     }); }
 }
+function noRep(k) {   // 막판(건물 3개 이하)에는 병사들이 벙커를 고치지 않는다: 끝이 늘어지지 않게. 벙커 하나는 한 번만 되살아난다(rvd)
+  const q = ISLANDS[k]; if (!q) return false; if (q.nrT !== undefined && G.t - q.nrT < 0.5 && G.t >= q.nrT) return q.nr; q.nrT = G.t; let n = 0; for (const t of TARGETS) if (t.isl === k && t.alive && t.type !== 'runway' && !WS[t.type]) n++; return q.nr = n <= 3;
+}
 function bunkerRepair(dt) {   // 안에 들어간 일본군이 7초 동안 고치면 일반 벙커가 다시 싸운다
   for (const t of TARGETS) if (t.type === 'bunker' && !t.alive && t.inside > 0) {
     t.repT -= dt; if (t.repT > 0) continue;
-    t.alive = true; t.hp = t.hp0; t.burn = 0; t.repT = 0; t.hcd = 1.5; if (G.m) G.m.revived++;
+    t.alive = true; t.hp = t.hp0; t.burn = 0; t.repT = 0; t.hcd = 1.5; t.rvd = 1; if (G.m) G.m.revived++;
     G.toast = { text: 'Japanese troops repaired a wrecked bunker and it is firing again!', grade: 'brown', until: G.t + 3 };
   }
 }
@@ -5072,7 +5075,7 @@ function soldierStep(dt) {
     }
     if (G.t - (o.sh || -9) < 0.45) { o.ph += 0; continue; }   // 사격 중에는 멈춰 선다
     const REV = { bunker: 1, aa: 1 };
-    let goal = null; if (!(o.cool > G.t)) for (const t of TARGETS) if (REV[t.type] && !t.alive && (t.type === 'bunker' || !t.claim) && t.isl === o.isl && Math.abs(t.x - o.x) < 500 && (t.x - o.x) * o.dir >= 0 && (!goal || Math.abs(t.x - o.x) < Math.abs(goal.x - o.x))) goal = t;   // 막 나온 병사는 잠시 돌아다닌다
+    let goal = null; if (!(o.cool > G.t)) for (const t of TARGETS) if (REV[t.type] && !t.alive && !t.rvd && !noRep(o.isl) && (t.type === 'bunker' || !t.claim) && t.isl === o.isl && Math.abs(t.x - o.x) < 500 && (t.x - o.x) * o.dir >= 0 && (!goal || Math.abs(t.x - o.x) < Math.abs(goal.x - o.x))) goal = t;   // 막 나온 병사는 잠시 돌아다닌다
     else {   // 떠돌다가 가끔 다른 건물로 들어간다
       if (o.vis && !o.vis.alive) o.vis = null;
       if (!o.vis && !(o.cool > G.t) && Math.random() < dt * 0.06) { const cand = TARGETS.filter(tt => tt.alive && !SHIPS[tt.type] && tt.isl === o.isl && tt.type === 'barracks' && (tt.crew || 0) < 10 && Math.abs(tt.x - o.x) < 700 && (tt.x - o.x) * o.dir > 0); if (cand.length) o.vis = cand[Math.floor(Math.random() * cand.length)]; }

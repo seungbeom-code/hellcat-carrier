@@ -4487,8 +4487,8 @@ function rkAimOk(t, k = 1) {   // 자동 조종: 로켓이 날아갈 선이 표�
   return Math.abs(angd(a, rkAng())) < clamp((ext * 0.45 + (RK().r || 6) * 0.6) / d, 0.012, 0.06) * k;   // 폭발 반경만큼은 빗나가도 맞는다
 }
 const rkAng = () => { const [vx, vy] = fireVel(); return Math.atan2(vy + Math.sin(p.th) * 130, vx + Math.cos(p.th) * 130); };   // 로켓이 실제로 날아가는 방향: 비행기 속도에 발사 속도가 더해져 기수보다 진행 방향 쪽으로 쏠린다
-const GUN_LIFE = 0.95 * 1.5;   // 기관총탄이 날아가는 시간(초): 이 시간 안에 GUN_RANGE를 넘으면 그 자리에서 사라진다
-const GUN_RANGE = 800;   // 기관총 사거리(m): 쏜 자리에서 800m를 넘으면 사라지고, 절반(400m)을 넘으면 위력이 30% 줄어든다
+const GUN_LIFE = 3;   // 기관총탄이 날아가는 시간(초): 이 시간 안에 GUN_RANGE를 넘으면 그 자리에서 사라진다
+const GUN_RANGE = 1200, GUN_SLOW = 900;   // 기관총 사거리(m): 쏜 자리에서 1200m를 넘으면 사라지고, 절반(600m)을 넘으면 위력이 30% 줄어든다. 900m를 넘으면 점점 느려져 사거리 끝에서는 처음 속도의 절반이 되고, 위력도 속도와 같은 비율로 줄어든다
 const GUN_HEAT_T = 4.5, GUN_COOL = 0.32, GUN_RESUME = 0.3;   // 예전 과열 수치 (지금은 총열이 뜨거워지지 않는다: 열이 쌓이지 않아 과열도 없다)
 const gunTrig = () => (keys.Space && !(p.mode !== 'air' && overElev())) || keys.KeyZ || touch.on.gun > 0 || G.demoFire;
 function gunCool(dt, firing) {   // 쏘지 않는 동안 총열이 식는다 (과열이 풀리면 알린다)
@@ -4619,7 +4619,8 @@ function stepProj(dt) {
   }
   for (let i = PROJ.length - 1; i >= 0; i--) {
     const q = PROJ[i]; q.life -= dt;
-    if (q.k === 'b' && q.x0 !== undefined) { const gd = Math.hypot(q.x - q.x0, q.y - q.y0); if (gd > GUN_RANGE) { PROJ.splice(i, 1); continue; } if (!q.far && gd > GUN_RANGE / 2) { q.far = true; q.dm = (q.dm || 1) * 0.7; } }   // 기관총 사거리와 먼 거리 위력 감소
+    if (q.k === 'b' && q.x0 !== undefined) { const gd = Math.hypot(q.x - q.x0, q.y - q.y0); if (gd > GUN_RANGE) { PROJ.splice(i, 1); continue; } if (!q.far && gd > GUN_RANGE / 2) { q.far = true; q.dm = (q.dm || 1) * 0.7; }
+      if (gd > GUN_SLOW) { const v = Math.hypot(q.vx, q.vy) || 1; if (!q.v0) { q.v0 = v; q.dm0 = q.dm || 1; } const f = 1 - 0.5 * (gd - GUN_SLOW) / (GUN_RANGE - GUN_SLOW), k = q.v0 * f / v; q.vx *= k; q.vy *= k; q.dm = q.dm0 * f; } }   // 기관총 사거리와 먼 거리 위력 감소
     if (q.k === 'x') { q.t -= dt; if (q.t <= 0) { const g0 = gh(q.x); G.expMul = q.mul; try { explode(q.x, Math.max(q.y, g0), q.r, 'rocket', g0 <= 0 && q.y <= 1); } finally { G.expMul = 1; } PROJ.splice(i, 1); } continue; }   // 확산 로켓의 뒤따르는 폭발
     if (q.k === 't') {
       if (!q.run) {   // 떨어지는 중
@@ -5988,6 +5989,7 @@ const ACE = {   // 에이스 조종사의 습관
   gTree: 160, gCut: 1, gBst: 5, sCut: 12, sTree: 40, sGap: 30, sHold: 0.4, gDive: 0.85, rkNear: 1,   // 기관총 목표를 고를 때 가린 나무 한 그루를 몇 m 로 치는가, 이만큼 가리면 베어 내며 쏜다, 병사는 나무가 sCut 그루 가려도 베어 가며 훑는다 (sGap: 병사에게서 이만큼 벗어나도 방아쇠를 놓지 않는다), 병사 한 명에게 끊어 쏘는 발수, 가장 가파른 기총 급강하, 가까운 로켓
   aimH: 0.35, roof: 0.8,       // 로켓은 건물 높이의 이 비율을 겨눈다, 지붕 끝에서 이만큼(m) 안쪽에 맞을 때만 쏜다 (스치고 넘어가지 않게)
   minB: 5,                     // 보병은 한 번에 최소 이만큼 이어서 쏜다
+  gFar: 900,                   // 지상의 적에게 기관총을 쏘기 시작하는 거리(m)
   push: 1, many: 12, hpF: 0, rear: 700, rearT: 10, chT: 6,   // 앞에 적이 있으면 돌아서지 않고 앞의 적부터 차례로 친다. 뒤에서 쏘거나 rear(m) 안으로 쫓아오는 적기는 맨 먼저 상대한다 (rearT 초에 한 번까지 돌아서고, chT 초 동안 그 적기를 쫓는다)
   kp: 25, kd: 2.4 };
 const ACE_ARMED = { pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
@@ -6018,7 +6020,7 @@ function aceShade(x0, y0, x1, y1) {   // 두 점 사이를 가린 나무 수
 }
 function aceGunRay(L) {   // 지금 방아쇠를 당기면 총알이 어디로 가는가: 총알은 내 속도에 밀려 기수와 조금 다른 쪽으로 난다. 맞는 목표와 그 앞을 가린 나무 수를 돌려준다
   const vx = p.vx + Math.cos(p.th) * 640, vy = p.vy + Math.sin(p.th) * 640, V = Math.hypot(vx, vy), cx = vx / V, cy = vy / V, x0 = p.x + Math.cos(p.th) * 9, y0 = p.y + Math.sin(p.th) * 9 - 0.4;
-  for (let d = 0; d < GUN_RANGE - 60; d += 3) { const x = x0 + cx * d, y = y0 + cy * d; if (y > 110) continue;
+  for (let d = 0; d < ACE.gFar + 60; d += 3) { const x = x0 + cx * d, y = y0 + cy * d; if (y > 110) continue;
     for (const q of L) if (!(q.o && q.gHold > G.t && q.gHold < G.t + 2) && Math.abs(x - q.x - (q.vx || 0) * d / V) <= q.w / 2 + (q.o ? 1 : 0) && y >= q.y && y <= q.y + q.h) return { q, d, n: aceShade(x0, y0, x, y) };
     if (y <= Math.max(0, gh(x))) return { q: null, x, d, n: 0 }; }
   return null;
@@ -6108,7 +6110,7 @@ function acePilot(D, dt, K, auto) {
     D.aim = aimT;
     const fwdL = live.filter(q => ahead(q.x) > 120), bkL = live.filter(q => ahead(q.x) <= 120), dn = fwdL.length ? Math.min(...fwdL.map(q => ahead(q.x))) : 1e9, db = bkL.length ? Math.min(...bkL.map(q => -ahead(q.x))) : 1e9;
     let gT = null; if ((!aimT || !bl) && !hot) {   // 기관총으로 훑을 것: 가깝고 나무에 덜 가린 것, 한번 고르면 되도록 바꾸지 않는다
-      let gs = 1e9; for (const q of live) { const dx = ahead(q.x), dy = p.y - aceGunY(q); if (dx < 70 || dx > 900 || (q.o && q.gHold > G.t && q.gHold < G.t + 2) || Math.atan2(dy, dx) > ACE.gDive || !(q.o || q.parked || rk <= 0 || aiGunOK(q.t))) continue;
+      let gs = 1e9; for (const q of live) { const dx = ahead(q.x), dy = p.y - aceGunY(q); if (dx < 70 || dx > ACE.gFar || (q.o && q.gHold > G.t && q.gHold < G.t + 2) || Math.atan2(dy, dx) > ACE.gDive || !(q.o || q.parked || rk <= 0 || aiGunOK(q.t))) continue;
         if (!(G.t < (q.shT || 0)) || q.shT > G.t + 1) { q.shN = aceShade(p.x, p.y, q.x, aceGunY(q)); q.shT = G.t + 0.2 + Math.random() * 0.1; }
         const sc = dx + q.shN * (q.o ? ACE.sTree : ACE.gTree) - (q === D.gun ? 140 : 0); if (sc < gs) { gs = sc; gT = q; } } }
     D.gun = gT;

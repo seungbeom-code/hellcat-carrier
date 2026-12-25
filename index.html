@@ -4369,10 +4369,18 @@ function snapTree(t, h, d, pw) {   // 나무를 밑에서 h 미터 높이에서 
   chips(bx, by, pw ? 8 : 5, ['#c9a36a', '#7a5a36', '#4f8a3c', '#356b2c']);
   t.cut = h; if (h < Math.max(1.6, t.H * 0.12)) { t.alive = false; t.hp = 0; }
 }
-function gunTree(t, x, y, vx) {   // 기관총 한 발: 맞은 자리에서 뚝 부러진다
+// 나무의 단단함: 가는 나무 1, 야자·소나무 2, 굵은 활엽수 3. 기관총 한 발의 힘이 쌓여 이만큼 되면 맞은 자리가 부러진다
+const TREE_HARD = { banana: 1, bamboo: 1, cluster: 1, pandanus: 1, fan: 1, palm: 2, royal: 2, pine: 2, broad: 3 };
+const GUN_TREE = { m2: 1, m2x4: 2, c20x2: 3, c20: 3 }, GUN_FELL = { c20: 1 };   // 20mm 4문은 맞은 자리와 밑동이 함께 부러져 나무가 통째로 쓰러진다. 
+const GUN_FLY = { c20x2: { v: 6, up: 3, dmg: 1 }, c20: { v: 9, up: 4.5, dmg: 2 } };   // 20mm에 맞은 나무 조각은 탄이 가던 쪽으로 몇 미터 날아가며 닿은 보병을 쓰러뜨리고 건물에 피해를 준다
+const GUN_PIERCE = { c20x2: 2, c20: 2 };   // 총알 한 발이 닿는 나무 수: 12.7mm는 첫 나무에서 끝나고, 20mm는 두 그루까지 부러뜨리고 두 번째 나무에서 끝난다
+function gunTree(t, x, y, vx, w) {   // 기관총 한 발
+  chips(x, y, 3, ['#4f8a3c', '#356b2c', '#7a5a36']); t.gd = (t.gd || 0) + (GUN_TREE[w] || 1); if (t.gd < (TREE_HARD[t.kind] || 2)) return; t.gd = 0;
   const cap = t.H * (TREE_CAP[t.kind] || 0.75), onTrunk = Math.abs(x - t.x - t.lean * (y - t.y)) < 1.2;
   snapTree(t, TREE_POLE[t.kind] && !onTrunk ? cap : clamp(y - t.y, 0.8, cap), Math.sign(vx) || 1, 0);
-  chips(x, y, 3, ['#4f8a3c', '#356b2c', '#7a5a36']);
+  const fly = GUN_FLY[w], n0 = t.parts ? t.parts.slice(0, -1) : [];
+  if (GUN_FELL[w]) snapTree(t, t.H * 0.08, Math.sign(vx) || 1, 0.35);
+  if (fly && t.parts) for (const q of t.parts) if (!n0.includes(q)) { q.vx = q.d * fly.v * (0.8 + Math.random() * 0.5); q.vy = fly.up * (0.8 + Math.random() * 0.5); q.dmg = fly.dmg * clamp(q.L / 8, 0.5, 1.4); }
 }
 function blastTrees(x, y, r, max, first, dir) {   // 폭발: 맞은 나무(first)와 가까운 나무부터 max 그루까지 밑동 근처에서 부러져 날아간다
   const L = [];
@@ -4384,11 +4392,16 @@ function blastTrees(x, y, r, max, first, dir) {   // 폭발: 맞은 나무(first
     snapTree(t, t.H * (0.05 + Math.random() * 0.06), d, pw);
   }
 }
+function treePartHit(q) {   // 날아가는 나무 조각이 보병이나 건물에 부딪혔는가 (건물은 조각마다 한 번)
+  const rx = Math.sin(q.a) * q.L / 2 + 2.5, bot = q.y - Math.cos(q.a) * q.L / 2 - q.rest * 0.6;
+  for (const o of SOLD) if (o.alive && o.st !== 'enter' && Math.abs(o.x - q.x) < rx && bot < o.y + 6) killSoldier(o, q.x - q.d * 6);
+  if (!q.bh) for (const b of TARGETS) { const B = BOX[b.type]; if (!b.alive || b.type === 'runway' || SHIPS[b.type] || !B || Math.abs(b.x - q.x) > B.w / 2 + rx * 0.7 || bot > b.y + B.h) continue; q.bh = 1; q.vx *= 0.3; b.hitAt = G.t; applyDmg(b, q.dmg * (b.type === 'pill' ? 0.3 : 1)); chips(q.x, Math.max(bot, b.y) + 1, 8, ['#c9a36a', '#7a5a36', '#8a8a8a']); break; }
+}
 function stepTrees(dt) {   // 부러진 나무 조각: 떨어져서 끝이 땅에 닿으면 옆으로 쓰러져 눕는다
   for (const t of TREES) { if (!t.parts) continue;
-    for (let i = t.parts.length - 1; i >= 0; i--) { const q = t.parts[i]; if (q.done) continue;
-      q.vy -= 14 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.w += 1.2 * dt; q.a += q.w * dt;
-      const g = gh(q.x); if (g <= 0) { if (q.y < 0) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 0, life: 0.6, t: 0 }); t.parts.splice(i, 1); } continue; }
+    for (let i = t.parts.length - 1; i >= 0; i--) { const q = t.parts[i]; if (!q || q.done) continue;
+      q.vy -= 14 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.w += 1.2 * dt; q.a += q.w * dt; if (q.dmg) treePartHit(q);
+      const g = gh(q.x); if (g <= 0) { if (q.y < 0) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 0, life: 0.6, t: 0 }); const j = t.parts.indexOf(q); if (j >= 0) t.parts.splice(j, 1); } continue; }
       if (q.a > 1.5) q.a = 1.5;
       const low = g + Math.cos(q.a) * q.L / 2 + Math.sin(q.a) * q.rest; if (q.y > low) continue;
       q.y = low; q.vy = 0; q.vx *= Math.max(0, 1 - 4 * dt); q.w += (1.5 + 7 * Math.sin(q.a)) * dt;
@@ -4397,7 +4410,7 @@ function stepTrees(dt) {   // 부러진 나무 조각: 떨어져서 끝이 땅�
 }
 function hitTree(x, y) { for (const t of TREES) if (inTree(t, x, y)) return t; return null; }
 function treeBlock(q, dt) {   // 이번에 지나온 길 전체에서 처음 닿은 나무를 돌려준다: 기관총·로켓 모두 반드시 걸린다 (빠른 탄이 한 번에 몇 m씩 움직여 건너뛰지 않게)
-  const x0 = q.x - q.vx * dt, y0 = q.y - q.vy * dt, lo = Math.min(x0, q.x), hi = Math.max(x0, q.x), L = TREES.filter(t => t.alive && t.x + t.r * 2 + t.H * 0.5 >= lo && t.x - t.r * 2 - t.H * 0.5 <= hi);
+  const x0 = q.x - q.vx * dt, y0 = q.y - q.vy * dt, lo = Math.min(x0, q.x), hi = Math.max(x0, q.x), L = TREES.filter(t => t.alive && t !== q.tp && t.x + t.r * 2 + t.H * 0.5 >= lo && t.x - t.r * 2 - t.H * 0.5 <= hi);
   if (!L.length) return null; const n = Math.max(1, Math.ceil(Math.hypot(q.vx, q.vy) * dt / 0.8));
   for (let k = 1; k <= n; k++) { const x = x0 + (q.x - x0) * k / n, y = y0 + (q.y - y0) * k / n; for (const t of L) if (inTree(t, x, y)) return { t, x, y }; }
   return null;
@@ -4651,10 +4664,10 @@ function stepProj(dt) {
       for (let k = 0; k < 10; k++) PROJ.push({ k: 'm', x: q.x, y: q.y, vx: q.vx * 0.8 + (k - 4.5) * 5 + (Math.random() - 0.5) * 3, vy: q.vy * 0.9 + (Math.random() - 0.5) * 6, life: 20, lb: 100, bt: 'blet' });
       FX.push({ k: 'flash', x: q.x, y: q.y, vx: 0, vy: 0, life: 0.12, t: 0 }); sfx('clunk', { x: q.x }); PROJ.splice(i, 1); continue;
     }
-    const tseg = q.k === 'b' || q.k === 'r' || q.k === 'm' ? treeBlock(q, dt) : null, tree = tseg && !hitTest(tseg.x, tseg.y, 0.5) ? tseg.t : null;   // 나무를 가장 먼저 본다: 첫 번째 나무에서 탄은 끝나고, 그 뒤의 나무·병사·건물에는 닿지 않는다
+    const tseg = q.k === 'b' || q.k === 'r' || q.k === 'm' ? treeBlock(q, dt) : null, tree = tseg && !hitTest(tseg.x, tseg.y, 0.5) ? tseg.t : null;   // 나무를 가장 먼저 본다: 첫 번째 나무에서 탄은 끝나고(20mm만 두 번째 나무), 그 뒤의 나무·병사·건물에는 닿지 않는다
     if (tseg) { q.x = tseg.x; q.y = tseg.y; }
     if (tree) {
-      if (q.k === 'b') gunTree(tree, q.x, q.y, q.vx);
+      if (q.k === 'b') { gunTree(tree, q.x, q.y, q.vx, q.w); q.tn = (q.tn || 0) + 1; if (q.tn < (GUN_PIERCE[q.w] || 1)) { q.tp = tree; continue; } }
       else if (q.k === 'm') { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); blastTrees(q.x, q.y, 1, 1, tree, Math.sign(q.vx)); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
       else { G.expTree = 1; try { rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); } finally { G.expTree = 0; } blastTrees(q.x, q.y, 13, 3, tree, Math.sign(q.vx)); }   // 로켓이 나무에 걸리면 폭발하면서 그 나무와 바로 옆 나무까지 1~3그루가 부러져 날아간다
       PROJ.splice(i, 1); continue;
@@ -5971,7 +5984,7 @@ const ACE = {   // 에이스 조종사의 습관
   alt: 330, hmax: 700, floor: 60, altMax: 600, dist: 700, vmax: 200,
   brk: 930, out: 1000, outDg: 1500, gunOut: 700, pat: 25, enT: 10,
   hpHome: 55, stay: 75,        // 이 체력 아래면 수리하러 간다, 기관총만으로 이 시간(초) 안에 끝나면 남아서 끝낸다
-  gTree: 160, gCut: 1, gBst: 3, gDive: 0.85, rkNear: 1,   // 기관총 목표를 고를 때 가린 나무 한 그루를 몇 m 로 치는가, 이만큼 가리면 베어 내며 쏜다, 병사 한 명에게 끊어 쏘는 발수, 가장 가파른 기총 급강하, 가까운 로켓
+  gTree: 160, gCut: 1, gBst: 3, sCut: 12, sTree: 40, sGap: 30, sHold: 0.4, gDive: 0.85, rkNear: 1,   // 기관총 목표를 고를 때 가린 나무 한 그루를 몇 m 로 치는가, 이만큼 가리면 베어 내며 쏜다, 병사는 나무가 sCut 그루 가려도 베어 가며 훑는다 (sGap: 병사에게서 이만큼 벗어나도 방아쇠를 놓지 않는다), 병사 한 명에게 끊어 쏘는 발수, 가장 가파른 기총 급강하, 가까운 로켓
   kp: 25, kd: 2.4 };
 const ACE_ARMED = { pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
 function aceTrees() {   // 떨어지기 직전 길에 걸리는 나무 수
@@ -6003,7 +6016,7 @@ function aceGunRay(L) {   // 지금 방아쇠를 당기면 총알이 어디로 �
   const vx = p.vx + Math.cos(p.th) * 640, vy = p.vy + Math.sin(p.th) * 640, V = Math.hypot(vx, vy), cx = vx / V, cy = vy / V, x0 = p.x + Math.cos(p.th) * 9, y0 = p.y + Math.sin(p.th) * 9 - 0.4;
   for (let d = 0; d < GUN_RANGE - 60; d += 3) { const x = x0 + cx * d, y = y0 + cy * d; if (y > 110) continue;
     for (const q of L) if (!(q.o && q.gHold > G.t && q.gHold < G.t + 2) && Math.abs(x - q.x - (q.vx || 0) * d / V) <= q.w / 2 + (q.o ? 1 : 0) && y >= q.y && y <= q.y + q.h) return { q, d, n: aceShade(x0, y0, x, y) };
-    if (y <= Math.max(0, gh(x))) return null; }
+    if (y <= Math.max(0, gh(x))) return { q: null, x, d, n: 0 }; }
   return null;
 }
 function aceTasks() {   // 부술 것들: 건물·포, 활주로에 대기 중인 적기, 병사
@@ -6089,14 +6102,15 @@ function acePilot(D, dt, K, auto) {
     let gT = null; if ((!aimT || !bl) && !hot) {   // 기관총으로 훑을 것: 가깝고 나무에 덜 가린 것, 한번 고르면 되도록 바꾸지 않는다
       let gs = 1e9; for (const q of live) { const dx = ahead(q.x), dy = p.y - aceGunY(q); if (dx < 70 || dx > 900 || (q.o && q.gHold > G.t && q.gHold < G.t + 2) || Math.atan2(dy, dx) > ACE.gDive || !(q.o || q.parked || rk <= 0 || aiGunOK(q.t))) continue;
         if (!(G.t < (q.shT || 0)) || q.shT > G.t + 1) { q.shN = aceShade(p.x, p.y, q.x, aceGunY(q)); q.shT = G.t + 0.2 + Math.random() * 0.1; }
-        const sc = dx + q.shN * ACE.gTree - (q === D.gun ? 140 : 0); if (sc < gs) { gs = sc; gT = q; } } }
+        const sc = dx + q.shN * (q.o ? ACE.sTree : ACE.gTree) - (q === D.gun ? 140 : 0); if (sc < gs) { gs = sc; gT = q; } } }
     D.gun = gT;
     if (aimT) {
       const tx = aimT.x + (aimT.vx || 0) * (im ? Math.min(im.t, 4) : 2), a = rel(Math.atan2(aceAimY(aimT) - p.y, tx - p.x)), er = a - bore; u = clamp(er * ACE.kp - hr * ACE.kd, -1, 1); if (lp < -0.8) u = Math.max(u, 0); busy = true;
       if (agl < Math.max(room + 25, ACE.floor + sink * 0.8)) { u = 1; D.up = G.t; }
     } else if (gT) { const gy = aceGunY(gT), ld = leadAim({ x: gT.x, y: gy + 0.4, h: gT.vx < 0 ? Math.PI : 0, v: Math.abs(gT.vx || 0) }), a = Math.max(rel(ld ? ld.ang : Math.atan2(gy - p.y, gT.x - p.x)), -ACE.gDive - 0.05); u = clamp((a - lp) * ACE.kp - hr * ACE.kd, -1, 1); if (lp < -ACE.gDive - 0.1) u = Math.max(u, 0); busy = true; if (agl < room) u = 1;
-      const ry = aceGunRay(live); if (ry && (ry.q.o || ry.q.parked || rk <= 0 || aiGunOK(ry.q.t)) && ry.n <= ACE.gCut) fire = true;
-        if (fire && ry.q.o) { const q = ry.q, n = p.gsn || 0; if (q.gS0 === undefined || n - q.gS0 > 40 || n < q.gS0) q.gS0 = n; if (n - q.gS0 >= ACE.gBst + ry.n * 2) { q.gHold = G.t + ry.d / 800 + 0.1; q.gS0 = undefined; } } }
+      const ry = aceGunRay(live); if (ry && !ry.q) { if (gT.o && G.t - (D.swT || -9) < ACE.sHold && live.some(q => q.o && Math.abs(q.x - ry.x) < ACE.sGap)) fire = true; }   // 훑는 중: 다음 병사로 옮겨 가는 동안에도 계속 쏜다
+      else if (ry && (ry.q.o || ry.q.parked || rk <= 0 || aiGunOK(ry.q.t)) && ry.n <= (ry.q.o ? ACE.sCut : ACE.gCut)) { fire = true; }
+        if (fire && ry.q && ry.q.o) { D.swT = G.t; if (ry.n) ry.q.gS0 = undefined; else { const q = ry.q, n = p.gsn || 0; if (q.gS0 === undefined || n - q.gS0 > 40 || n < q.gS0) q.gS0 = n; if (n - q.gS0 >= ACE.gBst) { q.gHold = G.t + ry.d / 800 + 0.1; q.gS0 = undefined; } } } }
     if (front && !aimT) { const f = fA || fB; alt = clamp(aceAimY(f) + Math.tan(aceClr(f, fA ? dir : -dir).a) * ACE.Fh + 40, Math.max(ACE.alt, ground + 150), ACE.hmax); } else if (rk > 0 && !aimT) { let nx = null, nxD = 1e9; for (const q of live) { const dx = ahead(q.x); if (!q.o && dx > 200 && dx < nxD) { nxD = dx; nx = q; } } if (nx) alt = clamp(Math.max(alt, nx.y + Math.tan(aceClr(nx, dir).a) * ACE.dist + 30), alt, Math.max(alt, ACE.altMax)); }   // 다음 목표를 맑은 사선으로 내려다볼 높이를 잡는다
     if (!busy) { u = clamp((alt - p.y) * 0.02 - p.vy * 0.05, -1, 1); }
     // 돌아서기: 앞에 남은 것이 없거나, 쏠 만큼 쏘고 적 사거리에 닿기 직전이면 돌아선다

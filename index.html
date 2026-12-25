@@ -3033,7 +3033,7 @@ function ftStep(dt) {
   if (S) for (let i = S.length - 1; i >= 0; i--) { const o = S[i]; o.t += dt; const u = Math.min(1, o.t / o.T), x = lerp(o.x0, o.x1, u), y = lerp(o.y0, DECK_Y, u) + o.h * 4 * u * (1 - u); o.a = Math.atan2(y - o.y, x - o.x || 0.01); o.x = x; o.y = y; o.w += dt;
       if (o.w > 0.045) { o.w = 0; if (Math.abs(x - cam.x) < VW / cam.z / 2 + 60) FX.push({ k: 'trail', x: x - Math.cos(o.a) * 5, y: y - Math.sin(o.a) * 5, vx: 0, vy: 1, life: 1.5, t: 0, s: 1.7 }); }
       if (p.mode === 'air' && Math.hypot(p.x - x, p.y - y) < 9) { ftPop(o); hurt(30, 'Hit by a giant coastal gun shell.'); continue; }
-      if (u >= 1) { S.splice(i, 1); boomFx(x, DECK_Y, 20, { air: true }); sfx('boom', { k: 'bomb', r: 30, x }); if (!m.obj && !(G.result && p.mode === 'down')) G.carrierHp = Math.max(0, G.carrierHp - FT_HP); m.fhit = (m.fhit || 0) + 1; if (Math.abs(p.x - x) < 600) { G.shk = 7; buzz([80, 40, 120], 0); } } }
+      if (u >= 1) { S.splice(i, 1); boomFx(x, DECK_Y, 20, { air: true }); sfx('boom', { k: 'bomb', r: 30, x }); if (!m.obj && !(G.result && p.mode === 'down')) { G.carrierHp = Math.max(0, G.carrierHp - FT_HP); cvHit(x, 1); } m.fhit = (m.fhit || 0) + 1; if (Math.abs(p.x - x) < 600) { G.shk = 7; buzz([80, 40, 120], 0); } } }
   if (!p.tookOff) return;
   for (const t of TARGETS) { if (t.type !== 'fort' || !t.alive) continue; t.fr = Math.max(0, t.fr - dt * 0.7); t.ft -= dt; const s = t.fs, near = Math.abs(t.x - cam.x) < VW / cam.z / 2 + 60;
     t.fo = s === 'open' ? clamp(1 - t.ft / FT_PH.open, 0, 1) : s === 'close' ? clamp(t.ft / FT_PH.close, 0, 1) : s === 'shut' ? 0 : 1; t.fe += clamp((s === 'aim' || s === 'vent' && t.ft > 1.6 ? 1 : 0) - t.fe, -dt * 0.8, dt * 0.45);
@@ -3758,7 +3758,7 @@ function subStep(dt) {
   const m = G.m; if (!m || G.scene !== 'play' && G.scene !== 'title') return; if (m.sub === undefined) { const P = G.cur && G.cur.gen && LEVEL_PLAN[G.cur.lvl]; const hp = 12 + ((G.cur && G.cur.lvl) || 1) * 0.22; m.sub = P && P.u ? { x: 0, y: SUB_DEEP, d: -1, st: 'deep', t: 8, hp, hp0: hp, tp: [], n: 0, a: 0, cd: 2, k: 0 } : null; }
   const s = m.sub; if (!s) return; const seen = Math.abs(s.x - cam.x) < VW / cam.z / 2 + 90, HX = ship.x + DECK_L / 2;
   for (let i = s.tp.length - 1; i >= 0; i--) { const o = s.tp[i]; o.x += o.d * 25 * dt; o.w += dt; if (o.w > 0.1) { o.w = 0; if (Math.abs(o.x - cam.x) < VW / cam.z / 2 + 60) FX.push({ k: 'rip', x: o.x - o.d * 5, y: 0, vx: 0, vy: 0, life: 1.6, t: 0, s: 3.4 }); }
-    if (Math.abs(o.x - HX) < DECK_L / 2 - 6) { subTpBoom(s, o); if (!G.result || p.mode !== 'down') { if (!m.obj) G.carrierHp = Math.max(0, G.carrierHp - (q => q < 10 ? 5 : q < 20 ? 6 : 7)((G.cur && G.cur.lvl) || 1)); }   /* 잠수함을 처음 만나는 초반에는 배울 시간을 더 준다 */ boomFx(o.x, DECK_Y * 0.5, 16, { air: true }); m.tpHit = (m.tpHit || 0) + 1; if (Math.abs(p.x - HX) < 500) { G.shk = 7; buzz([80, 40, 120], 0); } } else if (Math.abs(o.x - HX) > 4000) s.tp.splice(i, 1); }
+    if (Math.abs(o.x - HX) < DECK_L / 2 - 6) { subTpBoom(s, o); if (!G.result || p.mode !== 'down') { if (!m.obj) G.carrierHp = Math.max(0, G.carrierHp - (q => q < 10 ? 5 : q < 20 ? 6 : 7)((G.cur && G.cur.lvl) || 1)); }   /* 잠수함을 처음 만나는 초반에는 배울 시간을 더 준다 */ if (!m.obj) cvHit(o.x, 0.85); boomFx(o.x, DECK_Y * 0.5, 16, { air: true }); m.tpHit = (m.tpHit || 0) + 1; if (Math.abs(p.x - HX) < 500) { G.shk = 7; buzz([80, 40, 120], 0); } } else if (Math.abs(o.x - HX) > 4000) s.tp.splice(i, 1); }
   if (s.st === 'dead') { const e = G.t - s.t0; s.a = Math.min(1.05, e * 0.13); s.y = s.ld - Math.max(0, e - 2.2) * 2.6 - e * 0.4; if (seen && e < 13) { if (Math.random() < dt * 14) FX.push({ k: 'wjet', x: s.x + (Math.random() - 0.5) * 50, y: 0, vx: 0, vy: 0, life: 0.7 + Math.random() * 0.5, t: 0, s: 5 + Math.random() * 10 }); if (e < 8 && Math.random() < dt * 10 * FXQ()) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: s.x + (Math.random() - 0.5) * 16, y: 6, vx: 2, vy: 12 + Math.random() * 9, life: 2.4, t: 0, s: 3 + Math.random() * 3 }); } if (e > 22) s.st = 'gone'; return; }
   if (s.st === 'gone' || !p.tookOff) return;
   s.t -= dt; const wake = n => { if (seen && Math.random() < dt * n) FX.push({ k: 'rip', x: s.x + (Math.random() - 0.5) * SUB_L * 0.8, y: 0, vx: 0, vy: 0, life: 1.3, t: 0, s: 5 + Math.random() * 7 }); };
@@ -5009,7 +5009,7 @@ function radio(k) {
   chatPush(L[Math.floor(Math.random() * L.length)], { col: '#8fd0ff', tag: '📻' }); sfx('click');
 }
 function spawnWave(l) { const m = G.m; (m.queue = m.queue || []).push(...l); }
-function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrierHp - d); explode(ship.x + 60 + Math.random() * (DECK_L - 120), DECK_Y + 2, 18, 'none', false); G.toast = { text: 'The carrier is hit!', grade: 'brown', until: G.t + 3 }; }
+function hitCarrier(d) { if (G.sink) return; G.carrierHp = Math.max(0, G.carrierHp - d); { const x = ship.x + 60 + Math.random() * (DECK_L - 120); explode(x, DECK_Y + 2, 18, 'none', false); cvHit(x, 1); } G.toast = { text: 'The carrier is hit!', grade: 'brown', until: G.t + 3 }; }
 function hurt(d, why) {
   if (p === WP) { wingHurt(d * 0.65); return; }   // 내 비행기와 같은 피해(적 공격력 -35%)   // 적의 사격 대상이 동료기일 때
   if (p.mode !== 'air' || G.result) return; if (G.t - (G.luckT === undefined ? -9 : G.luckT) < 1.5 && G.t >= G.luckT) return; if (CHEAT.god) { if (G.t - (G.godHitT || -9) > 0.1) { G.godHitT = G.t; sfx('ehit', { x: p.x }); } return; }   // 무적: 맞아도 피해가 없다
@@ -5410,6 +5410,7 @@ function missionStep(dt) {
   G.dark = M.tint === 'night' ? clamp((m.t - 40) / 160, 0, 0.5) : M.tint === 'dusk' ? 0.1 + clamp(m.t / 600, 0, 0.2) : 0;
   soldierStep(dt); islandStep();
   if (G.tick && G.tick.length) { const T = G.tick[0]; if (T.t0 === undefined) T.t0 = G.t; if (G.t - T.t0 > 6) G.tick.shift(); }   // 속보 한 줄은 6초 동안 보인다
+  cfStep(dt);
   if (G.carrierHp < 70 && Math.abs(ship.x + DECK_L / 2 - cam.x) < VW / cam.z + DECK_L / 2 && Math.random() < dt * 6) FX.push({ k: 'smoke', x: ship.x + 40 + Math.random() * (DECK_L - 90), y: DECK_Y + 2, vx: ship.v - 6, vy: 5, life: 1.6, t: 0, s: 2 + Math.random() * 2 });
   if (p.mode === 'air' && G.t < (p.smokeT || 0) && Math.random() < dt * 20) FX.push({ k: 'trail', x: p.x - Math.cos(p.th) * 6 + (Math.random() - 0.5) * 2, y: p.y - Math.sin(p.th) * 6 + (Math.random() - 0.5), vx: p.vx * 0.3, vy: 3, life: 0.45, t: 0, s: 1.3 });   // 피격 직후 하얀 연기
   if (p.mode === 'air' && p.hp < 40 && !(p.turn > 0)) { hurtSmoke(p, p.x - Math.cos(p.th) * 4, p.y - Math.sin(p.th) * 4, p.hp < 30); if (p.hp < 30 && Math.random() < dt * 16) FX.push({ k: 'ember', x: p.x - Math.cos(p.th) * 3, y: p.y - Math.sin(p.th) * 3 + Math.random() - 0.5, vx: p.vx * 0.5 + (Math.random() - 0.5) * 12, vy: p.vy * 0.5 + (Math.random() - 0.4) * 9, life: 0.6 + Math.random() * 0.4, t: 0, s: 0.13 }); }
@@ -6830,7 +6831,7 @@ function drawFauna(c, span) {
 const TEX = {}, NZ = [];
 function nzLat(seed) { if (NZ[seed]) return NZ[seed]; const R = rngOf(seed * 7919 + 13), a = new Float32Array(4096); for (let i = 0; i < 4096; i++) a[i] = R(); return (NZ[seed] = a); }
 function nz2(L, x, y, p) {   // 이어 붙일 수 있는 부드러운 잡음 (주기 p)
-  let xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); xi = ((xi % p) + p) % p; yi = ((yi % p) + p) % p; const x1 = (xi + 1) % p, y1 = (yi + 1) % p, a = L[(yi * 64 + xi) & 4095], b = L[(yi * 64 + x1) & 4095], c = L[(y1 * 64 + xi) & 4095], d = L[(y1 * 64 + x1) & 4095]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  let xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); let x1, y1; if (p & (p - 1)) { xi = ((xi % p) + p) % p; yi = ((yi % p) + p) % p; x1 = (xi + 1) % p; y1 = (yi + 1) % p; } else { const k = p - 1; xi &= k; yi &= k; x1 = (xi + 1) & k; y1 = (yi + 1) & k; } const a = L[(yi * 64 + xi) & 4095], b = L[(yi * 64 + x1) & 4095], c = L[(y1 * 64 + xi) & 4095], d = L[(y1 * 64 + x1) & 4095]; return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function texMake(key, N, fn) {   // 256×256 질감 한 장: 높이(빛)와 색 섞기를 정하면 빛을 왼쪽 위에서 비춘다
   if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N), H = new Float32Array(N * N), C = new Array(N * N), D = im.data;
@@ -6932,7 +6933,7 @@ function seaStrip() {   // 바다 결 여덟 줄: 여러 방향 너울의 높이
   const R = rngOf(900 + b * 13), wv = []; for (let i = 0; i < 9; i++) { const kx = Math.round((2 + i * 2.6) * (R() < 0.5 ? -1 : 1) * (0.6 + R() * 0.8)), ky = 0.045 + i * 0.028 + R() * 0.03; wv.push([kx * TP / W2, ky, R() * TP, 1 / (1 + i * 0.75)]); }
     const HT = new Float32Array((hh + 2) * W2); for (let y = 0; y < hh + 2; y++) for (let x = 0; x < W2; x++) { const wx = (nz2(L, x / 64, y / 15 + b * 9, 16) - 0.5) * 3.4, wy = (nz2(L, x / 32, y / 9 + b * 5 + 40, 32) - 0.5) * 1.6; let h = 0; for (const q of wv) { const s1 = Math.sin(x * q[0] + y * q[1] * 2.2 + q[2] + wx + wy); h += (1 - Math.abs(s1)) * q[3]; } HT[y * W2 + x] = h * 0.36 + (nz2(L, x / 8, y / 2.6 + b * 7, 128) - 0.5) * 0.34; }
     for (let y = 0; y < hh; y++) { const e = Math.sin(Math.PI * (y + 0.5) / hh), fade = Math.min(1, e * 1.5); for (let x = 0; x < W2; x++) { const i = y * W2 + x, h = HT[i], dy = HT[i + W2] - h, dx = HT[y * W2 + (x + 1) % W2] - h, sl = dy * 3.4 + dx * 1.6, o = i * 4; let r, gg, bl, a;
-      const cr = clamp((h - 1.0) * 2.4, 0, 1), fo = cr * cr * clamp((nz2(L, x / 4, y / 1.6 + b * 3, 256) - 0.42) * 3.2, 0, 1) * clamp((nz2(L, x / 128, y / 30 + b * 3 + 9, 8) - 0.44) * 5, 0, 1);
+      const cr = clamp((h - 1.0) * 2.4, 0, 1), fo = cr <= 0 ? 0 : cr * cr * clamp((nz2(L, x / 4, y / 1.6 + b * 3, 256) - 0.42) * 3.2, 0, 1) * clamp((nz2(L, x / 128, y / 30 + b * 3 + 9, 8) - 0.44) * 5, 0, 1);
       if (sl > 0) { r = 168; gg = 214; bl = 232; a = Math.min(0.5, sl * 0.62); } else { r = 4; gg = 30; bl = 52; a = Math.min(0.5, -sl * 0.7); }
       if (fo > 0.05) { r += (246 - r) * fo; gg += (252 - gg) * fo; bl += (255 - bl) * fo; a = Math.max(a, fo * 0.9); }
       D[o] = r; D[o + 1] = gg; D[o + 2] = bl; D[o + 3] = a * fade * 255; } }
@@ -6980,8 +6981,9 @@ function hillPaint(g, W2, HH, N, base, sky, t, sd, X0, X1) {   // 먼 산: 골�
   for (let i = 0; i < W; i++) { const x = X0 + i / px; Y[i] = N(x) + (nz2(C, x / 2.6 + sd, 3, 64) - 0.4) * 1.5 * Math.min(1, x / 20, (W2 - x) / 20); }
   const rf = rngOf(sd * 53 + 7); for (let k = 0; k < 40 && falls.length < 2; k++) { const x = W2 * (0.15 + 0.7 * rf()), h = N(x); if (h > HH * 0.5 && N(x - 9) > h - 3 && N(x + 9) > h - 3) falls.push([x, h * 0.8, h * (0.12 + rf() * 0.15), 0.7 + rf() * 0.8]); }
   const rel = (x, y) => { const w = (nz2(A, x / 40 + sd, y / 17, 64) - 0.5) * 34 + (nz2(B, x / 60 + sd, 7, 64) - 0.5) * y * 1.5, u = 1 - Math.abs(nz2(A, (x + w) / 25, y / 42 + sd, 64) * 2 - 1), v = 1 - Math.abs(nz2(B, (x + w * 0.8) / 11, y / 13 + sd, 64) * 2 - 1); return u * 8 + v * 3.8; };
-  for (let i = 0; i < W; i++) { const x = X0 + i / px, hy = Y[i], sl = (N(x + 3) - N(x - 3)) / 6; for (let j = Math.max(0, Math.floor((top - hy) * px) - 1); j < H; j++) { const y = top - j / px, al = clamp((hy - y) * px, 0, 1); if (al <= 0) continue; const q = (j * W + i) * 4, d = rel(x + 1.2, y) - rel(x - 1.2, y), cn = nz2(C, x / 1.5, y / 1.15 + sd, 64) * 0.62 + nz2(B, x / 3.4 + 9, y / 2.6, 64) * 0.38 + (nz2(C, x / 1.5 - 0.35, y / 1.15 + sd + 0.45, 64) - nz2(C, x / 1.5 + 0.35, y / 1.15 + sd - 0.45, 64)) * -0.55; let k = 0.46 - d * 0.42 - sl * 0.22 + (cn - 0.5) * 0.62 + clamp(1 - (hy - y) / 3.5, 0, 1) * 0.22; k = clamp(k, 0, 1);
-    const hz = clamp(t * 0.86 + 0.5 * Math.pow(clamp(1 - y / (HH * 0.55), 0, 1), 1.5) * (0.75 + 0.5 * nz2(A, x / 46, y / 9 + 5, 64)), 0, 0.95); for (let c = 0; c < 3; c++) { const v = dark[c] + (lit[c] - dark[c]) * k; D[q + c] = v + (sky[c] - v) * hz; } D[q + 3] = 255 * al; } }
+  const dC = new Float32Array(H + 2), zC = new Float32Array(H + 2);   // 큰 골짜기 모양은 두 칸에 한 번만 계산한다 (눈에 띄지 않는다)
+  for (let i = 0; i < W; i++) { if (!(i & 1)) dC.fill(NaN); const x = X0 + i / px, hy = Y[i], sl = (N(x + 3) - N(x - 3)) / 6; for (let j = Math.max(0, Math.floor((top - hy) * px) - 1); j < H; j++) { const y = top - j / px, al = clamp((hy - y) * px, 0, 1); if (al <= 0) continue; const J = j & ~1; if (dC[J] !== dC[J]) { dC[J] = rel(x + 1.2, y) - rel(x - 1.2, y); zC[J] = nz2(A, x / 46, y / 9 + 5, 64); } const q = (j * W + i) * 4, d = dC[J], cn = nz2(C, x / 1.5, y / 1.15 + sd, 64) * 0.62 + nz2(B, x / 3.4 + 9, y / 2.6, 64) * 0.38 + (nz2(C, x / 1.5 - 0.35, y / 1.15 + sd + 0.45, 64) - nz2(C, x / 1.5 + 0.35, y / 1.15 + sd - 0.45, 64)) * -0.55; let k = 0.46 - d * 0.42 - sl * 0.22 + (cn - 0.5) * 0.62 + clamp(1 - (hy - y) / 3.5, 0, 1) * 0.22; k = clamp(k, 0, 1);
+    const hz = clamp(t * 0.86 + 0.5 * Math.pow(clamp(1 - y / (HH * 0.55), 0, 1), 1.5) * (0.75 + 0.5 * zC[J]), 0, 0.95); for (let c = 0; c < 3; c++) { const v = dark[c] + (lit[c] - dark[c]) * k; D[q + c] = v + (sky[c] - v) * hz; } D[q + 3] = 255 * al; } }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const h = cv.getContext('2d'); h.putImageData(im, 0, 0); h.setTransform(px, 0, 0, -px, -X0 * px, top * px); h.lineCap = 'round';
   for (const [x, y0, y1, w] of falls) { if (x < X0 - 12 || x > X1 + 12) continue; const l = h.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, 'rgba(240,248,252,0.35)'); l.addColorStop(0.2, 'rgba(244,250,254,0.8)'); l.addColorStop(1, 'rgba(236,246,252,0.35)'); h.strokeStyle = l; for (const [o, ww] of [[0, w], [w * 0.5, w * 0.4], [-w * 0.4, w * 0.3]]) { h.lineWidth = ww; h.beginPath(); h.moveTo(x + o, y0); h.quadraticCurveTo(x + o + 0.4, (y0 + y1) / 2, x + o * 1.7, y1); h.stroke(); } const m = h.createRadialGradient(x, y1, 0, x, y1, 7); m.addColorStop(0, 'rgba(240,248,252,0.6)'); m.addColorStop(1, 'rgba(240,248,252,0)'); h.fillStyle = m; h.fillRect(x - 7, y1 - 5, 14, 12); }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
@@ -9581,14 +9583,46 @@ function crewTask(m, ph) {   // 다음 할 일 목록: go 가는 곳, up 가면�
   const ok = W.filter(L => L.every(q => typeof q.go !== 'number' || (Math.abs(q.go - p.xr) > 16 && (!/nozzle|cart|rocket/.test(q.prop || '') || (q.go > p.xr) === (m.x > p.xr))))); if (p.mode === 'air') return pick(W.length ? W : [[G1(R(262, 290)), A('idle', 4)]]); if (ok.length) return pick(ok);   // 갑판에 내 비행기가 있으면 그 둘레는 피해서 일한다
   return p.xr > 246 ? [G1(R(150, 215)), A('idle', R(3, 6))] : [G1(R(266, 296)), A(pick(['idle', 'chat']), R(3, 6), { face: () => sd })];
 }
+// ───── 우리 항모의 화재와 피해 복구반 ─────
+// G.m.cf 타는 불 [{ id, x 갑판 위 자리, k 불의 세기 0~1, a 붙은 지 몇 초, s 크기 }] · G.m.cs 선체에 남은 그을음
+const CF_MAX = 3, CF_HEAL = 2, CF_WET = 0.075;
+const cfSt = m => m.act === 'spray' && Math.abs(m.v) < 0.6;
+function cvHit(wx, s) {   // 항모가 맞은 자리: 그을음이 남고 불이 붙는다 (피해는 따로 없다)
+  const m = G.m; if (!m || G.sink) return; const F = m.cf = m.cf || [], C = m.cs = m.cs || []; let x = clamp(wx - ship.x, 26, DECK_L - 26); C.push({ x, y: 7 + 5 * fhs(x), r: 9 + 5 * s, s: x }); if (C.length > 7) C.shift();
+  if (x > SVC_A - 14 && x < SVC_B + 14) x = x < SVC_C ? SVC_A - 14 : SVC_B + 14; const o = F.find(f => Math.abs(f.x - x) < 26); if (o) { o.k = 1; o.s = Math.min(1.25, o.s + 0.15); return; } if (F.length >= CF_MAX) return; m.cfN = (m.cfN || 0) + 1; F.push({ id: m.cfN, x, k: 1, a: 0, s });
+}
+function cfStep(dt) {
+  const F = G.m && G.m.cf; if (!F || !F.length) return; for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; f.a += dt; let n = 0; for (const m of CREW) if (m.cf === f.id && cfSt(m)) n++; if (f.a > 2) f.k -= dt * (0.012 + CF_WET * n + (G.cur && G.cur.rain ? 0.02 : 0)); const X = ship.x + f.x, see = Math.abs(X - cam.x) < VW / cam.z / 2 + 40;
+    if (see && Math.random() < dt * 3.2 * f.k) FX.push({ k: 'smoke', x: X + (Math.random() - 0.5) * 7, y: DECK_Y + 4, vx: ship.v - 5, vy: 6, life: 1.7, t: 0, s: 1.8 + Math.random() * 2 });
+    if (f.k <= 0.04) { F.splice(i, 1); for (const m of CREW) if (m.cf === f.id) m.cfd = 1; if (G.carrierHp > 0 && G.carrierHp < 100 && !G.sink) G.carrierHp = Math.min(100, G.carrierHp + CF_HEAL); if (see) for (let j = 0; j < 4; j++) FX.push({ k: 'smoke', x: X + (j - 1.5) * 2.5, y: DECK_Y + 1.5, vx: ship.v - 3, vy: 4 + j, life: 1.2, t: 0, s: 2.2 }); } }
+}
+const CF_TEAM = ['fire', 'hook2', 'hook1', 'swab', 'chk2', 'mech2', 'off'], CF_SVC = ['hook2', 'hook1', 'swab'];
+function cfCrew(ph) {   // 불마다 두 사람: 호스를 끌고 온 사람과 소화기를 든 사람. 비행기가 뜨고 내릴 때는 비켜 있는다
+  const F = G.m && G.m.cf || [], on = F.length && /^(work|cheer|svc)$/.test(ph), T = ph === 'svc' ? CF_SVC : CF_TEAM;
+  for (const m of CREW) if (m.cf) { const f = on && T.includes(m.id) && F.find(q => q.id === m.cf); if (!f) { const ok = m.cfd; m.cf = 0; m.cfd = 0; m.q = ok ? [{ act: 'cheer', t: 1.8 + m.r % 1 }] : []; m.st = null; } }
+  if (on) for (const f of F) for (const r of [0, 1]) if (!CREW.some(m => m.cf === f.id && m.cfr === r)) { let b = null, d = 1e9; for (const m of CREW) if (!m.cf && T.includes(m.id)) { const e = Math.abs(m.x - f.x); if (e < d) { d = e; b = m; } } if (b) { b.cf = f.id; b.cfr = r; b.q = []; b.st = null; b.wait = 0.25 + 0.3 * r; } }
+}
+function cfTask(m) {
+  const f = (G.m && G.m.cf || []).find(q => q.id === m.cf); if (!f) return [{ act: 'idle', t: 0.3 }]; const s = (f.x < 283 ? 1 : -1) * (m.cfr ? -1 : 1), w = m.cfr ? { up: 'hold', prop: 'ext' } : { up: 'drag', prop: 'nozzle', hose: 1 };
+  return [{ go: () => f.x + s * (m.cfr ? 8 : 17), run: 1, fast: 1, ...w }, { act: 'spray', t: 2.4, ...w, face: () => -s }];
+}
+function drawCfHull(c) {   // 선체의 그을음
+  const C = G.m && G.m.cs; if (!C || !C.length) return; const g = glowTex('scor', '20,16,14'); c.save(); c.beginPath(); c.rect(6, 1.5, DECK_L - 12, DECK_Y - 2.4); c.clip(); for (const q of C) { c.globalAlpha = 0.85; c.drawImage(g, q.x - q.r, q.y - q.r * 0.7, q.r * 2, q.r * 1.4); c.globalAlpha = 0.7; c.drawImage(g, q.x - q.r * 0.45 + 3 * (fhs(q.s) - 0.5), q.y, q.r * 0.9, DECK_Y); } c.restore();
+}
+function drawCf(c) {   // 갑판 가장자리에서 타오르는 불과 물줄기
+  const F = G.m && G.m.cf; if (!F || !F.length) return; for (const f of F) { const k = Math.sqrt(clamp(f.k, 0, 1)) * clamp(f.a / 0.8, 0, 1) * f.s; for (const [o, w, h] of [[-4.2, 3.6, 6], [3.8, 3.2, 5.4], [0, 5, 9]]) flame(c, f.x + o * k, DECK_Y - 2.6, w * k, h * k, f.id * 3 + o); }
+  c.lineCap = 'round'; for (const m of CREW) { if (!m.cf || m.cfr || !cfSt(m) || !m.hN) continue; const f = F.find(q => q.id === m.cf); if (!f) continue; const x0 = m.x + (m.hN[0] + 0.5) * m.S * m.dir, y0 = DECK_Y + (m.hN[1] + 0.3) * m.S, x1 = f.x + Math.sin(G.t * 1.7) * 2.4, y1 = DECK_Y - 0.6, mx = (x0 + x1) / 2, my = y0 + 6.5, P = u => [(1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * mx + u * u * x1, (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * my + u * u * y1];
+    c.strokeStyle = 'rgba(208,232,246,0.72)'; c.lineWidth = 0.95; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 0.36; c.stroke(); c.fillStyle = 'rgba(236,247,253,0.75)'; for (let i = 0; i < 12; i++) { const u = (G.t * 1.9 + i / 12) % 1, q = P(u), h = fhs(i * 7.7); c.beginPath(); c.arc(q[0], q[1] - 0.3 * u + (h - 0.5) * 2 * u, 0.16 + 0.4 * u * h, 0, 7); c.fill(); }
+    for (let i = 0; i < 6; i++) { const u = (G.t * 0.9 + i / 6) % 1; c.globalAlpha = 0.42 * (1 - u); c.beginPath(); c.arc(x1 + (fhs(i * 3.3) - 0.5) * 6, y1 + 0.8 + u * 7, 0.8 + 2 * u, 0, 7); c.fill(); } c.globalAlpha = 1; } c.lineCap = 'butt';
+}
 function crewStep() {
   if (!CREW.length) crewInit(); const dt = clamp(G.t - CRS.t, 0, 0.05); CRS.t = G.t; if (G.t < 0.2) { crewInit(); }
   let ph = crewPhase(); if (/prep|launch|recv|lift/.test(ph)) ph = 'work'; const chg = ph !== CRS.ph, was = CRS.ph; if (chg) { CRS.ph = ph; }
-  const wash = (p.mode === 'deck' || p.mode === 'taxi') ? clamp(p.thr || 0, 0, 1) : 0;
+  cfCrew(ph); const wash = (p.mode === 'deck' || p.mode === 'taxi') ? clamp(p.thr || 0, 0, 1) : 0;
   for (const m of CREW) {
     if (m.id === 'dir') { crewDir(m, dt); continue; }
     if (chg && (ph !== 'work' || was === 'svc')) { m.q = []; m.st = null; m.wait = 0.05 + (m.r % 1) * 0.45; }
-    if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.hx = q.hx; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
+    if (m.wait > 0) { m.wait -= dt; } else if (!m.st) { if (!m.q.length) m.q = m.cf ? cfTask(m) : crewTask(m, ph); m.st = m.q.shift(); const q = m.st; m.prop = q.prop || (q.ride || m.id === 'mule' ? 'mule' : ''); m.prop2 = q.prop2 || ''; m.up = q.up || ''; m.hose = q.hose; m.hx = q.hx; m.ride = m.id === 'mule'; m.tow = m.id === 'mule'; if (q.act) { m.act = q.act; m.at = G.t; m.until = G.t + q.t; } else if (m.ride) { m.act = 'sit'; m.at = G.t; } }
     const q = m.st; let tv = 0;
     if (q && q.go !== undefined) { const tx = clamp(typeof q.go === 'function' ? q.go() : q.go, 6, DECK_L - 6), d = tx - m.x, far = Math.abs(d), hurry = far > 16 && ph !== 'work'; if (far < 0.35 + Math.abs(m.v) * 0.04) { m.st = null; tv = 0; } else { const top = q.slow ? 1.7 : m.ride ? 8 : q.run || hurry ? clamp(5 + far * 0.7, 6.5, q.fast ? 23 : 14.5) : q.up === 'push' || q.up === 'drag' ? 3.1 : 3.5 + (m.r % 1) * 0.5; tv = Math.sign(d) * Math.min(top, 0.9 + far * 2.2); } }
     else if (q && G.t >= m.until) m.st = null;
@@ -9680,7 +9714,7 @@ function drawShip0(front) {
   { const half = VW / cam.z / 2; if (ship.x + DECK_L + 60 < cam.x - half || ship.x - 320 > cam.x + half) return; }   // 화면 밖이면 그리지 않는다
   const su = sinkProg(); if (su >= 1) return;   // 완전히 가라앉았다
   const sinkDy = -SINK_DEPTH * Math.pow(su, 1.5) + shipBob, tilt = 0.1 * clamp(su * 1.6, 0, 1);
-  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCrew(c, 1); }); return; }
+  if (front) { world(ship.x, sinkDy, () => { if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); } drawCf(c); drawCrew(c, 1); }); return; }
   if (!su && sy(0) < H + OY) world(ship.x, 0, () => {   // 물에 비친 선체와 흘수선 그늘
     const h = 15, k = 0.5; c.save(); c.beginPath(); c.rect(-20, -h, DECK_L + 60, h); c.clip(); c.save(); c.globalAlpha = 0.3; c.translate(Math.sin(G.t * 1.1) * 0.3, -shipBob * k); c.scale(1, -k); carrierBody(c); c.restore();
     c.scale(1, -k); const g = c.createLinearGradient(0, 0, 0, h / k * 0.9); g.addColorStop(0, 'rgba(6,20,32,0.66)'); g.addColorStop(0.14, 'rgba(6,24,38,0.36)'); g.addColorStop(1, 'rgba(6,24,38,0)'); c.fillStyle = g; cvHull(c); c.fill(); c.restore();
@@ -9688,7 +9722,7 @@ function drawShip0(front) {
   c.save(); c.beginPath(); c.rect(-OX - 20, -OY - 60, VW + 40, sy(0) + OY + 60); c.clip();   // 수면 아래는 보이지 않는다: 배가 출렁여도 물은 그대로 있다
   world(ship.x, sinkDy, () => {
     if (su > 0) { c.translate(DECK_L / 2, 10); c.rotate(tilt); c.translate(-DECK_L / 2, -10); }   // 이물이 들리며 기운다
-    carrierBody(c);
+    carrierBody(c); drawCfHull(c);
     [ZONE_A, ZONE_B].forEach((x, i) => { const d = i ? -1 : 1, T = G.t * 7 + i * 2, f = (u, v) => [x + d * (0.1 + u * 3), DECK_Y + 2.5 + v * (1 - u * 0.12) + Math.sin(u * 6 - T) * 0.26 * u - u * u * 0.18]; c.fillStyle = '#8b949c'; c.fillRect(x - 0.13, DECK_Y, 0.26, 4.1); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(x - 0.09, DECK_Y, 0.07, 4.1); c.fillStyle = '#d8b23a'; c.beginPath(); c.arc(x, DECK_Y + 4.2, 0.2, 0, 7); c.fill(); c.fillStyle = '#4a525a'; c.fillRect(x - 0.45, DECK_Y, 0.9, 0.25); for (let k = 0; k < 9; k++) { const a = k / 9, b = (k + 1.15) / 9, q = [f(a, 1.45), f(b, 1.45), f(b, 0), f(a, 0)], e = Math.cos(a * 6 - T) * a; c.fillStyle = (k >> 1) % 2 && k > 5 ? cRgb(cMix([30, 28, 24], [70, 66, 58], 0.5 + e * 0.5), 1) : cRgb(cMix([196, 138, 6], [255, 214, 70], 0.55 + e * 0.45), 1); c.beginPath(); q.forEach(z => c.lineTo(z[0], z[1])); c.closePath(); c.fill(); } });   // 경계 표지
     c.strokeStyle = 'rgba(36,44,56,0.9)'; c.lineWidth = 0.18;
     for (let x = 2; x < DECK_L + 2; x += 9) { if (x > ZONE_A - 1 && x < ZONE_B + 1) continue; c.beginPath(); c.moveTo(x, DECK_Y); c.lineTo(x, DECK_Y + 1); c.stroke(); }   // 안전망 지지대
@@ -10111,7 +10145,7 @@ function d3Crew(m, y) {   // 갑판원 하나: 작업복 색, 걷는 다리
   c.strokeStyle = C[0]; c.lineWidth = Math.max(1, H * 0.25); c.beginPath(); c.moveTo(q[0], q[1] - H * 0.52); c.lineTo(q[0], q[1] - H * 0.72); c.stroke(); c.lineWidth = Math.max(0.7, H * 0.09); c.beginPath(); c.moveTo(q[0] - H * 0.17, q[1] - H * 0.44); c.lineTo(q[0] - H * 0.1, q[1] - H * 0.76); c.lineTo(q[0] + H * 0.1, q[1] - H * 0.76); c.lineTo(q[0] + H * 0.2, q[1] - H * 0.5); c.stroke(); c.fillStyle = C[1]; c.beginPath(); c.arc(q[0], q[1] - H * 0.92, Math.max(0.8, H * 0.105), 0, 7); c.fill(); c.fillStyle = '#d8a27c'; c.fillRect(q[0] - H * 0.06, q[1] - H * 0.92, H * 0.12, H * 0.07);
 }
 function d3Mine(D) {   // 우리 항공모함
-  const x0 = ship.x + D / 2, h = D / 2 + 2, y = DECK_Y, A = []; d3Foam(x0, h * 1.02, 32, 0.34); d3Hull(x0, 1, h, 17, -1, y - 3, [112, 126, 140], [80, 90, 100]); d3Hull(x0, 1, h, 23, y - 3, y, [84, 96, 110], [74, 92, 114], 1); d3Deck(u => x0 + u, y + 0.1, h, 23, 1, 3, '20,30,44', 0.26); const Q = (a, b, z0, z1, c) => { for (let u = a; u < b; u += 52) { const V = [d3P(u, y + 0.2, z0), d3P(u, y + 0.2, z1), d3P(Math.min(b, u + 52), y + 0.2, z1), d3P(Math.min(b, u + 52), y + 0.2, z0)]; d3Poly(V, d3C(c, 1, V[0][2])); } }; for (let u = 18; u < D - 20; u += 24) Q(ship.x + u, ship.x + u + 12, -0.6, 0.6, [236, 240, 244]); for (const z of [-15, 15]) Q(ship.x + 14, ship.x + D - 14, z - 0.35, z + 0.35, [214, 220, 226]);
+  const x0 = ship.x + D / 2, h = D / 2 + 2, y = DECK_Y, A = []; for (const f of G.m && G.m.cf || []) A.push([ship.x + f.x, y + 4, -20, 0, () => { for (const o of [-3, 3]) d3Img(glowTex('glO', '255,150,60'), ship.x + f.x + o, y + 3, -21, 7 * f.k * f.s + 1.5 * Math.sin(G.t * 9 + o), 0.85); }]); d3Foam(x0, h * 1.02, 32, 0.34); d3Hull(x0, 1, h, 17, -1, y - 3, [112, 126, 140], [80, 90, 100]); d3Hull(x0, 1, h, 23, y - 3, y, [84, 96, 110], [74, 92, 114], 1); d3Deck(u => x0 + u, y + 0.1, h, 23, 1, 3, '20,30,44', 0.26); const Q = (a, b, z0, z1, c) => { for (let u = a; u < b; u += 52) { const V = [d3P(u, y + 0.2, z0), d3P(u, y + 0.2, z1), d3P(Math.min(b, u + 52), y + 0.2, z1), d3P(Math.min(b, u + 52), y + 0.2, z0)]; d3Poly(V, d3C(c, 1, V[0][2])); } }; for (let u = 18; u < D - 20; u += 24) Q(ship.x + u, ship.x + u + 12, -0.6, 0.6, [236, 240, 244]); for (const z of [-15, 15]) Q(ship.x + 14, ship.x + D - 14, z - 0.35, z + 0.35, [214, 220, 226]);
   if (D3.x > ship.x - 420 && D3.x < ship.x + D + 420) { for (let u = 40; u < SVC_A - 20; u += 26) d3Ln([ship.x + u, y + 0.5, -13], [ship.x + u, y + 0.5, 13], 0.1, [30, 36, 44]); for (let i = 0; i < 10; i++) { Q(ship.x + SVC_A - 3, ship.x + SVC_A, -14 + i * 2.8, -12.6 + i * 2.8, [240, 196, 60]); Q(ship.x + SVC_B, ship.x + SVC_B + 3, -14 + i * 2.8, -12.6 + i * 2.8, [240, 196, 60]); } for (let i = 0; i < Math.min(2, Math.max(0, G.lives - 1)); i++) { const X = ship.x + 224 - i * 15; A.push([X, y, 15, 0, () => { d3Poly([d3P(X - 6, y + 0.15, 9), d3P(X - 6, y + 0.15, 21), d3P(X + 5, y + 0.15, 21), d3P(X + 5, y + 0.15, 9)], 'rgba(8,14,24,0.3)'); d3Plane(X, y + 2.9, 15, [1, 0, 0], [0, 0, 1], 0, false, 0.74, true); }]); } for (const m of CREW) if (Math.abs(m.x + ship.x - D3.x) < 330) A.push([m.x + ship.x, y, 0, 0, () => d3Crew(m, y + 0.2)]); } Q(ship.x + SVC_A, ship.x + SVC_B, -15, -14, [94, 214, 124]); Q(ship.x + SVC_A, ship.x + SVC_B, 14, 15, [94, 214, 124]); const ix = ship.x + ISL_DX + 26; A.push([ix, y, 19, 0, () => d3Isle(ix, y)]); d3Sort(A);
 }
 function d3Unit(t) {   // 섬의 시설 하나

@@ -6641,7 +6641,8 @@ function drawWing(c) {
   const w = WG; if (!w || G.scene !== 'play' || w.st === 'gone') return;
   if (w.st === 'hangar') return;
   const onDeck = w.st === 'tflip' || w.st === 'roll' || w.st === 'rollout' || w.st === 'taxi' || w.st === 'eup' || w.st === 'edown', low = w.st === 'final' || w.st === 'app' || onDeck;
-  world(w.x, w.y, () => { if (w.turn > 0) { const f = clamp(1 - w.turn / TURN_T, 0, 1), ph = (w.s0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((w.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f), false); return; } c.rotate(w.h); c.scale(1, w.s === -1 ? -1 : 1); drawPlane({ gear: low && (onDeck || w.st === 'final'), flaps: w.st === 'final' || onDeck, hook: w.st === 'final' || w.st === 'rollout', thr: onDeck && w.st === 'park' ? 0 : 1 }); });
+  gearStep(w, low && (onDeck || w.st === 'final'), !onDeck, clamp(G.t - (w.gkT || 0), 0, 0.1)); w.gkT = G.t;
+  world(w.x, w.y, () => { if (w.turn > 0) { const f = clamp(1 - w.turn / TURN_T, 0, 1), ph = (w.s0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((w.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f), gearK(w)); return; } c.rotate(w.h); c.scale(1, w.s === -1 ? -1 : 1); drawPlane({ gear: gearK(w), flaps: gearK(w), hook: w.st === 'final' || w.st === 'rollout', thr: onDeck && w.st === 'park' ? 0 : 1 }); });
   const X = sx(w.x), Y = sy(w.y) - 30;
   { c.save(); c.font = '700 12px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.fillStyle = '#9fd8ff'; c.strokeText('Wingman', X, Y); c.fillText('Wingman', X, Y);
     // 장착 무기: 기관총·로켓·어뢰를 그림과 남은 수로 (다 쓴 무기는 흐리게)
@@ -6665,7 +6666,7 @@ function update(dt) {
   if (G.scene === 'play' && CHEAT.ammo) cheatAmmo();   // 치트: 무기 무제한
   G.t += dt; shipBob = 3.5 * Math.sin(G.t * 0.7) * (1 - clamp(sinkProg() * 2, 0, 1)); DECK_Y = DECK_Y0 + shipBob;   // 항모가 파도에 따라 느리게 위아래로 출렁인다 (최고점과 최저점 차이 7 m)
   if (ship.x < G.holdX) ship.x += ship.v * dt;   // 섬에 너무 가까워지면 항모는 그 자리에 머문다
-  if (!G.manual) autoFly(dt); p.flaps = p.gear;
+  if (!G.manual) autoFly(dt); p.flaps = p.gear; gearStep(p, p.gear, p.mode === 'air' || p.mode === 'fall', dt);
   if (p.mode === 'deck') deckStep(dt);
   else if (p.mode === 'air') { airStep(dt); checkContact(); }
   else if (p.mode === 'taxi') taxiStep(dt);
@@ -6843,22 +6844,24 @@ const hcStar = (u, v, r) => {   // 미 해군 표지: 흰 별과 양옆 막대
   const d = Math.hypot(u, v); if (d > r) return false; const a = Math.abs(((Math.atan2(u, v) / 1.256637 + 10.5) % 1) - 0.5) * 1.256637; return d * (Math.cos(a) * 0.309 + Math.sin(a) * 0.951) < r * 0.309;
 };
 function hcRender(yaw, bank, o, S, cv) {   // 모형을 작은 화면에 그린다 (깊이 비교 방식). 돌려주는 것: { cv, x, y, w, h } (m)
-  const M = HCM, V = M.V, nv = V.length / 3, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), pc = Math.cos(o.pitch || 0), ps = Math.sin(o.pitch || 0), EL = o.gear ? 0 : HC_EL, ce = Math.cos(EL), se = Math.sin(EL);
+  const M = HCM, V = M.V, nv = V.length / 3, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), pc = Math.cos(o.pitch || 0), ps = Math.sin(o.pitch || 0), GK = +(o.gear || 0), EL = HC_EL * (1 - GK), ce = Math.cos(EL), se = Math.sin(EL);
   const rot = (x, y, z, q, i) => { const a = x * pc - y * ps, b = x * ps + y * pc, y1 = b * cb - z * sb, z1 = b * sb + z * cb, X = a * cy + z1 * sn, Z = -a * sn + z1 * cy; q[i] = X; q[i + 1] = y1 * ce - Z * se; q[i + 2] = y1 * se + Z * ce; };
-  const show = g => g === 0 || g === 3 || (g === 1 ? o.gear : o.blades), P = new Float32Array(nv * 3), PF = o.fold ? new Float32Array(nv * 3) : P;
+  const show = g => g === 0 || g === 3 || (g === 1 ? o.gear : o.blades), P = new Float32Array(nv * 3), PF = o.fold ? new Float32Array(nv * 3) : P, PG = GK > 0 && GK < 1 ? new Float32Array(nv * 3) : P;
   for (let i = 0; i < nv; i++) rot(V[i * 3], V[i * 3 + 1], V[i * 3 + 2], P, i * 3);
   if (o.fold) for (let i = 0; i < nv; i++) { const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = Math.sign(z); if (Math.abs(z) >= HC_HZ - 0.01) rot(-0.3 - (Math.abs(z) - HC_HZ), -(x - 1.7) + 0.25, m * (HC_HZ - 0.7 + y + 0.9), PF, i * 3); }   // 헬캣식 접기: 앞전을 아래로 비틀어 뒤로 접는다
+  const ga = (1 - GK) * Math.PI / 2, gc = Math.cos(ga), gs = Math.sin(ga), gv = (x, y, z, m) => m ? [(x * gc - z * m * gs) * gc + y * gs, y * gc - (x * gc - z * m * gs) * gs, z * gc + x * m * gs] : [x * gc - y * gs, y * gc + x * gs, z];   // 주바퀴: 다리를 90도 비틀며 뒤로 접어 날개 속에 납작하게 넣는다. 꼬리바퀴(m = 0): 앞으로 접어 올린다
+  if (PG !== P) { const gd = new Uint8Array(nv); for (let t = 0; t < M.n; t++) if (M.G[t] >> 4 === 1) for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k]; if (gd[i]) continue; gd[i] = 1; const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = x > 0 ? Math.sign(z) : 0, hx = m ? 3.75 : -7.9, hy = m ? -0.85 : -0.1, q = gv(x - hx, y - hy, z - m * 3.45, m); rot(q[0] + hx, q[1] + hy, q[2] + m * 3.45, PG, i * 3); } }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (let t = 0; t < M.n; t++) { const g = M.G[t] >> 4; if (!show(g)) continue; const Q = g === 3 ? PF : P; for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k] * 3; if (Q[i] < x0) x0 = Q[i]; if (Q[i] > x1) x1 = Q[i]; if (Q[i + 1] < y0) y0 = Q[i + 1]; if (Q[i + 1] > y1) y1 = Q[i + 1]; } }
+  for (let t = 0; t < M.n; t++) { const g = M.G[t] >> 4; if (!show(g)) continue; const Q = g === 3 ? PF : g === 1 ? PG : P; for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k] * 3; if (Q[i] < x0) x0 = Q[i]; if (Q[i] > x1) x1 = Q[i]; if (Q[i + 1] < y0) y0 = Q[i + 1]; if (Q[i + 1] > y1) y1 = Q[i + 1]; } }
   x0 -= 2 / S; y0 -= 2 / S; const w = Math.ceil((x1 - x0) * S) + 3, h = Math.ceil((y1 - y0) * S) + 3;
   if (cv.width < w || cv.height < h || cv.fit) { cv.width = cv.fit ? w : Math.max(w, cv.width); cv.height = cv.fit ? h : Math.max(h, cv.height); }
   const c = cv.getContext('2d', { willReadFrequently: true }), im = c.createImageData(w, h), D = im.data; if (hcZ.length < w * h) hcZ = new Float32Array(w * h); hcZ.fill(-1e9, 0, w * h);
   const nn = new Float32Array(3), NR = new Float32Array(9), rn = (x, y, z, i) => { rot(x, y, z, nn, 0); NR[i] = nn[0]; NR[i + 1] = nn[1]; NR[i + 2] = nn[2]; };
   for (let t = 0; t < M.n; t++) {
-    const g = M.G[t] >> 4, mt = M.G[t] & 15; if (!show(g)) continue; const Q = g === 3 ? PF : P, a = M.X[t * 3] * 3, b = M.X[t * 3 + 1] * 3, d = M.X[t * 3 + 2] * 3;
+    const g = M.G[t] >> 4, mt = M.G[t] & 15; if (!show(g)) continue; const Q = g === 3 ? PF : g === 1 ? PG : P, a = M.X[t * 3] * 3, b = M.X[t * 3 + 1] * 3, d = M.X[t * 3 + 2] * 3;
     const ax = (Q[a] - x0) * S, ay = (Q[a + 1] - y0) * S, bx = (Q[b] - x0) * S - ax, by = (Q[b + 1] - y0) * S - ay, dx = (Q[d] - x0) * S - ax, dy = (Q[d + 1] - y0) * S - ay, A = bx * dy - dx * by; if (o.fold ? Math.abs(A) < 1e-4 : A < 1e-4) continue;   // 뒤를 보는 면은 건너뛴다
     const r0 = Math.max(0, Math.ceil(ay + Math.min(0, by, dy))), r1 = Math.min(h - 1, Math.floor(ay + Math.max(0, by, dy))), c0 = Math.max(0, Math.ceil(ax + Math.min(0, bx, dx))), c1 = Math.min(w - 1, Math.floor(ax + Math.max(0, bx, dx))); if (r0 > r1 || c0 > c1) continue;
-    for (let k = 0; k < 3; k++) { let nx = M.N[t * 9 + k * 3], ny = M.N[t * 9 + k * 3 + 1], nz = M.N[t * 9 + k * 3 + 2]; if (g === 3 && o.fold) { const m = Math.sign(V[a + 2]), q = nx; nx = -nz * m; nz = ny * m; ny = -q; } rn(nx, ny, nz, k * 3); }
+    for (let k = 0; k < 3; k++) { let nx = M.N[t * 9 + k * 3], ny = M.N[t * 9 + k * 3 + 1], nz = M.N[t * 9 + k * 3 + 2]; if (g === 3 && o.fold) { const m = Math.sign(V[a + 2]), q = nx; nx = -nz * m; nz = ny * m; ny = -q; } else if (g === 1 && PG !== P) [nx, ny, nz] = gv(nx, ny, nz, V[a] > 0 ? Math.sign(V[a + 2]) : 0); rn(nx, ny, nz, k * 3); }
     const B = mt === 0 && S <= 16 ? HC_FAR : HC_COL[mt], gl = mt === 1 ? 0.75 : mt === 0 ? 0.38 : mt === 5 ? 0.4 : 0.08, sg = mt !== 0 ? 0 : g === 3 ? 2 : 1, za = Q[a + 2], zb = Q[b + 2] - za, zd = Q[d + 2] - za;
     for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
       const ex = q - ax, ey = r - ay, u = (ex * dy - dx * ey) / A, v = (bx * ey - ex * by) / A; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
@@ -6875,21 +6878,26 @@ function hcRender(yaw, bank, o, S, cv) {   // 모형을 작은 화면에 그린�
 }
 const hcPx = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b); };   // 지금 화면에서 1 m가 몇 픽셀인지
 const hcBlit = (c, q) => { c.imageSmoothingEnabled = true; c.drawImage(q.cv, 0, 0, q.pw, q.ph, q.x, q.y, q.w, q.h); };
+let hcTmp2 = null;
 function hcStill(yaw, o, px) {   // 자세가 정해진 그림은 한 번만 그려 두고 다시 쓴다
+  if (o.gear > 0 && o.gear < 1) return hcRender(yaw, 0, o, clamp(px * 1.5, 10, 40), hcTmp2 = hcTmp2 || document.createElement('canvas'));   // 바퀴가 움직이는 동안만 매번 새로 그린다
   const S = [16, 26, 40, 60].find(s => s >= px * 1.5) || 60, k = [yaw.toFixed(3), +!!o.gear, +!!o.blades, +!!o.fold, S].join(); let q = hcCache.get(k);
   if (!q) { const cv = document.createElement('canvas'); cv.fit = true; q = hcRender(yaw, 0, o, S, cv); if (hcCache.size > 11) hcCache.delete(hcCache.keys().next().value); hcCache.set(k, q); } return q;
 }
+const GEAR_T = 1.7;   // 바퀴를 접거나 펴는 데 걸리는 시간(초)
+function gearStep(o, down, fly, dt) { const g = down ? 1 : 0; o.gk = o.gk === undefined || !fly ? g : clamp(o.gk + Math.sign(g - o.gk) * Math.min(Math.abs(g - o.gk), dt / GEAR_T), 0, 1); }   // 그림에만 쓴다: 비행 성능은 p.gear 로 계산한다
+const gearK = o => { const k = o.gk === undefined ? +!!o.gear : o.gk; return k * k * (3 - 2 * k); };   // 0 다 접힘 ~ 1 다 펴짐
 function hcSide(o) {   // 옆모습
   const c = ctx, thr = o.thr || 0, spin = thr > 0.02;
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-6, -0.7); c.lineTo(-8.2, -2.35); c.lineTo(-7.7, -2.5); c.stroke(); }
   hcBlit(c, hcStill(0, { gear: o.gear, blades: !spin }, hcPx(c)));
-  if (o.flaps) { c.fillStyle = '#1d3a66'; c.save(); c.translate(-0.7, -1.2); c.rotate(0.6); c.fillRect(-1.6, -0.2, 1.8, 0.34); c.restore(); }
+  if (o.flaps) { c.fillStyle = '#1d3a66'; c.save(); c.translate(-0.7, -1.2); c.rotate(0.6 * o.flaps); c.fillRect(-1.6, -0.2, 1.8, 0.34); c.restore(); }
   if (spin) { c.fillStyle = 'rgba(230,235,240,' + (0.16 + 0.18 * thr) + ')'; c.beginPath(); c.ellipse(8.75, 0, 0.4, 3.7, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,' + (0.25 + 0.2 * thr) + ')'; c.lineWidth = 0.18; c.stroke(); }
 }
 function hcTurn(yaw, bank, gear, opt) {   // 돌거나 기울 때, 갑판에 접어 세워 둘 때
   const c = ctx, px = hcPx(c), parked = opt && opt.parked, o = { gear, blades: parked, fold: opt && opt.fold, pitch: opt && opt.pitch ? 0.2 : parked ? 0.2 : 0 };
   if (parked) { hcBlit(c, hcStill(yaw, o, px)); return; }
-  const fx = Math.cos(yaw) * Math.cos(o.pitch), fy = Math.sin(o.pitch) * Math.cos(bank), fz = -Math.sin(yaw), disc = () => { c.save(); c.translate(fx * 8.75, fy * 8.75 * Math.cos(gear ? 0 : HC_EL) - fz * 8.75 * Math.sin(gear ? 0 : HC_EL)); c.fillStyle = 'rgba(230,235,240,0.32)'; c.beginPath(); c.ellipse(0, 0, Math.max(0.35, Math.abs(fz) * 3.7), 3.7, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,0.4)'; c.lineWidth = 0.18; c.stroke(); c.restore(); };
+  const fx = Math.cos(yaw) * Math.cos(o.pitch), fy = Math.sin(o.pitch) * Math.cos(bank), fz = -Math.sin(yaw), disc = () => { c.save(); c.translate(fx * 8.75, fy * 8.75 * Math.cos(HC_EL * (1 - (gear || 0))) - fz * 8.75 * Math.sin(HC_EL * (1 - (gear || 0)))); c.fillStyle = 'rgba(230,235,240,0.32)'; c.beginPath(); c.ellipse(0, 0, Math.max(0.35, Math.abs(fz) * 3.7), 3.7, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,0.4)'; c.lineWidth = 0.18; c.stroke(); c.restore(); };
   if (fz < 0) disc();
   hcTmp = hcTmp || document.createElement('canvas'); hcBlit(c, hcRender(yaw, bank, o, clamp(px * 1.4, 10, 30), hcTmp));
   if (fz >= 0) disc();
@@ -6899,9 +6907,10 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
   if (HCM && P === PAL_F6F) { hcSide(o); return; }   // 헬캣은 입체 모형으로 그린다 (다른 기체는 예전 그림)
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-5.5, -0.8); c.lineTo(-7.5, -2.95); c.lineTo(-7.0, -3.05); c.stroke(); }
   if (o.gear) {
-    c.strokeStyle = '#9aa3ad'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(1.8, -1.6); c.lineTo(2.3, -2.5); c.stroke();
-    c.fillStyle = '#222'; c.beginPath(); c.arc(2.3, -2.45, 0.75, 0, 7); c.fill();
-    c.beginPath(); c.arc(-7.6, -1.2, 0.4, 0, 7); c.fill();
+    const u = 1 - o.gear, a = u * Math.PI / 2, wx = 1.8 + 0.5 * Math.cos(a) - 0.85 * Math.sin(a), wy = -1.6 + u * 0.9 - 0.85 * Math.cos(a) - 0.5 * Math.sin(a);   // 뒤로 접히며 바퀴가 납작하게 눕는다
+    c.strokeStyle = '#9aa3ad'; c.lineWidth = 0.4; c.beginPath(); c.moveTo(1.8, -1.6 + u * 0.9); c.lineTo(wx, wy); c.stroke();
+    c.fillStyle = '#222'; c.beginPath(); c.ellipse(wx, wy, 0.75, 0.75 - 0.5 * u, 0, 0, 7); c.fill();
+    c.beginPath(); c.arc(-7.6, -1.2 + u * 1.2, 0.4, 0, 7); c.fill();
   }
   c.save(); c.scale(1, 0.8);   // 슬림한 기체
   c.fillStyle = P.tail; c.beginPath(); c.moveTo(-6.2, 1.2); c.lineTo(-9.3, 5.2); c.lineTo(-10.2, 5.2); c.lineTo(-9.6, 0.8); c.closePath(); c.fill();   // 꼬리날개
@@ -6966,9 +6975,10 @@ function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각�
     else if (topSeen) ring(0.5, -0.38, 7.4 * m, 1.3, 'xz', '#f4f6f8');   // 적기는 위·아래 모두 붉은 히노마루
   });
   poly([[-6.2, 1.2, 0], [-9.3, 5.2, 0], [-10.2, 5.2, 0], [-9.6, 0.8, 0]], pal.tail);
-  if (gear) {   // 내려와 있는 바퀴
-    [2.7, -2.7].forEach(z => { poly([[1.6, -0.8, z], [2.1, -0.8, z], [2.5, -2.5, z], [2.1, -2.5, z]], '#9aa3ad'); ball(2.3, -2.5, 0.8, '#222', false, z); });
-    ball(-7.6, -1.2, 0.42, '#222');
+  if (gear) {   // 내려와 있는 바퀴 (gear: 0 접힘 ~ 1 펴짐)
+    const GU = 1 - gear, GC = Math.cos(GU * Math.PI / 2), GS = Math.sin(GU * Math.PI / 2);
+    [2.7, -2.7].forEach(z => { const g = (x, y) => [1.85 + (x - 1.85) * GC + (y + 0.8) * GS, -0.8 + (y + 0.8) * GC - (x - 1.85) * GS, z], w = g(2.3, -2.5); poly([g(1.6, -0.8), g(2.1, -0.8), g(2.5, -2.5), g(2.1, -2.5)], '#9aa3ad'); ball(w[0], w[1], 0.8 - 0.4 * GU, '#222', false, z); });
+    ball(-7.6, -1.2 + GU * 1.1, 0.42, '#222');
   }
   if (!(opt && opt.parked)) ring(9.1, 0, 0, 3.6, 'yz', 'rgba(230,235,240,0.38)');
   parts.sort((a, b) => a.d - b.d).forEach(q => q.f());
@@ -7290,7 +7300,7 @@ function drawClouds(c) {
   const d = G.pCloud || 0;
   if (d > 0.05 && p.mode === 'air') {   // 구름 속: 화면이 뿌옇게, 내 비행기는 흐리게 다시 그린다
     c.fillStyle = (tint === 'night' ? 'rgba(70,80,100,' : 'rgba(232,238,245,') + (0.42 * Math.min(1, d)) + ')'; c.fillRect(-OX, -OY, VW, VH);
-    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.6; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); c.globalAlpha = 1; });
+    if (!(p.turn > 0)) world(p.x, p.y, () => { c.globalAlpha = 0.6; c.rotate(p.th); c.scale(1, p.s); drawPlane({ gear: gearK(p), flaps: gearK(p), hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); c.globalAlpha = 1; });
   }
 }
 function drawWorld() {
@@ -7334,7 +7344,7 @@ function drawWorld() {
       }
       else if (p.turn > 0) {
         const f = clamp(1 - p.turn / TURN_T, 0, 1);
-        { const ph = (p.v0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((p.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f) * 1.0, p.gear, myPal()); }   // 기울어진 채 돌면 기수가 위·아래를 향한 채로 돈다
+        { const ph = (p.v0 > 0 ? 0 : Math.PI) + Math.PI * f; c.rotate((p.tp || 0) * Math.cos(ph)); drawPlane3D(ph, Math.sin(Math.PI * f) * 1.0, gearK(p), myPal()); }   // 기울어진 채 돌면 기수가 위·아래를 향한 채로 돈다
       } else {
         let jit = 0, roll = 0;
         if (p.mode === 'air' && !G.paused) {
@@ -7345,8 +7355,8 @@ function drawWorld() {
           if (G.t < (p.rollEnd || 0)) { const k = (p.rollEnd - G.t) / 0.55; roll = Math.PI * k * k * (3 - 2 * k) / 1; }   // 이멜만: 뒤집힌 채에서 굴러 바로 선다   // 실속 중: 날개가 좌우로 흔들린다
         }
         c.rotate(p.th + jit); c.scale(1, p.s);
-        if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, p.gear, myPal());
-        else { drawPlane({ gear: p.gear, flaps: p.flaps, hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); }
+        if (Math.abs(roll) > 0.04) drawPlane3D(0, roll, gearK(p), myPal());
+        else { drawPlane({ gear: gearK(p), flaps: gearK(p), hook: p.hook, thr: p.fuel > 0 ? p.thr : 0, pal: myPal() }); }
       }
     });
   }

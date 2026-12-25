@@ -4651,6 +4651,14 @@ function stepProj(dt) {
       for (let k = 0; k < 10; k++) PROJ.push({ k: 'm', x: q.x, y: q.y, vx: q.vx * 0.8 + (k - 4.5) * 5 + (Math.random() - 0.5) * 3, vy: q.vy * 0.9 + (Math.random() - 0.5) * 6, life: 20, lb: 100, bt: 'blet' });
       FX.push({ k: 'flash', x: q.x, y: q.y, vx: 0, vy: 0, life: 0.12, t: 0 }); sfx('clunk', { x: q.x }); PROJ.splice(i, 1); continue;
     }
+    const tseg = q.k === 'b' || q.k === 'r' || q.k === 'm' ? treeBlock(q, dt) : null, tree = tseg && !hitTest(tseg.x, tseg.y, 0.5) ? tseg.t : null;   // 나무를 가장 먼저 본다: 첫 번째 나무에서 탄은 끝나고, 그 뒤의 나무·병사·건물에는 닿지 않는다
+    if (tseg) { q.x = tseg.x; q.y = tseg.y; }
+    if (tree) {
+      if (q.k === 'b') gunTree(tree, q.x, q.y, q.vx);
+      else if (q.k === 'm') { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); blastTrees(q.x, q.y, 1, 1, tree, Math.sign(q.vx)); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
+      else { G.expTree = 1; try { rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); } finally { G.expTree = 0; } blastTrees(q.x, q.y, 13, 3, tree, Math.sign(q.vx)); }   // 로켓이 나무에 걸리면 폭발하면서 그 나무와 바로 옆 나무까지 1~3그루가 부러져 날아간다
+      PROJ.splice(i, 1); continue;
+    }
     if (q.k === 'b' && bulletVsParked(q)) { PROJ.splice(i, 1); continue; }
     if ((q.k === 'b' || q.k === 'r' || q.k === 'm') && q.life > 0 && p.mode === 'air' && inCarrier(q.x, q.y)) {   // 내 총알·로켓이 우리 항모에 맞았다
       if (q.k === 'b') carrierChip(0.12, q.x, q.y); else { const big = q.k === 'm' ? bombT(q).dm : 1; explode(q.x, DECK_Y, q.k === 'm' ? bombT(q).R * 0.6 : 10, 'none', false); carrierChip((q.k === 'm' ? 6 : 3) * big, q.x, DECK_Y); }
@@ -4669,18 +4677,14 @@ function stepProj(dt) {
       if (sd) { if (q.k === 'r') rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); else { const R = bombT(q).R; explode(q.x, Math.max(q.y, gh(q.x)), R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); } killSoldier(sd, q.x); PROJ.splice(i, 1); continue; }
     }
     const hit = hitTest(q.x, q.y, q.k === 'b' ? 0.5 : q.k === 'm' ? 2 : 1.5),   // 기관총도 건물·벙커·대공포·함선의 포에 피해를 준다
-      tseg = treeBlock(q, dt), tree = tseg ? tseg.t : null,   // 기관총·로켓 모두 나무에 부딪힌다
       g = gh(q.x), ground = g > 0 && q.y <= g, sea = !ground && q.y <= 0;
-    if (tree && !hit) { q.x = tseg.x; q.y = tseg.y; }
-    if (!(hit || tree || ground || sea)) { if (q.life <= 0) PROJ.splice(i, 1); continue; }
+    if (!(hit || ground || sea)) { if (q.life <= 0) PROJ.splice(i, 1); continue; }
     if (q.k === 'b') {
-      if (tree) gunTree(tree, tseg.x, tseg.y, q.vx);
-      else if (hit) gunHitTarget(hit, q);
+      if (hit) gunHitTarget(hit, q);
       else if (sea) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 3, life: 0.4, t: 0 }); if (Math.random() < 0.3) sfx('wsplash', { s: 0, x: q.x }); }
       else { dirtBurst(q.x, g, 1); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
-    } else if (q.k === 'm' && tree && !hit) { const R = bombT(q).R; explode(q.x, q.y, R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); blastTrees(q.x, q.y, 1, 1, tree, Math.sign(q.vx)); }   // 폭탄이 나무에 걸려 터졌다: 나무는 쓰러지고 건물은 피해가 없다
+    }
     else if (q.k === 'm') bombImpact(q, hit, g, sea);
-    else if (tree) { G.expTree = 1; try { rocketBoom(q, q.x, Math.max(q.y, g), sea); } finally { G.expTree = 0; } blastTrees(q.x, q.y, 13, 3, tree, Math.sign(q.vx)); }   // 로켓이 나무에 걸리면 폭발하면서 그 나무와 바로 옆 나무까지 1~3그루가 부러져 날아간다
     else rocketBoom(q, q.x, Math.max(q.y, g), sea);
     PROJ.splice(i, 1);
   }

@@ -4563,7 +4563,7 @@ function bombImpact(q, hit, g, sea) {   // 폭탄은 표적에 직격했을 때�
   for (const e of ENE) if (!e.dead && Math.hypot(e.x - q.x, e.y - q.y) <= 18) { e.hp -= 8; if (e.hp <= 0) killEnemy(e); }
   if (SHIPS[hit.type]) { hit.hitAt = G.t; if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Ships sink only to torpedoes · rockets knock out their guns', grade: 'yellow', until: G.t + 3 }; return; }
   if (hit.type === 'runway') { killParkedNear(hit, q.x, q.y, 14); return; }
-  if (hit.type === 'barracks') hit.hitSide = q.x < hit.x ? -1 : 1;   // 맞은 쪽부터 무너진다
+  if (hit.type === 'barracks') hit.hitSide = q.x < hit.x ? -1 : 1;   // 맞은 쪽 지붕에 구멍이 난다
   applyDmg(hit, (DMG.bomb[hit.type] || 0) * bombMul(q, hit));   // 직격 피해: 250kg ×1 · 500kg ×2 · 1,000kg ×3
   if (BT.sp) bombSplash(q, hit, q.y);
 }
@@ -5277,16 +5277,6 @@ function drawBattleship(c, t, big) {   // 야마토급 전함: 붉은 수선부�
   // 구명정
   [[bx - 7.5], [bx + 9.5]].forEach(([x]) => { c.fillStyle = '#9fa8b0'; c.beginPath(); c.ellipse(x, D + 0.65, 2.3, 0.55, 0, 0, Math.PI); c.fill(); line(x - 2.3, D + 0.65, x + 2.3, D + 0.65, '#5a6672', 0.1); });
 }
-function drawHalfRuin(c, t, side) {   // 막사의 맞은 쪽 절반이 무너져 불타는 모습: 부러진 벽 밑동, 내려앉은 지붕, 그을린 잔해, 일렁이는 불
-  const T = G.t + t.x * 0.2 + 5000, X = x => x * side, R = k => Math.abs(Math.sin(t.x * 12.9898 + k * 78.233) * 43758.5453) % 1;
-  c.fillStyle = 'rgba(18,12,8,0.4)'; c.beginPath(); c.ellipse(X(9.5), 0.15, 11, 0.7, 0, 0, 7); c.fill();
-  c.fillStyle = '#7a6a4f'; c.beginPath(); c.moveTo(X(0), 0); for (let i = 0; i <= 8; i++) c.lineTo(X(0.3 + i * 2.35), 0.5 + R(i) * 2.2); c.lineTo(X(19), 0); c.closePath(); c.fill();   // 부러진 벽
-  c.fillStyle = '#3a2e20'; c.fillRect(Math.min(0, X(0.6)), 0.3, 0.6, 4.4);   // 단면(찢긴 벽 끝)
-  c.fillStyle = '#4a3a28'; c.beginPath(); c.moveTo(X(1), 4.3); c.lineTo(X(9), 0.6); c.lineTo(X(2), 0.4); c.closePath(); c.fill(); c.fillStyle = '#6a5338'; c.beginPath(); c.moveTo(X(1), 4.3); c.lineTo(X(9), 0.6); c.lineTo(X(8.4), 0.4); c.lineTo(X(0.9), 3.8); c.closePath(); c.fill();   // 내려앉은 지붕
-  c.strokeStyle = '#2a1e12'; c.lineWidth = 0.4; c.lineCap = 'round'; [[X(5), 0.3, X(8), 3.6], [X(13), 0.3, X(11.6), 2.4], [X(16.5), 0.3, X(17.4), 1.6]].forEach(([a, b, d, e]) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }); c.lineCap = 'butt';
-  for (let i = 0; i < 10; i++) { c.fillStyle = ['#5a4632', '#7a6a4f', '#3a2e20'][i % 3]; c.beginPath(); c.ellipse(X(1 + R(i + 9) * 17), 0.4 + R(i + 3) * 0.5, 0.5 + R(i) * 0.7, 0.35, 0, 0, 7); c.fill(); }
-  for (let i = 0; i < 4; i++) { const u = (T * 1.7 + i * 0.37) % 1, fx = X(3 + i * 4), h = 1.4 + R(i + 20) * 1.6; c.fillStyle = 'rgba(255,' + Math.round(110 + 90 * u) + ',40,' + (0.9 - 0.7 * u) + ')'; c.beginPath(); c.moveTo(fx - 0.7, 0.8); c.quadraticCurveTo(fx - 0.3 + Math.sin(T * 6 + i) * 0.3, 0.8 + h * (0.6 + 0.4 * u), fx, 0.8 + h * (1 + 0.4 * u)); c.quadraticCurveTo(fx + 0.5, 0.8 + h * 0.5, fx + 0.7, 0.8); c.closePath(); c.fill(); }
-}
 function drawBarracksScar(c, t) {   // 지붕에 구멍이 뚫리고 그을린 막사
   const side = t.hitSide || 1; c.fillStyle = 'rgba(14,10,8,0.85)'; c.beginPath(); c.moveTo(side * 5, 6.7); c.lineTo(side * 7.6, 6.9); c.lineTo(side * 8.6, 5.2); c.lineTo(side * 6.4, 4.3); c.lineTo(side * 4.8, 5); c.closePath(); c.fill();
   c.strokeStyle = '#3a2410'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(side * 4.6, 5.4); c.lineTo(side * 3.4, 7.2); c.moveTo(side * 8.9, 5.6); c.lineTo(side * 9.8, 7.4); c.stroke();
@@ -5308,8 +5298,6 @@ function drawTarget(c, t, dead) {
   }
   if (dead && !SHIPS[t.type]) { drawRuin(c, t); return; }
   if (SHIPS[t.type] && !dead) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.ellipse(-BOX[t.type].w / (2 * SK[t.type]) - 4, 0.2, 7, 0.9, 0, 0, 7); c.fill(); }   // 항적
-  const bdm = t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.45, bside = t.hitSide || 1;   // 체력이 반 아래면 맞은 쪽 절반이 무너진다
-  if (bdm) { c.save(); c.beginPath(); if (bside > 0) c.rect(-60, -10, 60, 80); else c.rect(0, -10, 60, 80); c.clip(); }
   switch (t.type) {
     case 'truck': {   // 보급 트럭: 국방색 운전석, 천막 덮인 짐칸, 밤에는 전조등
       c.save(); if (t.dir < 0) c.scale(-1, 1);
@@ -5548,8 +5536,7 @@ function drawTarget(c, t, dead) {
     default: if (USHIP[t.type]) drawCustomShip(c, t, USHIP[t.type]); break;
     case 'cv': poly([[-46, 0], [46, 0], [48, 6], [-48, 6]], '#6f7b87'); rect(-48, 6, 96, 1.4, '#3a4350'); rect(12, 7.4, 12, 6, '#8794a1'); rect(15, 13.4, 5, 3, '#8794a1'); rect(-0.4, 13.4, 0.8, 4, '#46505a'); rect(-0.08, 17.4, 0.16, 5.4, '#d8d8d0'); drawFlagJP(c, 0.06, 22.8, 3.6, 2.2); [-30, -18, -6].forEach(x => rect(x, 7.4, 7, 0.9, '#2f3a2c')); break;
   }
-  if (bdm) { c.restore(); drawHalfRuin(c, t, bside); }
-  else if (t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.8) drawBarracksScar(c, t);
+  if (t.type === 'barracks' && t.alive && t.hp < t.hp0 * 0.8) { c.save(); if (t.bv === 4) { c.translate(-(t.hitSide || 1) * 2.8, 0); c.scale(0.55, 0.55); } drawBarracksScar(c, t); c.restore(); }   // 천막은 가운데 천막 위에 작게
   if (!dead && !SHIPS[t.type]) drawLife(c, t);
   if (SHIPS[t.type] && !dead && AA_N[t.type]) {
     const SG = SHIP_GUNS[t.type], gy0 = SG.gy, xs = SG.xs, dr = t.dir < 0 ? -1 : 1;

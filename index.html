@@ -343,9 +343,11 @@ function airStep(dt) {
 function levelPitch() { const a = p.s > 0 ? p.th : Math.PI - p.th; return Math.atan2(Math.sin(a), Math.cos(a)); }
 
 function tailSit(V) { return 0.2 * clamp(1 - (V * KT - 34) / 30, 0, 1); }   // 느릴 때는 꼬리바퀴로 앉고, 빨라지면 꼬리가 들린다
+const TAIL_DN = 0.2;   // 세 바퀴가 모두 갑판에 닿는 자세
+function rollSit(V) { return TAIL_DN * clamp(1 - (V * KT - 150) / 60, 0, 1); }   // 이륙 활주: 갑판에서 잠깐 이동하는 속도로는 뒷바퀴가 들리지 않고, 이륙하려고 한참 가속했을 때만 들린다
 function deckStep(dt) {
   const fk = p.landing && (p.ld > 0 ? ctl.right : ctl.left); if (p.landing && !fk) p.gaArm = true;   // 접지할 때 이미 누르고 있던 키는 손을 뗀 뒤에 다시 눌러야 가속으로 친다
-  if (fk && p.gaArm && !p.eng) { p.landing = false; p.rollT = 1; p.wx = null; if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Go around! Full throttle', grade: 'yellow', until: G.t + 1.8 }; }   // 와이어에 걸리기 전에 가속하면 그대로 다시 이륙 활주(터치 앤 고)
+  if (fk && p.gaArm && !p.eng) { p.landing = false; p.rollT = 1; p.wx = null; p.pit = levelPitch(); if (!G.toast || G.toast.until < G.t) G.toast = { text: 'Go around! Full throttle', grade: 'yellow', until: G.t + 1.8 }; }   // 와이어에 걸리기 전에 가속하면 그대로 다시 이륙 활주(터치 앤 고)
   if (p.landing) {                        // 착함 뒤: 후크가 와이어를 잡아 급히 멈춘다 (어느 방향이든)
     const d = p.ld, hookX = p.xr - d * HOOK_BACK;
     if (!p.eng && p.wx !== null && (hookX - p.wx) * d >= 0) {   // 후크가 와이어를 걸었다
@@ -386,8 +388,8 @@ function deckStep(dt) {
     if (backK) acc = -12;   // 반대 키: 브레이크
     const sp = Math.max(0, p.vr * d + acc * dt); p.vr = sp * d;
     if (backK ? sp <= 0 : sp < TAXI_V && !fwdK) { p.mode = 'taxi'; p.go = false; p.lock = 0; if (backK) p.vr = 0; }   // 반대 키로 완전히 멈추면(돌아설 차례) 또는 손을 떼고 느려지면 갑판 이동으로
-    const tail = tailSit(V);
-    if (!fwdK || p.pit === undefined) p.pit = tail;
+    const tail = rollSit(V);
+    if (p.pit === undefined) p.pit = tail;
     let tgt = tail;   // 꼬리가 들린 뒤 로테이션 속도가 되면 기수를 든다 (▲ 로 조금 일찍·더 들 수 있고, ▼ 로 누를 수 있다)
     if (fwdK && p.in >= -0.3 && Vkt >= ROTATE_KT - (p.in > 0.3 ? 10 : 0)) tgt = 0.17 + Math.max(0, p.in) * 0.05;
     p.pit += clamp(tgt - p.pit, -0.5 * dt, 0.3 * dt);
@@ -397,7 +399,7 @@ function deckStep(dt) {
   p.x = ship.x + p.xr; p.y = DECK_Y + WH; p.vx = p.vr + ship.v; p.vy = 0;
   const Vm = p.vr + ship.v, liftOff = (vy0) => { p.mode = 'air'; p.vx = Vm; p.vy = vy0; p.a = d * Math.max(0.06, p.pit); p.aw = 0; p.gh = 0.08; p.tookOff = true; p.liftT = G.t; p.y = DECK_Y + WH + 0.05; p.x = ship.x + p.xr; p.turnPend = false; p.stalled = false; p.slowTurn = false; };
   const aLg = KL * V * V * clamp(5 * Math.max(0, p.pit) + cl0, 0, cm) * 1.08;   // 지금 자세에서 날개가 내는 양력
-  if (p.xr > 0 && p.xr < DECK_L && Math.sign(Vm) === d && aLg >= GRAV * 1.03 && p.pit > 0.1) { liftOff(0.4); return; }
+  if (p.xr > 0 && p.xr < DECK_L && Math.sign(Vm) === d && aLg >= GRAV * 1.03 && p.pit > 0.1 && Vkt >= ROTATE_KT - 10) { liftOff(0.4); return; }
   if (p.xr > DECK_L + 1 || p.xr < -1) {   // 갑판 끝: 속도가 충분하면 뱃머리에서 조금 가라앉았다가 떠오르고, 모자라면 떨어진다
     if (Math.sign(Vm) === d && Vkt >= 112 * TOL * TO_V) { p.pit = Math.max(p.pit, 0.12); liftOff(Vkt >= TAKEOFF_KT ? 0.2 : -1.6); }
     else { p.mode = 'air'; p.a = 0.035; p.vy = -2; p.off = true; p.offWhy = 'Not enough takeoff speed, dropped off the end of the deck.'; }
@@ -1152,7 +1154,7 @@ function updateSound(dt) {
 // ───────── 갑판 위 이동과 엘리베이터 ─────────
 const DECK_FLIP_T = 1.8;   // 갑판에서 돌아서는 시간(초): 전보다 3배 느리게
 function startFlip(dir, hold) { p.flipFrom = p.s; p.flipTo = dir; p.flip = DECK_FLIP_T; p.vr = 0; p.flipHold = !!hold; }   // hold: 키를 누르고 있는 동안만 돈다 (자동조종은 끝까지 돈다)
-function startTakeoff() { G.depX = p.xr - p.s * 30; p.mode = 'deck'; p.landing = false; p.held = false; p.go = true; p.flagT = 0; p.vr = Math.sign(p.vr) === p.s ? p.vr : 0; p.pushT = 0; p.rollT = 0; }
+function startTakeoff() { G.depX = p.xr - p.s * 30; p.mode = 'deck'; p.landing = false; p.held = false; p.go = true; p.flagT = 0; p.vr = Math.sign(p.vr) === p.s ? p.vr : 0; p.pushT = 0; p.rollT = 0; p.pit = TAIL_DN; }
 function taxiStep(dt) {
   p.y = DECK_Y + WH; p.vy = 0;
   if (G.t < p.lock) p.vr = 0;
@@ -1170,7 +1172,7 @@ function taxiStep(dt) {
       if (dir && dir === p.s && !overElev()) startTakeoff();   // ▶ 를 누르면 그 자리에서 바로 가속한다 (엘리베이터 위만 빼고)
     }
   }
-  const tail = tailSit(Math.abs(p.vr + ship.v)); p.th = p.s > 0 ? tail : Math.PI - tail;
+  p.th = p.s > 0 ? TAIL_DN : Math.PI - TAIL_DN;   // 갑판에서 이동할 때는 뒷바퀴가 늘 갑판에 붙어 있다
   p.x = ship.x + p.xr; p.vx = p.vr + ship.v;
 }
 const ELEV_BTN = { x: 330, y: 452, w: 300, h: 56 };

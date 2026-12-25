@@ -5092,6 +5092,12 @@ function hurt(d, why) {
   if (p.hp <= 0 && G.m && G.scene === 'play' && (G.m.luck || 0) < sg('rabbit')) { G.m.luck = (G.m.luck || 0) + 1; p.hp = 25; G.luckT = G.t; sfx('green'); buzz([60, 40, 120], 0); return; }   // 행운의 토끼발: 격추될 순간 살아남는다
   if (p.hp <= 0) crash(why || 'Shot down.');
 }
+function eneOnShip(e) {   // 격추한 적기가 배 위로 떨어졌다: 적함이면 그 자리의 포와 비행기를 부수고, 우리 항모면 갑판에 불이 난다
+  for (const t of TARGETS) { const S = WS[t.type]; if (!S || !t.alive || t.gone || Math.abs(e.x - t.x) > S.L / 2 - 2) continue; const y = wsTop(t, e.x); if (e.y > y + 2) continue;
+    explode(e.x, y + 2, 20, 'none', false); boomFx(e.x, y + 4, 15, { air: true }); wsBlast(t, e.x, y + 1, 32, 'rocket'); if (t.alive) wsBlast(t, e.x, y + 1, 24, 'rocket'); chips(e.x, y + 4, 22, ['#4c6b3a', '#39434b', '#8b98a3', '#2a2f33'], 2.6); if (Math.abs(e.x - p.x) < 700) { G.shk = Math.max(G.shk || 0, 4); photo(66, e.x, y + 16, 0.2, '적기가 군함 위로', 'Crashed onto the warship'); } return true; }
+  if (!G.sink && e.x > ship.x + 6 && e.x < ship.x + DECK_L - 6 && e.y <= DECK_Y + 2 && e.y > DECK_Y - 12) { explode(e.x, DECK_Y + 2, 14, 'none', false); cvHit(e.x, 0.8); return true; }
+  return false;
+}
 function killEnemy(e) {
   if (e.dead) return; e.dead = true; if (e.boss && G.m) G.m.bossDown = true;
   if (G.scene === 'play' && e.type !== 'd4y' && e.type !== 'b6n') statAdd('k_' + (e.boss ? 'ace' : e.type));
@@ -5625,6 +5631,7 @@ function enemyStep(dt) {
         const tg = Math.atan2(e.vy, e.vx); e.h += clamp(angd(tg, e.h), -1.6 * dt, 1.6 * dt);
       }
       e.x += e.vx * dt; e.y += e.vy * dt;
+      if (eneOnShip(e)) { ENE.splice(i, 1); continue; }
       if (!e.hit) e.hit = new Set(); crashBuildings(e, e.hit);
       hurtSmoke(e, e.x, e.y, true);  if (Math.random() < dt * 12) FX.push({ k: 'ember', x: e.x, y: e.y, vx: e.vx * 0.5 + (Math.random() - 0.5) * 16, vy: e.vy * 0.5 + Math.random() * 8, life: 0.7, t: 0, s: 0.16 });
       const g = gh(e.x); if (g > 0 && e.y <= g + 1) { e.spin = null; e.slide = true; e.slT = 0; e.hit = new Set(); e.impV = Math.max(0, -e.vy); e.y = g + 1; e.vx *= 0.7; dirtBurst(e.x, g, 2); }

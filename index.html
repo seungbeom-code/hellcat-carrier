@@ -2505,8 +2505,8 @@ function gh(x) {
     h += hh * 0.55 * (1 - 0.85 * cs);   // 언덕은 예전의 55% 높이
     let rgh = 0; if (s.rg) for (const g of s.rg) rgh += g.a * Math.sin(u * g.f + g.ph);
     let base = 2 + (h * (s.amp || 0.5) + Math.max(-1, rgh)) * e2;   // 섬 지형 종류마다 높낮이가 다르다
-    if (s.pads) for (const pd of s.pads) { const d = Math.max(0, pd.a - x, x - pd.b), k = d <= 0 ? 1 : d >= 26 ? 0 : 1 - d / 26, kk = k * k * (3 - 2 * k); if (kk > 0) base += (pd.h - base) * kk; }   // 건물 둘레는 평지
-    if (s.flat) { const d = Math.max(0, s.flat.a - x, x - s.flat.b), k = d <= 0 ? 1 : d >= 110 ? 0 : 1 - d / 110, kk = k * k * (3 - 2 * k); return base + (s.flat.h - base) * kk; }   // 비행장 평지에서 110m에 걸쳐 완만하게 이어진다
+    if (s.flat) { const d = Math.max(0, s.flat.a - x, x - s.flat.b), k = d <= 0 ? 1 : d >= 110 ? 0 : 1 - d / 110, kk = k * k * (3 - 2 * k); base += (s.flat.h - base) * kk; }   // 비행장 평지에서 110m에 걸쳐 완만하게 이어진다
+    if (s.pads) { let add = 0; for (const pd of s.pads) { if (x >= pd.a && x <= pd.b) return pd.h; const L = x < pd.a, d = L ? pd.a - x : x - pd.b, w = L ? pd.l : pd.r; if (d >= w) continue; const k = 1 - d / w; add += (pd.h - base) * k * k * (3 - 2 * k); } base += add; }   // 건물이 선 자리는 완전한 평지, 둘레는 완만하게 잇는다
     return base;
   }
   return 0;
@@ -3375,9 +3375,15 @@ function makeTargets(M) {
         if (done) break; }
     } }
   ISLANDS.forEach(q => { q.pads = []; });   // 건물 둘레를 평지로: 건물이 서는 자리의 높이로 땅을 고르고 가장자리는 완만하게 잇는다
-  { const hts = TARGETS.filter(t => !SHIPS[t.type] && t.type !== 'runway' && t.isl >= 0).map(t => [t, gh(t.x)]);
-    for (const [t, h0] of hts) { const pad = BOX[t.type].w / 2 + (t.type === 'barracks' ? 36 : 8); ISLANDS[t.isl].pads.push({ a: t.x - pad, b: t.x + pad, h: h0 }); }   // 막사 둘레의 생활시설까지 평평하게
-    for (const t of TARGETS) if (!SHIPS[t.type]) t.y = gh(t.x); }
+  ISLANDS.forEach((q, k) => { const raw = TARGETS.filter(t => !SHIPS[t.type] && t.type !== 'runway' && t.isl === k).map(t => { const r = BOX[t.type].w / 2 + (t.type === 'barracks' ? 36 : 8); return { a: t.x - r, b: t.x + r, h: gh(t.x) }; });   // 막사 둘레의 생활시설까지 평평하게
+    if (M.goal === 'convoy') for (const d of cvDepots()) if (d.k === k) raw.push({ a: d.x + d.dir * 8 - 18, b: d.x + d.dir * 8 + 18, h: gh(d.x) });   // 보급 창고 자리
+    if (q.flat) raw.push({ a: q.flat.a, b: q.flat.b, h: q.flat.h, fix: true });
+    raw.sort((u, v) => u.a - v.a); const out = [];
+    for (const r of raw) { const o = out[out.length - 1]; if (o && r.a - o.b < 12) { o.b = Math.max(o.b, r.b); o.hs.push(r.h); if (r.fix) o.fh = r.h; } else out.push({ a: r.a, b: r.b, hs: [r.h], fh: r.fix ? r.h : null }); }   // 붙어 있는 건물끼리는 평지 하나를 함께 쓴다
+    const P = out.map(o => ({ a: o.a, b: o.b, h: o.fh !== null ? o.fh : o.hs.reduce((u, v) => u + v, 0) / o.hs.length }));
+    P.forEach((o, i) => { const w = x => clamp(Math.abs(gh(x) - o.h) * 2.5, 18, 80); o.l = Math.min(w(o.a), i ? o.a - P[i - 1].b : 1e9); o.r = Math.min(w(o.b), i < P.length - 1 ? P[i + 1].a - o.b : 1e9); });   // 높이 차가 클수록 비탈을 길게, 옆 평지는 건드리지 않는다
+    q.pads = P; });
+  for (const t of TARGETS) if (!SHIPS[t.type]) t.y = gh(t.x);
   ISLANDS.forEach((si, k) => {   // 숲은 건물이 없는 빈 구간에만 만든다: 건물·깃발·활주로 둘레 35m는 비우고, 나무는 20~48m씩 떨어뜨려 심는다
     const w = si.b - si.a, hs = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
     const blk = TARGETS.filter(t => !SHIPS[t.type] && t.isl === k).map(t => [t.x - BOX[t.type].w / 2 - 25, t.x + BOX[t.type].w / 2 + 25]);
@@ -4703,12 +4709,19 @@ function missionLines() {
 }
 
 // 화면 그리기: 섬, 나무, 표적, 상륙부대, 적기, 탄
+const ISL_PTS = new WeakMap();
+function islPts(s) {   // 섬 윤곽의 점: 15m 간격에 평지의 양 끝과 비탈을 더해, 그려지는 땅이 실제 높이와 어긋나지 않게 한다
+  const key = s.pads || s; let L = ISL_PTS.get(key); if (L) return L;
+  const xs = []; for (let x = s.a; x <= s.b; x += 15) xs.push(x);
+  for (const p of s.pads || []) { xs.push(p.a, p.b); for (let k = 1; k <= 6; k++) xs.push(p.a - p.l * k / 6, p.b + p.r * k / 6); }
+  L = xs.filter(x => x >= s.a && x <= s.b).sort((u, v) => u - v).map(x => [x, gh(x)]); ISL_PTS.set(key, L); return L;
+}
 function drawIsland(c) {
   const span = VW / cam.z;
   for (const s of ISLANDS) {
     if (cam.x + span / 2 < s.a - 60 || cam.x - span / 2 > s.b + 60) continue;
     world(0, 0, () => {
-      c.beginPath(); c.moveTo(s.a, -1.5); for (let x = s.a; x <= s.b; x += 15) c.lineTo(x, gh(x)); c.lineTo(s.b, gh(s.b)); c.lineTo(s.b, -1.5); c.closePath();
+      c.beginPath(); c.moveTo(s.a, -1.5); for (const q of islPts(s)) c.lineTo(q[0], q[1]); c.lineTo(s.b, gh(s.b)); c.lineTo(s.b, -1.5); c.closePath();
       const wk = s.cleared ? clamp((G.t - s.clearT) / 3, 0, 1) : 0, mix = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), ch = sh => Math.round(((A >> sh) & 255) * (1 - wk) + ((B >> sh) & 255) * wk); return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')'; };   // 항복한 섬은 3초에 걸쳐 하얗게
       const g = c.createLinearGradient(0, s.pk + 4, 0, -2); const RG = REG(); g.addColorStop(0, mix(RG.ground[0], '#f4f6f2')); g.addColorStop(0.55, mix(RG.ground[1], '#e4e8e2')); g.addColorStop(1, mix(RG.ground[2], '#cfd5cf')); c.fillStyle = g; c.fill();
       c.fillStyle = mix(RG.sand, '#ffffff'); c.beginPath(); c.moveTo(s.a - 8, -1.5); c.lineTo(s.a + 80, 6); c.lineTo(s.b - 80, 6); c.lineTo(s.b + 8, -1.5); c.closePath(); c.fill();

@@ -3419,6 +3419,7 @@ function makeTargets(M) {
   if (vetOn()) for (const t of TARGETS) if (!SHIPS[t.type] && t.type !== 'runway') { t.hp *= 1.3; t.hp0 = t.hp; }   // 베테랑: 건물이 더 튼튼하다
 }
 const UNIT_MG = 2;   // 적 유닛(벙커·타워·위장 포대·군함)의 기관총·기관포 피해 배수: 2배 (사용자가 정한 값)
+const PLANE_MG = 2;   // 적 비행기의 기관총 피해 배수: 2배 (사용자가 정한 값)
 const isOpen = t => ((G.t + t.x * 0.37) % 9) < 4;   // 동굴 포대 문이 열린 때
 function defPct() { const M = G.cur; let tot = 0, al = 0; for (const t of TARGETS) if (DEF_W[t.type] && t.isl === M.cap) { tot += DEF_W[t.type]; if (t.alive) al += DEF_W[t.type]; } return tot ? al / tot * 100 : 0; }
 function landBtnOn() { return false; }   // 상륙 단계 대신 섬의 일본군을 모두 소탕하면 탈환
@@ -4034,7 +4035,7 @@ function enemyStep(dt) {
     if (e.y <= Math.max(1, gh(e.x)) && !nearShip) { G.selfCrash = (G.selfCrash || 0) + 1; killEnemy(e); continue; }   // 늦으면 추락한다
     if (!bomber && air && e.att && e.st === 'app' && !e.rv) {   // 사격
       const d = Math.hypot(p.x - e.x, p.y - e.y), tf = d / 560, aimA = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x);
-      if (e.bt > 0) { e.bt -= dt; e.cd -= dt; if (e.bt <= 0) e.cd = 1.6 - 0.2 * (e.rk || 3) + Math.random() * 0.6; if (e.cd <= 0) { e.cd = 0.12; e.sn = (e.sn || 0) + 1; sfx('eshot', { g: e.type === 'd4y' || e.type === 'b6n' ? 'mg7' : e.sn % 3 === 0 ? 'c20' : 'mg7', x: e.x, y: e.y }); const a = e.h + clamp(angd(aimA, e.h), -0.16, 0.16) + (Math.random() - 0.5) * (0.14 - 0.02 * (e.rk || 3)) * (has('flare') ? 2.4 : 1); FX.push({ k: 'muz', x: e.x + Math.cos(e.h) * 6, y: e.y + Math.sin(e.h) * 6, vx: Math.cos(e.h) * e.v, vy: Math.sin(e.h) * e.v, a: e.h, s: 1.4 + Math.random() * 0.9, life: 0.06, t: 0 }); EB.push({ x: e.x + Math.cos(e.h) * 8, y: e.y + Math.sin(e.h) * 8, vx: Math.cos(a) * 480 + Math.cos(e.h) * e.v, vy: Math.sin(a) * 480 + Math.sin(e.h) * e.v, life: 0.8, tr: (e.trN = (e.trN > 0 ? e.trN : 0) - 1) < 0 && ((e.trN = 4 + ((Math.random() * 4) | 0)), true) }); } }   // 예광탄: 5~8발에 한 발
+      if (e.bt > 0) { e.bt -= dt; e.cd -= dt; if (e.bt <= 0) e.cd = 1.6 - 0.2 * (e.rk || 3) + Math.random() * 0.6; if (e.cd <= 0) { e.cd = 0.12; e.sn = (e.sn || 0) + 1; sfx('eshot', { g: e.type === 'd4y' || e.type === 'b6n' ? 'mg7' : e.sn % 3 === 0 ? 'c20' : 'mg7', x: e.x, y: e.y }); const a = e.h + clamp(angd(aimA, e.h), -0.16, 0.16) + (Math.random() - 0.5) * (0.14 - 0.02 * (e.rk || 3)) * (has('flare') ? 2.4 : 1); FX.push({ k: 'muz', x: e.x + Math.cos(e.h) * 6, y: e.y + Math.sin(e.h) * 6, vx: Math.cos(e.h) * e.v, vy: Math.sin(e.h) * e.v, a: e.h, s: 1.4 + Math.random() * 0.9, life: 0.06, t: 0 }); EB.push({ x: e.x + Math.cos(e.h) * 8, y: e.y + Math.sin(e.h) * 8, vx: Math.cos(a) * 480 + Math.cos(e.h) * e.v, vy: Math.sin(a) * 480 + Math.sin(e.h) * e.v, life: 0.8, dmg: 3 * PLANE_MG, tr: (e.trN = (e.trN > 0 ? e.trN : 0) - 1) < 0 && ((e.trN = 4 + ((Math.random() * 4) | 0)), true) }); } }   // 예광탄: 5~8발에 한 발
       else { e.cd -= dt * EFIRE; if (e.cd <= 0 && d < 650 && !(G.pCloud > 0.5) && Math.abs(angd(aimA, e.h)) < 0.16) { e.bt = 0.45 + 0.12 * (e.rk || 3); e.cd = 0; } }
       if ((e.bt <= 0 || d < 90) && (d < 130 || (d < 600 && Math.abs(angd(Math.atan2(p.y - e.y, p.x - e.x), e.h)) > 2.0))) { e.st = 'ext'; e.up = e.y >= p.y; e.xt = 2.4 + Math.random() * 1.6; e.att = false; e.cd = 1.7 - 0.2 * (e.rk || 3); e.bt = 0; if ((e.rk || 1) >= 4 && !e.mv && (e.mvCd || 0) <= 0 && e.y - gA > 110 && e.y < MAX_ALT - 230 && Math.random() < 0.45) mvStart(e, 'imm'); }
     }
@@ -4203,7 +4204,7 @@ function tailGunStep(dt) {   // 겟코의 뒷자리 기관총: 꼬리 뒤에 붙
     const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d > 480 || d < 25) { e.tgn = 0; continue; }
     const a = Math.atan2(dy, dx); if (Math.abs(angd(a, e.h)) < 2.2) continue;   // 꼬리 뒤쪽 140도만 쏜다
     e.tgc = (e.tgc === undefined ? 1 + Math.random() : e.tgc) - dt * EFIRE;
-    if (e.tgn > 0) { e.tgt -= dt; if (e.tgt <= 0) { e.tgt = 0.09; e.tgn--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x) + (Math.random() - 0.5) * (0.05 + d / 5000); EB.push({ x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.4, why: 'Shot down by a Gekko tail gunner.', dmg: 1.5 }); FX.push({ k: 'muz', x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (e.tgn % 2) sfx('eshot', { g: 'mg7', x: e.x, y: e.y }); } }
+    if (e.tgn > 0) { e.tgt -= dt; if (e.tgt <= 0) { e.tgt = 0.09; e.tgn--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - e.y, p.x + p.vx * tf - e.x) + (Math.random() - 0.5) * (0.05 + d / 5000); EB.push({ x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.4, why: 'Shot down by a Gekko tail gunner.', dmg: 1.5 * PLANE_MG }); FX.push({ k: 'muz', x: e.x - Math.cos(e.h) * 6, y: e.y - Math.sin(e.h) * 6, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (e.tgn % 2) sfx('eshot', { g: 'mg7', x: e.x, y: e.y }); } }
     else if (e.tgc <= 0) { e.tgn = 6; e.tgt = 0; e.tgc = 2.4 + Math.random() * 1.2; }
   }
 }
@@ -4244,7 +4245,7 @@ function bigStep(dt) {
       const a = Math.atan2(p.y - gy, p.x - gx), fw = b.dir > 0 ? 0 : Math.PI;
       const ok = tu.k === 'nose' ? Math.abs(angd(a, fw)) < 1.1 : tu.k === 'tail' ? Math.abs(angd(a, fw + Math.PI)) < 1.1 : Math.sin(a) > -0.05;
       tu.cd -= dt * EFIRE; if (!ok) { tu.n = 0; continue; }
-      if (tu.n > 0) { tu.tt -= dt; if (tu.tt <= 0) { tu.tt = 0.1; tu.n--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * (0.06 + d / 5000); EB.push({ x: gx, y: gy, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.5, why: 'Shot down by flying boat gunners.', dmg: 1.8 }); FX.push({ k: 'muz', x: gx, y: gy, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (tu.n % 2) sfx('eshot', { g: 'mg7', x: gx, y: gy }); } }
+      if (tu.n > 0) { tu.tt -= dt; if (tu.tt <= 0) { tu.tt = 0.1; tu.n--; const tf = d / 520, aa = Math.atan2(p.y + p.vy * tf - gy, p.x + p.vx * tf - gx) + (Math.random() - 0.5) * (0.06 + d / 5000); EB.push({ x: gx, y: gy, vx: Math.cos(aa) * 520, vy: Math.sin(aa) * 520, life: 1.5, why: 'Shot down by flying boat gunners.', dmg: 1.8 * PLANE_MG }); FX.push({ k: 'muz', x: gx, y: gy, vx: 0, vy: 0, a: aa, s: 1, life: 0.07, t: 0 }); if (tu.n % 2) sfx('eshot', { g: 'mg7', x: gx, y: gy }); } }
       else if (tu.cd <= 0) { tu.n = b.rage ? 7 : 5; tu.tt = 0; tu.cd = (b.rage ? 1.3 : 2) + Math.random() * 1.2; }
     }
   }

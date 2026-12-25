@@ -2839,12 +2839,83 @@ function lmCard(c, s, x0, by, pw) {   // 미션 카드의 섬 풍경: 모래사�
   base(w ? '#dfe8ef' : '#dcc896', 0); base(w ? '#f4f8fb' : '#5f9a44', 3); const at = (u, k, f) => { c.save(); c.translate(X(u), by - hy(u) + 2.4); c.scale(k, -k); f(); c.restore(); }, tr = (u, v, k) => at(u, k, () => mipDraw(c, treeSprite(w ? 'pine' : 'palm', v, false))), A = s.lm || [];
   tr(0.5, 1, 1.15); tr(0.95, 2, 1.1); if (A[1]) at(0.75, 0.82, () => lmIcon(c, A[1].k)); if (A[0]) at(0.24, 1.08, () => lmIcon(c, A[0].k)); tr(0.55, 3, 0.95); tr(0.045, 0, 0.9);
 }
+const STORY = [null,   // 미션 카드의 짧은 이야기 (두 줄 이내): 그 미션에 실제로 나오는 것만 적는다
+  ['꺼진 등대를 되찾는 첫 출격. 적의 보급 열차부터 끊어 주세요.', 'Our first sortie: win back the dark lighthouse and cut the supply train.'],
+  ['난파선 곁 옛 유적에 적이 진을 쳤습니다. 절벽을 잘 살펴보세요.', 'The enemy has dug in by the old ruins. Keep an eye on the cliffs.'],
+  ['전함 공고가 뱃길을 막고 섰습니다. 첫 군함 사냥입니다.', 'Battleship Kongo blocks the sea lane. Your first warship hunt.'],
+  ['숲속에 숨긴 송유관이 적 비행장을 먹여 살립니다.', 'A pipeline hidden in the jungle feeds the enemy airfield.'],
+  ['노을 속 항공모함 류조. 그 곁을 검은 매가 지킵니다.', 'Carrier Ryujo at sunset, with Black Hawk flying guard.'],
+  ['화산 아래 어촌 사람들이 숨어서 우리를 기다립니다.', 'Under the volcano, the fishing villagers hide and wait for us.'],
+  ['새벽 열차가 전함 후소에 실을 포탄을 나릅니다.', 'A dawn train is hauling shells for battleship Fuso.'],
+  ['항공모함 히류가 기뢰밭 뒤에 숨어 날개를 쉬고 있습니다.', 'Carrier Hiryu rests behind a minefield.'],
+  ['댐 아래 진지는 물 한 번이면 휩쓸립니다. 새벽을 노리세요.', 'The camp sits right below the dam. One flood could sweep it away.'],
+  ['전함 나가토가 안개 속으로 사라지기 전에 잡아야 합니다.', 'Catch battleship Nagato before she slips away into the fog.'],
+  ['큰나무 그늘의 비행장에서 검은 매가 다시 날아오릅니다.', 'Black Hawk takes off again from the airfield by the great banyan.'],
+  ['화산섬에 강철 지붕 거포가 생겼습니다. 우리 항모를 노립니다.', 'A steel-roofed gun on the volcano isle has our carrier in its sights.'],
+  ['전함 두 척이 나란히 달립니다. 먼저 한 척의 옆구리를 뚫으세요.', 'Two battleships side by side. Open up the hull of one first.'],
+  ['폭풍 속 돌얼굴들이 섬을 지켜봅니다. 구름 아래로 낮게 나세요.', 'Stone faces watch the storm. Stay low, under the clouds.'],
+  ['쇼카쿠를 쫓다 보면 물밑의 사냥꾼이 우리를 쫓아옵니다.', 'While you chase Shokaku, a hunter below is chasing us.'],
+  ['풍차 마을을 지나는 군수 열차, 앞바다에는 전함 이세.', 'War trains roll past the windmill, and battleship Ise waits offshore.'],
+  ['비 내리는 저녁, 댐과 거포가 섬의 양쪽을 지킵니다.', 'A rainy dusk. A dam and a great gun guard the isle.'],
+  ['히류와 나가토가 새벽을 틈타 빠져나갑니다. 검은 매도 함께.', 'Hiryu and Nagato slip out at dawn, and Black Hawk is with them.'],
+  ['추락한 옛 비행기가 잠든 섬. 이번엔 우리가 하늘의 주인입니다.', 'An old wreck sleeps on this isle. Today the sky is ours.'],
+  ['번개 치는 바다에서 준요가 비행기를 띄웁니다.', 'Under the lightning, carrier Junyo is launching her planes.'],
+  ['파수꾼 석상 앞바다에 나가토가 돌아왔습니다. 결판을 낼 때입니다.', 'Nagato is back beneath the stone sentinels. Finish it this time.'],
+  ['이세와 공고가 기뢰를 두르고 버팁니다. 기뢰를 되갚아 주세요.', 'Ise and Kongo hide behind mines. Turn those mines against them.'],
+  ['바람마을의 불이 모두 꺼졌습니다. 검은 매가 그 위를 맴돕니다.', 'Every light in the windy village is out, and Black Hawk circles above.'],
+  ['적의 보급 기지. 열차와 비행장, 군함 두 척까지 모였습니다.', 'The enemy supply hub: trains, planes and two warships at once.'],
+  ['갑판을 강철로 덮은 다이호. 물속을 노려 배를 기울이세요.', 'Taiho wears a steel deck. Strike below the waterline.'],
+  ['남쪽 바다는 되찾았습니다. 이제 얼음 바다의 첫 등대로 갑니다.', 'The south is free. Next, the first lighthouse of the frozen sea.'],
+  ['빙산 사이로 준요와 나가토가 숨어 다닙니다.', 'Junyo and Nagato are creeping between the icebergs.'],
+  ['얼음에 갇힌 배 곁, 산마루에 눈이 잔뜩 쌓였습니다.', 'Beside the frozen ship, the ridges are heavy with snow.'],
+  ['눈보라 속 댐과 거포, 그리고 복수를 벼르는 검은 매.', 'A dam and a great gun in the snow, and Black Hawk wants revenge.'],
+  ['세상에서 가장 큰 전함 야마토. 겁먹지 말고 하나씩 부수세요.', 'Yamato, the biggest battleship of all. Take her apart piece by piece.'],
+  ['적의 마지막 보급 섬입니다. 여기를 끊으면 끝이 보입니다.', "The enemy's last supply isle. Cut it off and the end is near."],
+  ['남은 함대가 모두 모였습니다. 바다 위의 마지막 큰 싸움입니다.', 'All that is left of their fleet is here. The last great sea battle.'],
+  ['마지막 섬입니다. 야마토와 다이호, 그리고 검은 매가 기다립니다.', 'The last isle. Yamato, Taiho and Black Hawk are waiting.']];
+const STORY_END = [null,   // 이겼을 때 결과 화면 위에 나오는 뒷이야기 한 줄
+  ['등대에 다시 불이 켜졌습니다', 'The lighthouse shines again'],
+  ['옛 유적이 다시 고요를 되찾았습니다', 'The old ruins are quiet once more'],
+  ['뱃길이 열렸습니다. 고깃배들이 돌아옵니다', 'The sea lane is open and the fishing boats return'],
+  ['바위문 너머로 섬사람들이 손을 흔듭니다', 'Islanders wave from beyond the stone gate'],
+  ['노을 진 바다가 다시 조용해졌습니다', 'The sunset sea is calm again'],
+  ['어촌에 다시 밥 짓는 연기가 오릅니다', 'Cooking smoke rises over the fishing village again'],
+  ['새벽 열차는 이제 쌀과 과일을 나릅니다', 'The dawn train carries rice and fruit now'],
+  ['마지막 기뢰까지 치워졌습니다', 'The last of the mines has been cleared'],
+  ['유적 앞 등대가 길 잃은 배를 부릅니다', 'The lighthouse by the temple guides lost ships home'],
+  ['안개가 걷히고 바다에는 우리만 남았습니다', 'The fog lifts, and the sea is ours'],
+  ['큰나무 그늘에서 아이들이 다시 뛰어놉니다', 'Children play under the great banyan again'],
+  ['불의 문이 우리에게 열렸습니다', 'The Firegate stands open for us'],
+  ['두 전함이 막던 길이 사라졌습니다', 'The two battleships bar the way no more'],
+  ['폭풍이 그치고 돌얼굴들이 웃는 것 같습니다', 'The storm is over, and the stone faces seem to smile'],
+  ['물밑의 사냥꾼도 우리를 막지 못했습니다', 'Even the hunter below could not stop us'],
+  ['풍차가 다시 빵을 만들 밀을 빻습니다', 'The windmill grinds wheat for bread again'],
+  ['빗속에서 초록 등대가 깜빡이며 인사합니다', 'The green beacon blinks hello through the rain'],
+  ['새벽 바다에 우리 비행기 소리만 남았습니다', 'Only our engines are heard over the dawn sea'],
+  ['섬사람들이 옛 조종사에게 꽃을 놓았습니다', 'The islanders laid flowers for the lost pilot'],
+  ['번개도 우리 길을 막지 못했습니다', 'Not even lightning could stand in our way'],
+  ['파수꾼 석상이 다시 우리 바다를 지킵니다', 'The stone sentinels guard friendly waters again'],
+  ['적이 깔아 둔 기뢰가 적을 막았습니다', 'Their own mines were their undoing'],
+  ['바람마을 창문마다 불이 켜졌습니다', 'Every window in the windy village is lit'],
+  ['적의 가장 큰 보급 기지가 문을 닫았습니다', "The enemy's biggest supply hub is closed for good"],
+  ['강철 갑판도 끝내 버티지 못했습니다', 'Even a steel deck was not enough'],
+  ['얼음 바다의 첫 등대가 밤길을 밝힙니다', 'The first light of the frozen sea is burning'],
+  ['빙산 사이로 다시 고요가 흐릅니다', 'Silence settles between the icebergs'],
+  ['얼어붙은 배 곁에 따뜻한 모닥불이 피었습니다', 'A warm fire burns beside the frozen ship'],
+  ['눈바람 속에서도 풍차가 힘차게 돕니다', 'The windmill turns strong in the snowy wind'],
+  ['야마토가 물러났습니다. 모두가 믿지 못합니다', 'Yamato is beaten. Nobody can believe it'],
+  ['눈 덮인 유적 위로 우리 깃발이 올랐습니다', 'Our flag flies over the snowy temple'],
+  ['적의 함대는 이제 없습니다. 섬 하나만 남았습니다', 'Their fleet is gone. One last isle remains'],
+  ['모든 섬에 불이 켜졌습니다. 이제 집으로 갑니다', 'Every isle is lit. It is time to go home']];
+function drawStoryEnd(c, M, t) {
+  const s = M && M.gen && !M.skirmish && !M.endl && !M.custom && STORY_END[M.lvl]; if (!s) return; const k = clamp((t - 0.7) / 0.9, 0, 1), y = 64 - 6 * (1 - k); if (k <= 0) return; c.save(); c.globalAlpha = k; c.textAlign = 'center'; const w = 330 * k, g = c.createLinearGradient(480 - 330, 0, 480 + 330, 0); g.addColorStop(0, 'rgba(8,16,28,0)'); g.addColorStop(0.5, 'rgba(8,16,28,0.55)'); g.addColorStop(1, 'rgba(8,16,28,0)'); c.fillStyle = g; c.fillRect(150, y - 25, 660, 38); const l = c.createLinearGradient(480 - w, 0, 480 + w, 0); l.addColorStop(0, 'rgba(255,205,120,0)'); l.addColorStop(0.5, 'rgba(255,205,120,0.8)'); l.addColorStop(1, 'rgba(255,205,120,0)'); c.fillStyle = l; c.fillRect(480 - w, y + 13, w * 2, 1.2); c.fillStyle = '#fff3da'; fitFont(c, s[LANG === 'ko' ? 0 : 1], 20, '700', 620); c.fillText(s[LANG === 'ko' ? 0 : 1], 480, y); c.restore();
+}
 function drawGoalCard(c, ko) {   // 보급 화면: 이번 작전의 목표를 그림과 함께 보여 준다
   if (!G.cur) return; const r = { x: 492, y: 350, w: 444, h: 90 }, M = G.cur, L = TARGETS.filter(t => WS[t.type] && WS[t.type].c !== 'dd'), pw = 196; const g0 = c.createLinearGradient(0, r.y, 0, r.y + r.h); g0.addColorStop(0, 'rgba(30,47,67,0.97)'); g0.addColorStop(1, 'rgba(12,21,33,0.97)'); c.fillStyle = g0; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.fill();
   c.save(); c.beginPath(); c.roundRect(r.x + 3, r.y + 3, pw, r.h - 6, 9); c.clip(); const dk = M.tint === 'dusk' ? ['#4a4f7c', '#f0a070'] : M.tint === 'dawn' ? ['#6a78a8', '#f4c4a4'] : ['#4f93c8', '#cfe6f2'], g = c.createLinearGradient(0, r.y, 0, r.y + 66); g.addColorStop(0, dk[0]); g.addColorStop(1, dk[1]); c.fillStyle = g; c.fillRect(r.x, r.y, pw + 4, r.h); const by = r.y + 68;
   if (ISLANDS.length) lmCard(c, ISLANDS[0], r.x, by, pw);
   const wg = c.createLinearGradient(0, by, 0, r.y + r.h); wg.addColorStop(0, '#3f8aa0'); wg.addColorStop(1, '#123848'); c.fillStyle = wg; c.fillRect(r.x, by, pw + 4, r.h); L.forEach((t, i) => { const w = L.length > 1 ? 120 : 176; c.save(); c.beginPath(); c.rect(r.x, r.y, pw + 4, by - r.y + 1.5 + i * 7); c.clip(); c.translate(r.x + (L.length > 1 ? 66 + i * (L.length > 2 ? 34 : 68) : pw / 2 + 2), by + i * 7); try { wsMini(c, t, w); } catch (e) {} c.restore(); }); c.restore();
-  c.strokeStyle = 'rgba(255,210,63,0.6)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.stroke(); const x = r.x + pw + 16, w = r.w - pw - 28; c.textAlign = 'left'; c.fillStyle = '#ffc24a'; c.font = '900 18px system-ui,sans-serif'; { const t = M.endl ? mLabel(M) : (ko ? '미션 ' : 'Mission ') + (M.lvl || 1) + (M.gen && !M.skirmish && islNm(M.lvl) ? '  ' + islNm(M.lvl) : ''); fitFont(c, t, 18, '900', w); c.fillText(t, x, r.y + 25); } const nm = L.length ? L.map(t => LANG === 'ko' ? WS[t.type].k : WS[t.type].n).join(', ') : ''; wrapL(c, (M.brief || '') + (nm && (ko ? L.length < 3 : L.length < 2 && !ISLANDS.length) ? ' (' + nm + ')' : ''), x, r.y + 45, w, 14.5, 3, '#e4edf5'); c.textAlign = 'left';
+  c.strokeStyle = 'rgba(255,210,63,0.6)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 12); c.stroke(); const x = r.x + pw + 16, w = r.w - pw - 28; c.textAlign = 'left'; c.fillStyle = '#ffc24a'; c.font = '900 18px system-ui,sans-serif'; { const t = M.endl ? mLabel(M) : (ko ? '미션 ' : 'Mission ') + (M.lvl || 1) + (M.gen && !M.skirmish && islNm(M.lvl) ? '  ' + islNm(M.lvl) : ''); fitFont(c, t, 18, '900', w); c.fillText(t, x, r.y + 25); } const sty = M.gen && !M.skirmish && !M.endl && !M.custom && STORY[M.lvl]; if (sty) { wrapL(c, sty[ko ? 0 : 1], x, r.y + 44, w, 13.5, 2, '#e8eef4'); const g = ko ? (ISLANDS.length ? L.length ? '목표: 섬 점령, 군함 모두 침몰' : '목표: 건물과 병사 모두 없애기' : '목표: 적 군함 모두 침몰') : ISLANDS.length ? L.length ? 'Goal: take the isle, sink the ships' : 'Goal: clear every building and soldier' : 'Goal: sink every warship'; c.fillStyle = '#9fd0ff'; fitFont(c, g, 13, '700', w); c.fillText(g, x, r.y + 81); return; } const nm = L.length ? L.map(t => LANG === 'ko' ? WS[t.type].k : WS[t.type].n).join(', ') : ''; wrapL(c, (M.brief || '') + (nm && (ko ? L.length < 3 : L.length < 2 && !ISLANDS.length) ? ' (' + nm + ')' : ''), x, r.y + 45, w, 14.5, 3, '#e4edf5'); c.textAlign = 'left';
 }
 function wrapL(c, t, x, y, w, px, n, col) { c.textAlign = 'left'; c.fillStyle = col; c.font = '600 ' + px + 'px system-ui,sans-serif'; const L = ['']; for (const q of t.split(' ')) { const k = L[L.length - 1] ? L[L.length - 1] + ' ' + q : q; if (L.length < n && L[L.length - 1] && c.measureText(k).width > w) L.push(q); else L[L.length - 1] = k; } L.forEach((q, i) => { fitFont(c, q, px, '600', w); c.fillText(q, x, y + i * (px + 4)); }); }
 function drawPickPlane(c) {   // 보급 화면 왼쪽: 내 비행기와 로켓을 싣는 정비병 (로켓을 사면 날개 밑에 바로 달린다)
@@ -8670,7 +8741,7 @@ function drawScene() {
     if (!R.win && R.bossLeftFr) { const pc = Math.max(1, Math.round(R.bossLeftFr.f * 100)), bt = LANG === 'ko' ? R.bossLeftFr.nm + ' 체력 ' + pc + '% 남음' + (pc <= 30 ? ' — 거의 다 왔습니다!' : '') : R.bossLeftFr.nm + ' had ' + pc + '% left' + (pc <= 30 ? ' — so close!' : ''); c.fillStyle = '#ffc24a'; fitFont(c, bt, 15, '800', 520); c.fillText(bt, 480, 364); }
     if (R.campOver) { const pu = 0.85 + 0.15 * Math.sin(performance.now() / 160); c.save(); c.fillStyle = 'rgba(120,20,20,' + (0.95 * pu) + ')'; c.beginPath(); c.roundRect(200, 22, 560, 60, 14); c.fill(); c.strokeStyle = '#ff5a3c'; c.lineWidth = 2.5; c.stroke(); c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 22px system-ui,sans-serif'; c.fillText('CAMPAIGN OVER', 480, 48); fitFont(c, 'All 3 aircraft lost — everything starts over from Mission 1', 14, '700', 530); c.fillText('All 3 aircraft lost — everything starts over from Mission 1', 480, 70); c.restore(); }
     if (!R.win) { c.fillStyle = '#ffb4a2'; fitFont(c, R.why, 17, '700', 520); c.fillText(R.why, 480, 208); const tip = crashTip(G.lastWhy); if (tip) { c.fillStyle = '#8df0a8'; fitFont(c, 'Tip: ' + tip, 16, '700', 520); c.fillText('Tip: ' + tip, 480, 234); } }
-    else drawStars(c, 480, 212, R.stars, RT);
+    else { drawStars(c, 480, 212, R.stars, RT); if (!R.region) drawStoryEnd(c, M, RT); }
     resTiles(c, m, RT); if (!R.win && R.prog && !R.bossLeftFr) drawFail(c, R.prog, RT);
     let ry = 0;   // 등급 줄이 없으면 별 조건을 위로 올린다
     { const lt = m.loot || [0, 0, 0, 0, 0], ko = LANG === 'ko'; c.fillStyle = '#ffd48a'; c.font = '800 18px system-ui,sans-serif'; if (R.en) { const E = R.en, tx = (E.nw ? (ko ? '새 기록! ' : 'New record! ') : '') + (ko ? (R.win ? '연속 ' + E.n + '승' : E.n + '승으로 끝났습니다') + (E.nw ? '' : ' · 최고 ' + E.b + '승') : (R.win ? E.n + ' wins in a row' : 'The run ends at ' + E.n + ' wins') + (E.nw ? '' : ' · Best ' + E.b)); if (E.nw) c.fillStyle = '#ffc24a'; c.fillText(tx, 480, R.win && R.stars < 3 ? 312 : R.win ? 322 : 309); } else if (R.crate) c.fillText((ko ? '모은 아이템 ' : 'Items found ') + itemGot() + ' / ' + itemMax(), 480, R.win && R.stars < 3 ? 312 : 322); else if (M.gen && !M.skirmish && !R.win) { const Q = R.campOver && R.rec, tx = !Q ? (ko ? '미션을 성공하면 아이템을 하나 받습니다' : 'Win the mission to get an item') : Q.nw ? (ko ? '새 기록! 이번 도전에서 미션 ' + Q.n + '개 완료' : 'New record! ' + Q.n + ' missions this run') : (ko ? '이번 도전: 미션 ' + Q.n + '개 완료 · 최고 기록 ' + Q.b + '개' : 'This run: ' + Q.n + ' missions · Best: ' + Q.b); c.font = '800 16px system-ui,sans-serif'; c.fillText(tx, 480, 309); } if (lt.some(v => v > 0)) { const x0 = 480 - 2 * 74; c.font = '800 14px system-ui,sans-serif'; [0, 2, 4].forEach((i, j) => { const r = RAR[i]; c.fillStyle = r.c; c.fillText((ko ? r.k : r.n) + ' ' + (lt[i] + (lt[i + 1] || 0) * (i < 4 ? 1 : 0)), x0 + 74 + j * 74, 306); }); } c.fillStyle = '#c9d4de'; c.font = '600 14px system-ui,sans-serif'; }

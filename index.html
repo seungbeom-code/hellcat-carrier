@@ -5971,6 +5971,7 @@ const ACE = {   // 에이스 조종사의 습관
   alt: 330, hmax: 700, floor: 60, altMax: 600, dist: 700, vmax: 200,
   brk: 930, out: 1000, outDg: 1500, gunOut: 700, pat: 25, enT: 10,
   hpHome: 55, stay: 75,        // 이 체력 아래면 수리하러 간다, 기관총만으로 이 시간(초) 안에 끝나면 남아서 끝낸다
+  gTree: 160, gCut: 1, gBst: 3, gDive: 0.85, rkNear: 1,   // 기관총 목표를 고를 때 가린 나무 한 그루를 몇 m 로 치는가, 이만큼 가리면 베어 내며 쏜다, 병사 한 명에게 끊어 쏘는 발수, 가장 가파른 기총 급강하, 가까운 로켓
   kp: 25, kd: 2.4 };
 const ACE_ARMED = { pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
 function aceTrees() {   // 떨어지기 직전 길에 걸리는 나무 수
@@ -5991,6 +5992,19 @@ function aceGunSec(t) { const g = GN(); return (t.hp || 1) / Math.max(0.01, (DMG
 function aceGunJob() {   // 로켓 없이 기관총만으로 남은 것을 모두 치우는 데 드는 시간 어림 (초)
   let s = 0; for (const t of TARGETS) if (t.alive && t.type !== 'runway' && !SHIPS[t.type]) { s += Math.ceil(aceGunSec(t) / 1.8) * 13; if (s > 300) return s; }
   if (SOLD.some(o => o.alive)) s += 20; return s;
+}
+const aceGunY = q => q.y + (q.o ? 4 : q.parked ? 2.5 : q.h * 0.55);
+function aceShade(x0, y0, x1, y1) {   // 두 점 사이를 가린 나무 수
+  const lo = Math.min(x0, x1) - 14, hi = Math.max(x0, x1) + 14, dx = x1 - x0, dy = y1 - y0; let n = 0;
+  for (const t of TREES) { if (!t.alive || t.x < lo || t.x > hi || Math.min(y0, y1) > treeTop(t)) continue; const a = clamp((t.x - t.r * 1.2 - x0) / dx, 0, 1), b = clamp((t.x + t.r * 1.2 - x0) / dx, 0, 1); for (let k = 0; k <= 5; k++) { const u = a + (b - a) * k / 5; if (inTree(t, x0 + dx * u, y0 + dy * u)) { n++; break; } } }
+  return n;
+}
+function aceGunRay(L) {   // 지금 방아쇠를 당기면 총알이 어디로 가는가: 총알은 내 속도에 밀려 기수와 조금 다른 쪽으로 난다. 맞는 목표와 그 앞을 가린 나무 수를 돌려준다
+  const vx = p.vx + Math.cos(p.th) * 640, vy = p.vy + Math.sin(p.th) * 640, V = Math.hypot(vx, vy), cx = vx / V, cy = vy / V, x0 = p.x + Math.cos(p.th) * 9, y0 = p.y + Math.sin(p.th) * 9 - 0.4;
+  for (let d = 0; d < GUN_RANGE - 60; d += 3) { const x = x0 + cx * d, y = y0 + cy * d; if (y > 110) continue;
+    for (const q of L) if (!(q.o && q.gHold > G.t && q.gHold < G.t + 2) && Math.abs(x - q.x - (q.vx || 0) * d / V) <= q.w / 2 + (q.o ? 1 : 0) && y >= q.y && y <= q.y + q.h) return { q, d, n: aceShade(x0, y0, x, y) };
+    if (y <= Math.max(0, gh(x))) return null; }
+  return null;
 }
 function aceTasks() {   // 부술 것들: 건물·포, 활주로에 대기 중인 적기, 병사
   const L = [];
@@ -6069,15 +6083,20 @@ function acePilot(D, dt, K, auto) {
     const canRk = q => ahead(q.x) < ACE.far && ahead(q.x) > 160 && (p.y - q.y) / Math.max(1, ahead(q.x)) < 0.75;
     let best = 1e9; const bore = im ? rel(Math.atan2(im.y - p.y, im.x - p.x)) : lp;
     if (rk > 0 && !(armed && agl < ACE.floor + 80 && G.t - (D.up || -9) < 4)) for (const q of live) if (q.need > 0 && canRk(q) && !(q.o && (bl || ahead(q.x) < 480)) && (stuck || (p.y - aceAimY(q)) / ahead(q.x) > Math.tan(aceClr(q, dir).a) - 0.03)) {   // 다음 목표: 위협이 크고, 기수를 조금만 돌려도 되는 것
-      const dx = ahead(q.x), a = rel(Math.atan2(q.y + 3 - p.y, q.x - p.x)); const sc = Math.abs(a - bore) * 9 - (q.parked ? (front ? 6 : 3.2) : q.pr) * 0.55 + Math.abs(dx - ACE.near) / 900 - (q === D.aim ? 0.5 : 0); if (sc < best) { best = sc; aimT = q; } }
+      const dx = ahead(q.x), a = rel(Math.atan2(q.y + 3 - p.y, q.x - p.x)); const sc = Math.abs(a - bore) * 9 - (q.parked ? (front ? 6 : 3.2) : q.pr) * 0.55 + (dx < ACE.near && ACE.rkNear ? 0 : Math.abs(dx - ACE.near) / 900) - (q === D.aim ? 0.5 : 0); if (sc < best) { best = sc; aimT = q; } }
     D.aim = aimT;
     const fwdL = live.filter(q => ahead(q.x) > 120), bkL = live.filter(q => ahead(q.x) <= 120), dn = fwdL.length ? Math.min(...fwdL.map(q => ahead(q.x))) : 1e9, db = bkL.length ? Math.min(...bkL.map(q => -ahead(q.x))) : 1e9;
-    let gT = null; if ((!aimT || !bl) && !hot) for (const q of live) { const dx = ahead(q.x); if (dx > 70 && dx < 900 && (q.o || q.parked || rk <= 0 || aiGunOK(q.t)) && (!gT || dx < ahead(gT.x))) gT = q; }   // 기관총으로 훑을 것
+    let gT = null; if ((!aimT || !bl) && !hot) {   // 기관총으로 훑을 것: 가깝고 나무에 덜 가린 것, 한번 고르면 되도록 바꾸지 않는다
+      let gs = 1e9; for (const q of live) { const dx = ahead(q.x), dy = p.y - aceGunY(q); if (dx < 70 || dx > 900 || (q.o && q.gHold > G.t && q.gHold < G.t + 2) || Math.atan2(dy, dx) > ACE.gDive || !(q.o || q.parked || rk <= 0 || aiGunOK(q.t))) continue;
+        if (!(G.t < (q.shT || 0)) || q.shT > G.t + 1) { q.shN = aceShade(p.x, p.y, q.x, aceGunY(q)); q.shT = G.t + 0.2 + Math.random() * 0.1; }
+        const sc = dx + q.shN * ACE.gTree - (q === D.gun ? 140 : 0); if (sc < gs) { gs = sc; gT = q; } } }
+    D.gun = gT;
     if (aimT) {
       const tx = aimT.x + (aimT.vx || 0) * (im ? Math.min(im.t, 4) : 2), a = rel(Math.atan2(aceAimY(aimT) - p.y, tx - p.x)), er = a - bore; u = clamp(er * ACE.kp - hr * ACE.kd, -1, 1); if (lp < -0.8) u = Math.max(u, 0); busy = true;
       if (agl < Math.max(room + 25, ACE.floor + sink * 0.8)) { u = 1; D.up = G.t; }
-    } else if (gT) { const a = rel(Math.atan2(gT.y + Math.min(gT.h * 0.5, 3) - p.y, gT.x - p.x)); u = steerTo(a, -0.6); busy = true; if (agl < room) u = 1;
-      const d = Math.hypot(gT.x - p.x, gT.y - p.y); if (d < 760 && Math.abs(angd(Math.atan2(gT.y + Math.min(gT.h * 0.5, 3) - p.y, gT.x - p.x), p.th)) < Math.max(0.02, 3.5 / d) + 0.008) fire = true; }
+    } else if (gT) { const gy = aceGunY(gT), ld = leadAim({ x: gT.x, y: gy + 0.4, h: gT.vx < 0 ? Math.PI : 0, v: Math.abs(gT.vx || 0) }), a = Math.max(rel(ld ? ld.ang : Math.atan2(gy - p.y, gT.x - p.x)), -ACE.gDive - 0.05); u = clamp((a - lp) * ACE.kp - hr * ACE.kd, -1, 1); if (lp < -ACE.gDive - 0.1) u = Math.max(u, 0); busy = true; if (agl < room) u = 1;
+      const ry = aceGunRay(live); if (ry && (ry.q.o || ry.q.parked || rk <= 0 || aiGunOK(ry.q.t)) && ry.n <= ACE.gCut) fire = true;
+        if (fire && ry.q.o) { const q = ry.q, n = p.gsn || 0; if (q.gS0 === undefined || n - q.gS0 > 40 || n < q.gS0) q.gS0 = n; if (n - q.gS0 >= ACE.gBst + ry.n * 2) { q.gHold = G.t + ry.d / 800 + 0.1; q.gS0 = undefined; } } }
     if (front && !aimT) { const f = fA || fB; alt = clamp(aceAimY(f) + Math.tan(aceClr(f, fA ? dir : -dir).a) * ACE.Fh + 40, Math.max(ACE.alt, ground + 150), ACE.hmax); } else if (rk > 0 && !aimT) { let nx = null, nxD = 1e9; for (const q of live) { const dx = ahead(q.x); if (!q.o && dx > 200 && dx < nxD) { nxD = dx; nx = q; } } if (nx) alt = clamp(Math.max(alt, nx.y + Math.tan(aceClr(nx, dir).a) * ACE.dist + 30), alt, Math.max(alt, ACE.altMax)); }   // 다음 목표를 맑은 사선으로 내려다볼 높이를 잡는다
     if (!busy) { u = clamp((alt - p.y) * 0.02 - p.vy * 0.05, -1, 1); }
     // 돌아서기: 앞에 남은 것이 없거나, 쏠 만큼 쏘고 적 사거리에 닿기 직전이면 돌아선다

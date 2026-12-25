@@ -1321,7 +1321,7 @@ const FIREZ = [];   // 네이팜 불바다
 function setRkType(id) { if (!RKTS[id] || id === RKid()) return; const old = RK(); G.save.money = money() + p.ammo.rk * old.price; p.ammo.rk = 0; if (G.buy) G.buy.rk = 0; G.save.rkT = id; saveProg(); }   // 종류를 바꾸면 실은 로켓은 산 값에 되판다
 function setBmType(id) { if (!BMBS[id] || id === (G.save.bmT || 'gp')) return; const old = BM(); G.save.money = money() + p.ammo.bm * old.price; p.ammo.bm = 0; if (G.buy) G.buy.bm = 0; G.save.bmT = id; saveProg(); }
 function cycleType(k, d) { const keys = Object.keys(k === 'rk' ? RKTS : BMBS).filter(isUnl), cur = k === 'rk' ? RKid() : (isUnl(G.save.bmT || 'gp') ? G.save.bmT || 'gp' : 'gp'); if (keys.length < 2) { G.shopMsg = 'Other types are locked — buy them in the Arsenal'; return; } const i = (keys.indexOf(cur) + d + keys.length) % keys.length; shopPick(k, keys[i]); }
-function rocketBoom(q, x, y, sea) {   // 로켓 종류마다 다른 폭발
+function rocketBoom(q, x, y, sea) { islandRaid(x);   // 로켓 종류마다 다른 폭발
   const R = RKTS[q.rt] || RKTS.hvar; G.expMul = R.mul; try { explode(x, y, R.r, 'rocket', sea); } finally { G.expMul = 1; }
   if (R.big) { FX.push({ k: 'flash', x, y: y + 3, vx: 0, vy: 0, life: 0.4, t: 0 }); for (let k = 0; k < 10; k++) FX.push({ k: 'fire', x: x + (Math.random() - 0.5) * 20, y: y + Math.random() * 8, vx: (Math.random() - 0.5) * 30, vy: 6 + Math.random() * 14, life: 1 + Math.random() * 0.8, t: 0, s: 3 + Math.random() * 3 }); sfx('boom', { k: 'bomb', r: 30, x }); }
   if (R.sub) for (let k = 0; k < R.sub; k++) PROJ.push({ k: 'x', x: x + (Math.random() - 0.5) * 56, y: y + Math.random() * 5, t: 0.07 + k * 0.06, r: 9, mul: 0.55, life: 2 });
@@ -3405,6 +3405,9 @@ function landStep(dt, M) {
   if (L.prog >= 100) { L.prog = 100; G.m.flag = G.t; G.toast = { text: 'The flag is up on the summit!', grade: 'green', until: G.t + 5 }; }
   else if (L.str <= 0) { G.land = null; G.toast = { text: 'Landing failed. Destroy more defenses and try again', grade: 'brown', until: G.t + 5 }; }
 }
+function islandRaid(x) {   // 섬이 공격받았다 (건물·병사·세워 둔 적기·나무·땅 어디든): 그 섬 비행장의 적기가 모두 출격한다
+  for (const s of ISLANDS) if (!s.raid && x > s.a - 10 && x < s.b + 10) s.raid = true;
+}
 function rwPk(t) {   // 활주로에 대기 중인 적기들: 이륙 방향(항모 쪽)을 보고 활주로 뒤쪽에 줄지어 서 있다
   if (!t.pk) { t.pf = (G.holdX >= t.x) ? 1 : -1; { const OP = (G.cur && G.cur.lvl) || 1, n = G.cur && G.cur.afN ? G.cur.afN : 5; t.pk = Array.from({ length: n }, (_, i) => ({ x: -t.pf * (40 + 30 * i), v: 0, st: 'park', lv: enemyLv(null, OP) })); } t.pk.f = t.pf; }
   return t.pk;
@@ -3419,7 +3422,7 @@ function destroyParked(t, pl) {   // 지상의 적기가 폭발한다: 잔해가
 function killParkedNear(t, x, y, r) { for (const pl of rwPk(t)) if (pl.st === 'park' || pl.st === 'roll') { if (Math.hypot(t.x + pl.x - x, (t.y + 3 - y) * 0.7) <= r) destroyParked(t, pl); } }
 function bulletVsParked(q) {   // 기관총탄이 지상의 적기에 맞는다 (몇 발이면 부서진다)
   for (const t of TARGETS) if (t.type === 'runway' && Math.abs(q.x - t.x) < RUNWAY_L / 2 + 12) for (const pl of rwPk(t)) {
-    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - (q.far ? 0.7 : 1); for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); if (pl.hp <= 0) destroyParked(t, pl); return true; }
+    if ((pl.st === 'park' || pl.st === 'roll') && Math.abs(q.x - (t.x + pl.x)) < 12 && q.y > t.y - 1.5 && q.y < t.y + 9) { pl.hp = (pl.hp === undefined ? 3 : pl.hp) - (q.far ? 0.7 : 1); for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 }); islandRaid(t.x); if (pl.hp <= 0) destroyParked(t, pl); return true; }
   }
   return false;
 }
@@ -3484,7 +3487,7 @@ function killEnemy(e) {
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function spawnSoldiers(t, n) { for (let k = 0; k < n; k++) SOLD.push({ x: t.x + (Math.random() - 0.5) * 10, y: t.y, isl: t.isl, dir: Math.random() < 0.5 ? -1 : 1, v: 4 + Math.random() * 2.5, alive: true, st: 'walk', t: 0, ph: Math.random() * 6, deadT: 0, gun: null }); }
-function killSoldier(o, bx) { if (!o.alive) return; o.alive = false; o.deadT = G.t; o.face = o.dir < 0 ? -1 : 1; o.fd = Math.sign(o.x - p.x) || 1;
+function killSoldier(o, bx) { if (!o.alive) return; if (G.scene === 'play') islandRaid(o.x); o.alive = false; o.deadT = G.t; o.face = o.dir < 0 ? -1 : 1; o.fd = Math.sign(o.x - p.x) || 1;
   if (bx !== undefined) { const d = o.x - bx, k = 1 - Math.min(1, Math.abs(d) / 40) * 0.6; o.dk = 'blast'; o.vx = (Math.sign(d) || (Math.random() < 0.5 ? -1 : 1)) * (5 + Math.random() * 9) * k; o.vy = (6 + Math.random() * 7) * k; }   // 폭발: 바깥쪽으로 날아간다
   else o.dk = ['back', 'back', 'knees', 'drop'][Math.floor(Math.random() * 4)];   // 총: 밀려 넘어지거나, 무릎이 먼저 꺾이거나, 그 자리에서 무너진다
   { let nd = 0; for (const q of SOLD) if (!q.alive) nd++; if (nd > 150) { const j = SOLD.findIndex(q => !q.alive && q !== o); if (j >= 0) SOLD.splice(j, 1); } } onKill('soldier', o.x, o.y + 3); if (G.t - (killSoldier.last || -9) > 0.15 && hear(o.x) > 0) { killSoldier.last = G.t; sfx('die', { x: o.x }); } FX.push({ k: 'dust', x: o.x, y: o.y + 1, vx: 0, vy: 2, life: 0.7, t: 0 }); }
@@ -3741,7 +3744,8 @@ function missionStep(dt) {
   for (const t of TARGETS) if (SHIPS[t.type] && t.alive) { const nx = t.x + t.dir * SP[t.type] * dt; if (ISLANDS.some(si => nx > si.a - 90 && nx < si.b + 90)) t.dir = -t.dir; else { t.x = nx; if (Math.abs(t.x - t.x0) > 90) t.dir = t.x > t.x0 ? -1 : 1; } }   // 순찰
   if (M.goal !== 'train') for (const t of TARGETS) if (t.type === 'runway') {   // 비행장에 아군이 다가오면 대기하던 제로센이 한 대씩 가속해서 이륙한다
     const L = rwPk(t), f = t.pf; t.rl = (t.rl || 0) - dt;
-    if (p.mode === 'air' && Math.abs(p.x - t.x) < 1500 && t.rl <= 0 && !L.some(q => q.st === 'roll') && ENE.filter(e => !e.dead).length < eneMax()) { const q = L.find(o => o.st === 'park' && !o.stay); if (q) { q.st = 'roll'; t.rl = 2.5; if (!G.msg || G.msg.until < G.t) G.msg = { text: 'Enemy fighters taking off from the airfield!', until: G.t + 2.5 }; } }
+    if (p.mode === 'air' && Math.abs(p.x - t.x) < 1500 && t.rl <= 0 && !(ISLANDS[t.isl] && ISLANDS[t.isl].raid) && !L.some(q => q.st === 'roll') && ENE.filter(e => !e.dead).length < eneMax()) { const q = L.find(o => o.st === 'park' && !o.stay); if (q) { q.st = 'roll'; t.rl = 2.5; if (!G.msg || G.msg.until < G.t) G.msg = { text: 'Enemy fighters taking off from the airfield!', until: G.t + 2.5 }; } }
+    if (ISLANDS[t.isl] && ISLANDS[t.isl].raid && t.rl <= 1.9) { const q = L.find(o => o.st === 'park' && !o.stay); if (q) { q.st = 'roll'; t.rl = 2.5; } }   // 섬이 공격받으면 거리에 상관없이 0.6초 간격으로 줄줄이 모두 뜬다
     for (const q of L) if (q.st === 'dead' && G.t - q.deadT < 25 && Math.random() < dt * 9) FX.push({ k: Math.random() < 0.3 ? 'fire' : 'smoke', x: t.x + q.x + (Math.random() - 0.5) * 6, y: t.y + 3 + Math.random() * 2, vx: -2, vy: 5 + Math.random() * 5, life: 1.3 + Math.random(), t: 0, s: 1.4 + Math.random() * 2 });   // 불타는 잔해
     for (const q of L) if (q.st === 'roll') {
       q.v += (3 + q.v * 0.12) * dt * 3; q.x += f * q.v * dt;   // 처음엔 천천히, 점점 빨라진다
@@ -3878,7 +3882,7 @@ function mvStep(e, dt, c) {   // 특수 기동을 시작·진행한다. 돌려�
 }
 function enemyStep(dt) {
   let att = 0; for (const e of ENE) if (!e.dead && e.att) att++;
-  const lvlN = (G.cur && G.cur.lvl) || 1, attMax = lvlN >= 8 ? 3 : 2, aggr = clamp(0.4 + lvlN / 40, 0.4, 0.9);   // 레벨이 오를수록 더 많이, 더 정확하게 덤빈다
+  const lvlN = (G.cur && G.cur.lvl) || 1, attMax = 2, aggr = clamp(0.4 + lvlN / 40, 0.4, 0.9);   // 레벨이 오를수록 더 많이, 더 정확하게 덤빈다
   for (let i = ENE.length - 1; i >= 0; i--) {
     const e = ENE[i], S0 = ES[e.type], S = e.vk && e.vk !== 1 ? { v: S0.v * e.vk, n: S0.n * e.nk, hp: S0.hp } : S0; e.tm += dt;
     if (e.dead) {
@@ -4403,6 +4407,7 @@ const GUN_TREE = { m2: 1, m2x4: 2, c20x2: 3, c20: 3 }, GUN_FELL = { c20: 1 };   
 const GUN_FLY = { c20x2: { v: 6, up: 3, dmg: 1 }, c20: { v: 9, up: 4.5, dmg: 2 } };   // 20mm에 맞은 나무 조각은 탄이 가던 쪽으로 몇 미터 날아가며 닿은 보병을 쓰러뜨리고 건물에 피해를 준다
 const GUN_PIERCE = { c20x2: 2, c20: 2 };   // 총알 한 발이 닿는 나무 수: 12.7mm는 첫 나무에서 끝나고, 20mm는 두 그루까지 부러뜨리고 두 번째 나무에서 끝난다
 function gunTree(t, x, y, vx, w) {   // 기관총 한 발
+  islandRaid(t.x);
   chips(x, y, 3, ['#4f8a3c', '#356b2c', '#7a5a36']); t.gd = (t.gd || 0) + (GUN_TREE[w] || 1); if (t.gd < (TREE_HARD[t.kind] || 2)) return; t.gd = 0;
   const cap = t.H * (TREE_CAP[t.kind] || 0.75), onTrunk = Math.abs(x - t.x - t.lean * (y - t.y)) < 1.2;
   snapTree(t, TREE_POLE[t.kind] && !onTrunk ? cap : clamp(y - t.y, 0.8, cap), Math.sign(vx) || 1, 0);
@@ -4622,6 +4627,7 @@ function bombSplash(q, hit, y) {   // 모든 일반 폭탄: 폭발 범위 안의
   }
 }
 function gunHitTarget(t, q) {
+  islandRaid(t.x);
   if (t.type !== 'runway') t.hitAt = G.t;   // 기관총탄이 맞았다: 건물은 조금씩 깎이고, 군함은 선체가 아니라 갑판의 대공포·기관총이 상한다
   for (let j = 0; j < 2; j++) FX.push({ k: 'spark', x: q.x, y: q.y, vx: (Math.random() - 0.5) * 18, vy: 3 + Math.random() * 8, life: 0.3, t: 0 });
   alarmFauna(q.x, q.y, 90);
@@ -4725,7 +4731,7 @@ function stepProj(dt) {
     if (q.k === 'b') {
       if (hit) gunHitTarget(hit, q);
       else if (sea) { FX.push({ k: 'splash', x: q.x, y: 0, vx: 0, vy: 3, life: 0.4, t: 0 }); if (Math.random() < 0.3) sfx('wsplash', { s: 0, x: q.x }); }
-      else { dirtBurst(q.x, g, 1); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
+      else { dirtBurst(q.x, g, 1); islandRaid(q.x); alarmFauna(q.x, g, 110); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < 4) killSoldier(o, q.x); }
     }
     else if (q.k === 'm') bombImpact(q, hit, g, sea);
     else rocketBoom(q, q.x, Math.max(q.y, g), sea);
@@ -5941,6 +5947,7 @@ function autoGoalX() {   // 이륙해서 갈 쪽: 적기가 있으면 가장 가
 }
 function autoDeck(D, dt, K) {   // 갑판·엘리베이터 위
   K(0);
+  if (p.mode !== 'taxi') D.tkD = 0;
   if (p.mode === 'lift') { if (hangarOpen()) autoShop(); return; }   // 지난번에 산 무기를 다시 산다
   if (p.mode === 'deck') { if (!p.landing) { const f = p.s > 0; K(kts() >= TAKEOFF_KT ? 1 : 0, !f, f); } return; }
   if (p.mode !== 'taxi' || p.flip > 0 || G.t < p.lock) return;
@@ -5950,7 +5957,7 @@ function autoDeck(D, dt, K) {   // 갑판·엘리베이터 위
     const dir = ELEV_C >= p.xr ? 1 : -1; if (dir !== p.s) { startFlip(dir); return; }
     taxi(dir); if ((ELEV_C - p.xr) * dir < 0) { p.xr = ELEV_C; p.x = ship.x + p.xr; } return;
   }
-  const dir = autoGoalX() >= ship.x + DECK_L / 2 ? 1 : -1;   // 목표 쪽으로 이륙
+  const dir = D.tkD || (D.tkD = autoGoalX() >= ship.x + DECK_L / 2 ? 1 : -1);   // 목표 쪽으로 이륙: 한번 정하면 바꾸지 않는다 (적기가 항모 위를 오가면 갑판에서 돌기만 하던 것 고침)
   if (dir !== p.s) { startFlip(dir); return; }
   if (Math.abs(p.xr - ELEV_C) <= ELEV_R + 3) { taxi(dir); return; }   // 엘리베이터에서 먼저 벗어난다
   K(0, dir < 0, dir > 0);

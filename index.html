@@ -4386,17 +4386,18 @@ function treeSpec(h, h2, r) {   // h: 0~1 로 종류를 정한다 (열대 나무
   if (h < 0.96) return { kind: 'banana', H: 5 + h2 * 2, r: 2.4 + h2, lean: (h2 - 0.5) * 0.2 };
   return { kind: 'bamboo', H: 11 + h2 * 5, r: 1.8, lean: (h2 - 0.5) * 0.3 };
 }
-function hitTree(x, y) {
-  for (const t of TREES) {
-    if (!t.alive || Math.abs(x - t.x) > t.r * 2 + t.H * 0.5) continue;
-    const cx = t.x + t.lean * t.H, cy = t.y + t.H * (CROWN[t.kind] || 0.75);
-    if (Math.hypot(x - cx, y - cy) < t.r * 1.1 || (Math.abs(x - t.x - t.lean * (y - t.y)) < 1.2 && y > t.y - 0.5 && y < cy)) return t;
-  }
-  return null;
+function inTree(t, x, y) {   // 잎 무더기나 줄기에 닿았는가
+  if (!t.alive || Math.abs(x - t.x) > t.r * 2 + t.H * 0.5) return false;
+  const cx = t.x + t.lean * t.H, cy = t.y + t.H * (CROWN[t.kind] || 0.75);
+  return Math.hypot(x - cx, y - cy) < t.r * 1.1 || (Math.abs(x - t.x - t.lean * (y - t.y)) < 1.2 && y > t.y - 0.5 && y < cy);
 }
-function hitTreeSeg(q, dt, any) {   // 빠른 로켓: 이번에 지나온 길 전체에서 나무 아래쪽 절반에 닿았는지 본다 (한 번에 몇 m씩 움직여 줄기를 건너뛰지 않게)
-  const x0 = q.x - q.vx * dt, y0 = q.y - q.vy * dt, n = Math.max(1, Math.ceil(Math.hypot(q.vx, q.vy) * dt / 0.8));
-  for (let k = 1; k <= n; k++) { const x = x0 + (q.x - x0) * k / n, y = y0 + (q.y - y0) * k / n, t = hitTree(x, y); if (t && (any || y <= t.y + t.H * 0.5)) return { t, x, y }; }
+function hitTree(x, y) { for (const t of TREES) if (inTree(t, x, y)) return t; return null; }
+const TREE_PASS = { b: 0.7, r: 0.4, m: 0.4 };   // 나무에 닿아도 그냥 통과할 확률: 기관총 70%, 로켓 40% (사용자가 정한 값, 나무마다 한 번만 정한다)
+function treeBlock(q, dt) {   // 이번에 지나온 길 전체에서 닿은 나무를 차례로 보고, 처음으로 막아선 나무를 돌려준다 (빠른 탄이 한 번에 몇 m씩 움직여 건너뛰지 않게)
+  const x0 = q.x - q.vx * dt, y0 = q.y - q.vy * dt, lo = Math.min(x0, q.x), hi = Math.max(x0, q.x), L = TREES.filter(t => t.alive && !(q.pass && q.pass.has(t)) && t.x + t.r * 2 + t.H * 0.5 >= lo && t.x - t.r * 2 - t.H * 0.5 <= hi);
+  if (!L.length) return null; const n = Math.max(1, Math.ceil(Math.hypot(q.vx, q.vy) * dt / 0.8));
+  for (let k = 1; k <= n; k++) { const x = x0 + (q.x - x0) * k / n, y = y0 + (q.y - y0) * k / n;
+    for (const t of L) { if (q.pass && q.pass.has(t) || !inTree(t, x, y)) continue; (q.pass = q.pass || new Set()).add(t); if (Math.random() >= TREE_PASS[q.k]) return { t, x, y }; } }
   return null;
 }
 function chips(x, y, n, cols, sz) { sz = sz || 1; for (let i = 0; i < n; i++) FX.push({ k: 'dirt', x: x + (Math.random() - 0.5) * 2, y, vx: (Math.random() - 0.5) * 16 * sz, vy: (4 + Math.random() * 12) * (0.7 + 0.3 * sz), life: 0.5 + Math.random() * 0.7, t: 0, s: (0.4 + Math.random() * 0.5) * sz, c: cols[i % cols.length] }); }
@@ -4666,12 +4667,10 @@ function stepProj(dt) {
       const sd = SOLD.find(o => o.alive && o.st !== 'enter' && Math.abs(q.x - o.x) < 4.5 + Math.abs(q.vx) * dt * 0.6 && q.y >= o.y - 0.5 - Math.abs(q.vy) * dt * 0.6 && q.y <= o.y + 8 + Math.abs(q.vy) * dt * 0.6);
       if (sd) { if (q.k === 'r') rocketBoom(q, q.x, Math.max(q.y, gh(q.x)), false); else { const R = bombT(q).R; explode(q.x, Math.max(q.y, gh(q.x)), R, 'none', false); for (const o of SOLD) if (o.alive && Math.abs(o.x - q.x) < R * 0.5 + 2) killSoldier(o, q.x); } killSoldier(sd, q.x); PROJ.splice(i, 1); continue; }
     }
-    let tree; const hit = hitTest(q.x, q.y, q.k === 'b' ? 0.5 : q.k === 'm' ? 2 : 1.5),   // 기관총도 건물·벙커·대공포·함선의 포에 피해를 준다
-      tseg = q.k === 'r' || q.k === 'm' ? hitTreeSeg(q, dt) : q.k === 'b' ? hitTreeSeg(q, dt, true) : null, tree0 = tseg ? tseg.t : null,   // 기관총·로켓 모두 나무에 닿는지 본다
+    const hit = hitTest(q.x, q.y, q.k === 'b' ? 0.5 : q.k === 'm' ? 2 : 1.5),   // 기관총도 건물·벙커·대공포·함선의 포에 피해를 준다
+      tseg = treeBlock(q, dt), tree = tseg ? tseg.t : null,   // 기관총·로켓 모두 나무에 부딪힌다
       g = gh(q.x), ground = g > 0 && q.y <= g, sea = !ground && q.y <= 0;
-    tree = tree0;
-    if (tree && q.k === 'b') { q.pass = q.pass || new Set(); if (q.pass.has(tree)) tree = null; else { q.pass.add(tree); if (Math.random() >= 0.25) tree = null; else if (!hit) { q.x = tseg.x; q.y = tseg.y; } } }   // 기관총탄은 나무에 닿아도 25%만 걸리고, 나머지는 잎·가지 사이로 지나간다 (나무마다 한 번만 정한다)
-    if (tree && (q.k === 'r' || q.k === 'm')) { q.pass = q.pass || new Set(); if (q.pass.has(tree)) tree = null; else { q.pass.add(tree); if (Math.random() >= 0.5) tree = null; else if (!hit) { q.x = tseg.x; q.y = tseg.y; } } }   // 로켓은 나무 아래쪽 절반에 닿으면 50% 확률로 터진다 (윗부분 잎은 그냥 지나간다, 나무마다 한 번만 정한다)
+    if (tree && !hit) { q.x = tseg.x; q.y = tseg.y; }
     if (!(hit || tree || ground || sea)) { if (q.life <= 0) PROJ.splice(i, 1); continue; }
     if (q.k === 'b') {
       if (tree) treeHit(tree, 0.35);
@@ -5940,8 +5939,8 @@ const BOTF = () => !!G.auto || G.scene === 'title';   // 자동 조종 또는 �
 // 1) 지금 쏘면 로켓이 어디에 떨어질지 미리 날려 보고, 맞을 때만 쏜다  2) 적 화기 사거리(800m) 밖에서 여러 목표를 연달아 부수고 돌아선다  3) 대기 중인 적기는 뜨기 전에 먼저  4) 적기에게도 로켓을 쏜다  5) 날아오는 탄을 보고 비켜난다
 const ACE = { far: 1950, brk: 930, out: 1350, alt: 330, gunOut: 700, jink: 1, tol: 1 };
 const ACE_ARMED = { pill: 1.3, bunker: 1, tower: 1, camo: 1, how: 1.2, rkt: 1.2 };   // 나를 쏘는 것들과 그 위협
-function aceTree(im) {   // 떨어지기 직전 길에 나무가 있는가 (나무에 걸리면 절반은 거기서 터진다)
-  const n = ACE_PATH.length; for (let i = Math.max(2, n - 12); i < n; i += 2) { const x0 = ACE_PATH[i - 2], y0 = ACE_PATH[i - 1], x1 = ACE_PATH[i], y1 = ACE_PATH[i + 1]; for (let k = 1; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8, y = y0 + (y1 - y0) * k / 8; if (Math.abs(x - im.x) < 6) return false; const t = hitTree(x, y); if (t && y <= t.y + t.H * 0.5) return true; } }
+function aceTree(im) {   // 떨어지기 직전 길에 나무가 있는가 (나무에 걸리면 열에 여섯은 거기서 터진다)
+  const n = ACE_PATH.length; for (let i = Math.max(2, n - 12); i < n; i += 2) { const x0 = ACE_PATH[i - 2], y0 = ACE_PATH[i - 1], x1 = ACE_PATH[i], y1 = ACE_PATH[i + 1]; for (let k = 1; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8, y = y0 + (y1 - y0) * k / 8; if (Math.abs(x - im.x) < 6) return false; if (hitTree(x, y)) return true; } }
   return false;
 }
 function aceTasks() {   // 부술 것들: 건물·포, 활주로에 대기 중인 적기, 병사

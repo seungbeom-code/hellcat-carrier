@@ -2730,6 +2730,7 @@ function drawCheat(m) {
   if (G.scene !== 'play') return; const c = ctx0, ko = LANG === 'ko'; c.save(); c.setTransform(m);
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
     c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const gl = c.createRadialGradient(480, 300, 0, 480, 300, 420); gl.addColorStop(0, 'rgba(6,14,26,0.62)'); gl.addColorStop(1, 'rgba(6,14,26,0)'); c.fillStyle = gl; c.fillRect(-OX, -OY, VW, VH); wingBadge(c, 480, 150, 1.25); goldText(c, ko ? '일시정지' : 'PAUSED', 480, 226, 44, performance.now() / 1000); c.fillStyle = '#dbe8f5'; c.font = '700 16px system-ui,sans-serif'; c.fillText(ko ? '화면을 누르거나 아무 키나 눌러 계속' : 'Tap the screen or press any key to continue', 480, 264); c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif';
+    if (!hangarOpen()) { const b = PM_BTN; plate(c, b, '#3d5a78', '#ffb52e'); c.fillStyle = '#fff'; c.font = '800 16px system-ui,sans-serif'; c.fillText(ko ? '사진 모드' : 'Photo mode', b.x + b.w / 2, b.y + b.h / 2); }
     { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); plate(c, b, '#3d5a78'); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
     for (const [b, on, nm] of [[PMUS_BTN, !sound.musOff, ko ? '배경음악' : 'Music'], [PSFX_BTN, !sound.muted, ko ? '효과음' : 'Effects']]) { plate(c, b, on ? '#c98a24' : '#4a5668'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.textBaseline = 'alphabetic'; icoText(c, b === PMUS_BTN ? 'music' : 'snd', nm + ': ' + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2 + 5, 17, on ? '#ffc558' : '#9fb3c8'); c.textBaseline = 'middle'; }
     { const b = GFX_BTN, on = !PFX.off; plate(c, b, on ? '#c98a24' : '#4a5668'); c.fillStyle = '#fff'; c.font = '700 15px system-ui,sans-serif'; c.fillText((ko ? '빛 효과: ' : 'Light FX: ') + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
@@ -9072,6 +9073,7 @@ function startTurn() {
   p.turnPend = false; p.turn = TURN_T; p.v0 = p.vx; p.flipped = false; p.tp = clamp(Math.atan2(p.vy, Math.abs(p.vx)), -0.6, 0.6);
 }
 addEventListener('keydown', e => {
+  if (PM.on) { if (e.repeat) return; e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyP') pmClose(); else if (e.code === 'Space' || e.code === 'Enter') { pmShot(); SHR.go = null; PM.want = 1; } return; }   // 사진 모드에서는 비행 키가 듣지 않는다
   if (e.repeat) return; keys[e.code] = true; initAudio();
   if (G.scene !== 'play') { sceneKey(e); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; }
   if (G.intro) { introNext(); for (const k in keys) keys[k] = false; e.preventDefault(); return; }
@@ -9124,10 +9126,42 @@ function readKeys(dt) {
 }
 function pos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width / RS - OX, y: (e.clientY - r.top) * cv.height / r.height / RS - OY }; }
 const inR = (m, r) => m.x >= r.x - 6 && m.x <= r.x + r.w + 6 && m.y >= r.y - 6 && m.y <= r.y + r.h + 6;
+// ───── 사진 모드: 멈춘 채로 화면을 끌고 확대해 한 장 찍는다 ─────
+const PM = { on: 0, P: new Map(), c0: null, snap: 0, im: null, want: 0, fl: 0, t: 0, hv: 0 }, PM_BTN = { x: 380, y: 450, w: 200, h: 42 };
+const pmR = () => { const r = W + OX; return { shot: { x: r - 92, y: 232, w: 76, h: 76 }, out: { x: r - 92, y: 24, w: 76, h: 44 } }; };
+function pmOpen() { PM.on = 1; PM.t = performance.now(); PM.c0 = { x: cam.x, y: cam.y, z: cam.z }; PM.P.clear(); PM.im = null; PM.want = PM.snap = 0; SHR.msg = ''; sfx('click'); if (SHR.can === undefined) SHR.can = shrCan(); }
+function pmClose() { if (!PM.on) return; PM.on = 0; Object.assign(cam, PM.c0); PM.P.clear(); PM.want = PM.snap = 0; }
+function pmFix() { cam.z = clamp(cam.z, 0.7, 7); const h = H / cam.z; cam.y = clamp(cam.y, 0.18 * h, 1150); cam.x = clamp(cam.x, p.x - 1600, p.x + 1600); }
+function pmZoom(k, m) { const x = (m.x - W / 2) / cam.z, y = (H / 2 - m.y) / cam.z, z = clamp(cam.z * k, 0.7, 7), q = 1 - cam.z / z; cam.x += x * q; cam.y += y * q; cam.z = z; pmFix(); }   // 손가락 자리를 가운데로 확대한다
+function pmDown(e, m) {
+  const R = pmR(); if (inR(m, R.out)) { pmClose(); sfx('click'); return; } if (inR(m, R.shot)) { pmShot(); return; }
+  PM.P.set(e.pointerId, m); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function pmShot() { PM.snap = 1; PM.im = null; PM.want = 0; PM.fl = performance.now(); SHR.go = () => { if (PM.im) pmSend(); else PM.want = 1; }; }
+function pmMove(e, m) {
+  const o = PM.P.get(e.pointerId); if (!o) return; const L = [...PM.P.entries()]; if (L.length === 1) { cam.x -= (m.x - o.x) / cam.z; cam.y += (m.y - o.y) / cam.z; pmFix(); }
+  else { const b = L.find(q => q[0] !== e.pointerId)[1], d0 = Math.hypot(o.x - b.x, o.y - b.y), d1 = Math.hypot(m.x - b.x, m.y - b.y); cam.x -= (m.x - o.x) / 2 / cam.z; cam.y += (m.y - o.y) / 2 / cam.z; if (d0 > 12 && d1 > 12) pmZoom(d1 / d0, { x: (m.x + b.x) / 2, y: (m.y + b.y) / 2 }); } PM.P.set(e.pointerId, m);
+}
+function pmCut() { const h = cv.height, w = Math.min(cv.width, h * 1.6), hh = w / 1.6; return [(cv.width - w) / 2, (h - hh) / 2, w, hh]; }   // 찍히는 네모 (가로 16 : 세로 10)
+function pmGrab() { PM.snap = 0; const n = document.createElement('canvas'), q = pmCut(); n.width = 1120; n.height = 700; const g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, q[0], q[1], q[2], q[3], 0, 0, 1120, 700); PM.im = n; if (PM.want) { PM.want = 0; pmSend(); } }
+function pmSend() { const im = PM.im; if (!im) return; PM.im = null; const L = G.cur && G.cur.gen && !G.cur.skirmish && !G.cur.endl ? G.cur.lvl : 0; shareGo(im, L, LANG === 'ko' ? '내가 찍은 전장' : 'My battle photo'); }
+function drawPM(c) {
+  if (PM.snap) { pmGrab(); } const ko = LANG === 'ko', q = pmCut().map(v => v / RS), x0 = q[0] - OX, y0 = q[1] - OY, x1 = x0 + q[2], y1 = y0 + q[3], t = performance.now(); c.save(); c.fillStyle = 'rgba(4,10,18,0.5)'; c.fillRect(-OX, -OY, x0 + OX, VH); c.fillRect(x1, -OY, OX + W - x1, VH); if (y0 > -OY) { c.fillRect(x0, -OY, x1 - x0, y0 + OY); c.fillRect(x0, y1, x1 - x0, H + OY - y1); }
+  c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 2.5; for (const [x, y, a, b] of [[x0 + 8, y0 + 8, 1, 1], [x1 - 8, y0 + 8, -1, 1], [x0 + 8, y1 - 8, 1, -1], [x1 - 8, y1 - 8, -1, -1]]) { c.beginPath(); c.moveTo(x + a * 34, y); c.lineTo(x, y); c.lineTo(x, y + b * 34); c.stroke(); }
+  const R = pmR(), s = R.shot, X = s.x + s.w / 2, Y = s.y + s.h / 2; c.fillStyle = 'rgba(8,16,28,0.6)'; c.beginPath(); c.arc(X, Y, 38, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(X, Y, 34, 0, 7); c.stroke(); c.fillStyle = '#ffb52e'; c.beginPath(); c.arc(X, Y, 27, 0, 7); c.fill(); c.fillStyle = '#2a1c00'; c.fillRect(X - 13, Y - 7, 26, 17); c.fillRect(X - 5, Y - 11, 10, 5); c.fillStyle = '#ffb52e'; c.beginPath(); c.arc(X, Y + 1.5, 5.5, 0, 7); c.fill();
+  c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '800 14px system-ui,sans-serif'; c.fillText(ko ? '찍기' : 'Shoot', X, s.y + s.h + 20); plate(c, R.out, '#3d5a78'); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(ko ? '닫기' : 'Close', R.out.x + R.out.w / 2, R.out.y + 28);
+  const a = clamp(1 - (t - PM.t - 4200) / 700, 0, 1); if (a > 0) { const tx = IS_TOUCH ? (ko ? '끌어서 둘러보기 · 두 손가락으로 확대' : 'Drag to look around · pinch to zoom') : ko ? '끌어서 둘러보기 · 마우스 휠로 확대' : 'Drag to look around · wheel to zoom'; c.globalAlpha = a; c.font = '700 17px system-ui,sans-serif'; const w = c.measureText(tx).width; c.fillStyle = 'rgba(8,16,28,0.65)'; c.beginPath(); c.roundRect(480 - w / 2 - 18, H - 62, w + 36, 36, 18); c.fill(); c.fillStyle = '#fff'; c.fillText(tx, 480, H - 38); c.globalAlpha = 1; }
+  const e = t - SHR.t; if (SHR.msg && e < 2200) { c.globalAlpha = clamp((2200 - e) / 400, 0, 1); c.font = '800 20px system-ui,sans-serif'; c.fillStyle = 'rgba(8,16,28,0.7)'; const w = c.measureText(SHR.msg).width; c.beginPath(); c.roundRect(480 - w / 2 - 20, 40, w + 40, 40, 20); c.fill(); c.fillStyle = '#ffe2a6'; c.fillText(SHR.msg, 480, 67); c.globalAlpha = 1; }
+  const f = (t - PM.fl) / 260; if (PM.fl && f < 1 && f > 0.06) { c.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - f)).toFixed(3) + ')'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } c.restore();
+}
+cv.addEventListener('wheel', e => { if (!PM.on) return; e.preventDefault(); pmZoom(Math.exp(-clamp(e.deltaY, -240, 240) * 0.0016), pos(e)); }, { passive: false });
+const pmUp = e => PM.P.delete(e.pointerId);
+cv.addEventListener('pointerup', pmUp); cv.addEventListener('pointercancel', pmUp);
 cv.addEventListener('pointerdown', e => {
-  const m = pos(e); e.preventDefault(); initAudio();
+  const m = pos(e); e.preventDefault(); initAudio(); if (PM.on) { pmDown(e, m); return; }
   if (G.scene !== 'play') { sceneTap(m); return; }
   if (G.intro) { introNext(); return; }
+  if (G.paused && !G.askQuit && !G.quiet && !hangarOpen() && inR(m, PM_BTN)) { pmOpen(); return; }
   if (G.paused && !G.askQuit && !G.quiet && inR(m, VIEW_BTN)) { cycleView(); return; }
   if (G.paused && !G.askQuit && !G.quiet && inR(m, GFX_BTN)) { togGfx(); sfx('click'); return; }
   if (G.paused && !G.askQuit && !G.quiet && inR(m, PMUS_BTN)) { setMus(!sound.musOff); sfx('click'); return; }
@@ -9146,7 +9180,7 @@ cv.addEventListener('pointerdown', e => {
 const up = e => { const k = touch.ids[e.pointerId]; if (k) { touch.on[k] = Math.max(0, touch.on[k] - 1); delete touch.ids[e.pointerId]; } };
 const PADK = { up: 1, down: 1, left: 1, right: 1 };
 cv.addEventListener('pointermove', e => {   // 방향키를 누른 채 손가락을 다른 방향키로 옮기면, 누르던 키는 떼지고 옮겨 간 키가 눌린다
-  const k = touch.ids[e.pointerId]; if (!k || !PADK[k] || G.scene !== 'play') return; e.preventDefault();
+  if (PM.on) { e.preventDefault(); pmMove(e, pos(e)); return; } const k = touch.ids[e.pointerId]; if (!k || !PADK[k] || G.scene !== 'play') return; e.preventDefault();
   const m = pos(e), hit = DPAD.find(d => inR(m, d)); if (hit && hit.k !== k) { touch.on[k] = Math.max(0, touch.on[k] - 1); touch.on[hit.k]++; touch.ids[e.pointerId] = hit.k; }
 });
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
@@ -10690,7 +10724,7 @@ function frame(ts) {
   const shake = SHKK * Math.max(p.mode === 'deck' && !p.landing && p.thr > 0.7 ? 1.6 : 0, G.paused ? 0 : (G.shk || 0));
   ctx.setTransform(RS, 0, 0, RS, OX * RS, OY * RS);   // 설계 좌표(960×540)를 실제 해상도로, 화면 가운데에
   ctx.save(); if (shake) { const q = ts / 1000, a = shake * 0.62; ctx.translate(a * (Math.sin(q * 71) * 0.6 + Math.sin(q * 113 + 1.3) * 0.4), a * (Math.sin(q * 83 + 2.1) * 0.6 + Math.sin(q * 131) * 0.4)); }
-  try { drawWorld(); ctx.restore(); if (!G.upg) pfxDraw(ctx); photoStep(); if (shotN >= 0 && G.scene === 'title' && ++shotN === 90) { shotN = -1; shotSave(); } if (G.scene === 'play') { const ea = estAge(); if (ea >= 0 && ea < EST_T) { drawRegBan(ctx0.getTransform()); drawEst(ea); } else { drawHudFaded(); if (ea >= 0) drawEst(ea); } } else drawScene(); G.drawBad = 0; ldDone(); } catch (err) { G.drawBad = (G.drawBad || 0) + 1; if (G.drawBad === 90) ldFail(); ctx = ctx0; for (let i = 0; i < 60; i++) ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
+  try { drawWorld(); ctx.restore(); if (!G.upg) pfxDraw(ctx); photoStep(); if (shotN >= 0 && G.scene === 'title' && ++shotN === 90) { shotN = -1; shotSave(); } if (PM.on && !(G.paused && G.scene === 'play')) pmClose(); if (PM.on) drawPM(ctx0); else if (G.scene === 'play') { const ea = estAge(); if (ea >= 0 && ea < EST_T) { drawRegBan(ctx0.getTransform()); drawEst(ea); } else { drawHudFaded(); if (ea >= 0) drawEst(ea); } } else drawScene(); G.drawBad = 0; ldDone(); } catch (err) { G.drawBad = (G.drawBad || 0) + 1; if (G.drawBad === 90) ldFail(); ctx = ctx0; for (let i = 0; i < 60; i++) ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (!G.errLogged) { G.errLogged = 1; console.error(err); } }
   requestAnimationFrame(frame);
 }
 try { document.getElementById('rott').textContent = LANG === 'ko' ? '휴대폰을 가로로 돌려 주세요' : 'Please turn your phone sideways'; } catch (_) {}

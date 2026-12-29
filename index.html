@@ -1384,8 +1384,8 @@ const BAYS = [
 ];
 const AIRF = {
   f6f: { n: 'F6F Hellcat', k: 'F6F 헬캣', buy: 0, thr: 1, arm: 1, fuel: 1, pay: 1, atk: 1, turn: 1, rep: 0, d: 'Standard airframe', dk: '기본 기체', pal: null },
-  f4u: { n: 'F4U Corsair', k: 'F4U 콜세어', buy: 15000, thr: 1.15, arm: 0.88, fuel: 1.15, pay: 1.25, atk: 1.1, turn: 1.1, rep: 0.5, d: 'Better in every way', dk: '모든 성능이 더 좋음', pal: { body: '#4a6a8a', belly: '#eef0f2', cowl: '#34506e', top: '#47678a', topE: '#3d5a76', bot: '#e3e7eb', botE: '#bcc4cc', tail: '#45647f', mid: '#7f9bb8', far: '#334e69', flap: '#2f4963', mark: null } },
-  f8f: { n: 'F8F Bearcat', k: 'F8F 베어캣', buy: 40000, thr: 1.3, arm: 0.75, fuel: 1.3, pay: 1.4, atk: 1.2, turn: 1.2, rep: 1, d: 'Best in every way', dk: '모든 성능이 가장 좋음', pal: { body: '#163a78', belly: '#163a78', cowl: '#b8322a', top: '#1a4286', topE: '#12306a', bot: '#14356f', botE: '#0f2a5a', tail: '#133570', mid: '#2a56a0', far: '#0f2a5e', flap: '#0e2856', mark: null } }
+  f4u: { n: 'F4U Corsair', k: 'F4U 콜세어', buy: 15000, thr: 1.15, arm: 0.88, fuel: 1.15, pay: 1.25, atk: 1.1, turn: 1.1, rep: 0.5, d: 'Better in every way', dk: '모든 성능이 더 좋음', pal: { m: 'f4u', body: '#4a6a8a', belly: '#eef0f2', cowl: '#34506e', top: '#47678a', topE: '#3d5a76', bot: '#e3e7eb', botE: '#bcc4cc', tail: '#45647f', mid: '#7f9bb8', far: '#334e69', flap: '#2f4963', mark: null } },
+  f8f: { n: 'F8F Bearcat', k: 'F8F 베어캣', buy: 40000, thr: 1.3, arm: 0.75, fuel: 1.3, pay: 1.4, atk: 1.2, turn: 1.2, rep: 1, d: 'Best in every way', dk: '모든 성능이 가장 좋음', pal: { m: 'f8f', body: '#163a78', belly: '#163a78', cowl: '#b8322a', top: '#1a4286', topE: '#12306a', bot: '#14356f', botE: '#0f2a5a', tail: '#133570', mid: '#2a56a0', far: '#0f2a5e', flap: '#0e2856', mark: null } }
 };
 const AF_STATS = [['thr', '추력', 'Thrust', 1, 1.3], ['arm', '튼튼함', 'Armor', 1, 0.75], ['fuel', '연료', 'Fuel', 1, 1.3], ['pay', '적재량', 'Payload', 1, 1.4], ['atk', '공격력', 'Attack', 1, 1.2], ['turn', '선회', 'Turning', 1, 1.2], ['rep', '자동 수리', 'Self-repair', 0, 1]];   // [키, 이름, 영문, 기본값, 최고값]
 const afPct = (A, k) => { const v = A[k] ?? (k === 'rep' ? 0 : 1); if (k === 'rep') return v > 0 ? '+' + v + '/s' : '-'; const d = Math.round((k === 'arm' ? 1 - v : v - 1) * 100); return d > 0 ? '+' + d + '%' : '-'; };
@@ -6984,6 +6984,78 @@ const HCM = (() => { try {
   return { V, X, G, N, n };
 } catch (e) { return null; } })();
 const HC_COL = [[46, 84, 140], [176, 214, 232], [92, 98, 106], [40, 43, 48], [236, 186, 48], [188, 194, 200], [38, 40, 44]], HC_FAR = [60, 106, 172], HC_HZ = 3.7, HC_EL = 0.2;   // HC_COL: 도장·유리·엔진·프로펠러·날 끝·쇠·타이어, HC_FAR: 작게 보일 때 바다에 묻히지 않게 조금 밝힌 도장, HC_HZ: 날개 접는 자리, HC_EL: 살짝 위에서 내려다보는 각도 (바퀴를 내리면 갑판에 맞게 똑바로 옆에서 본다)
+// ───────── F4U 콜세어·F8F 베어캣 입체 모형: 단면을 이어 붙여 만든다. 좌표와 재질 번호는 헬캣 모형과 같고, 7은 엔진 덮개 색, 8은 흰 띠 ─────────
+const HCK = {   // hz·hy: 날개 접는 자리, up: 접는 각도(위로), star·ws: 동체·날개 별(자리와 크기), gy: 주바퀴 경첩 높이, tx: 꼬리바퀴 옮김, px·pr: 프로펠러 자리와 반지름, fl: 플랩 자리
+  f6f: { hz: HC_HZ, star: [-4.1, 0.5, 0.82], ws: [8.4, 2.1, 1.15], ail: [0.5, 7], cow: 5.95, rud: [-8.87, 1.1], gy: -0.85, px: 8.75, pr: 3.7, fl: [-0.7, -1.2], fc: '#1d3a66' },
+  f4u: { hz: 4.7, hy: -1.62, up: 1.78, star: [-5.1, 0.3, 0.8], ws: [8.5, 2.2, 1.12], ail: [0.62, 7.4], cow: 5.3, rud: [-9.25, 1.0], gy: -1.75, px: 8.75, pr: 3.9, fl: [-0.1, -1.75], fc: '#2f4963',
+    c0: [66, 100, 138], f0: [82, 124, 168], c7: [48, 78, 112], c8: [235, 238, 240], belly: [226, 231, 235], mid: [128, 158, 186], bl: x => -0.62 + 0.045 * Math.max(0, -x) + 0.012 * x },
+  f8f: { hz: 6.3, hy: -0.62, up: 1.62, star: [-4.3, 0.35, 0.78], ws: [8.3, 1.9, 0.86], ail: [0.35, 6.6], cow: 5.35, rud: [-8.35, 1.0], gy: -0.95, px: 8.75, pr: 3.65, fl: [-0.7, -1.15], fc: '#0e2856',
+    c0: [24, 58, 122], f0: [38, 82, 160], c7: [190, 48, 40], c8: [240, 240, 236] }
+};
+function hcFinish(V, X, G) {   // 점과 삼각형에서 부드러운 법선을 계산한다 (완만한 모서리만 잇는다)
+  const n = G.length, F = new Float32Array(n * 3), N = new Float32Array(n * 9), at = Array.from({ length: V.length / 3 }, () => []);
+  for (let t = 0; t < n; t++) { const a = X[t * 3] * 3, d = X[t * 3 + 1] * 3, e = X[t * 3 + 2] * 3, u = [V[d] - V[a], V[d + 1] - V[a + 1], V[d + 2] - V[a + 2]], w = [V[e] - V[a], V[e + 1] - V[a + 1], V[e + 2] - V[a + 2]];
+    F[t * 3] = u[1] * w[2] - u[2] * w[1]; F[t * 3 + 1] = u[2] * w[0] - u[0] * w[2]; F[t * 3 + 2] = u[0] * w[1] - u[1] * w[0]; for (let k = 0; k < 3; k++) at[X[t * 3 + k]].push(t); }
+  const L = t => Math.hypot(F[t * 3], F[t * 3 + 1], F[t * 3 + 2]) || 1e-9;
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { let a = 0, d = 0, e = 0; for (const q of at[X[t * 3 + k]]) if ((F[t * 3] * F[q * 3] + F[t * 3 + 1] * F[q * 3 + 1] + F[t * 3 + 2] * F[q * 3 + 2]) / L(t) / L(q) > 0.7) { a += F[q * 3]; d += F[q * 3 + 1]; e += F[q * 3 + 2]; }
+    const l = Math.hypot(a, d, e) || 1, o = t * 9 + k * 3; N[o] = a / l; N[o + 1] = d / l; N[o + 2] = e / l; }
+  return { V: Float32Array.from(V), X: Uint16Array.from(X), G: Uint8Array.from(G), N, n };
+}
+function hcBuild(id) {
+  const K = HCK[id], V = [], X = [], G = [], cor = id === 'f4u';
+  const loft = (R, tag, m) => {   // 단면(점 고리)들을 이어 닫힌 덩어리를 만든다. tag: 묶음 * 16 + 재질 (단면마다 다르면 함수), m: -1 이면 왼쪽으로 뒤집는다
+    const n = R[0].length, b = V.length / 3, T = [], tg = i => typeof tag === 'function' ? tag(i) : tag; for (const r of R) for (const q of r) V.push(q[0], q[1], q[2] * (m || 1));
+    for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < n; k++) { const a = b + i * n + k, d = b + i * n + (k + 1) % n; T.push([a, d, a + n, tg(i)], [d, d + n, a + n, tg(i)]); }
+    for (const e of [0, R.length - 1]) { const c = V.length / 3, s = [0, 0, 0]; R[e].forEach(q => q.forEach((v, j) => { s[j] += v / n; })); V.push(s[0], s[1], s[2] * (m || 1)); for (let k = 0; k < n; k++) { const a = b + e * n + k, d = b + e * n + (k + 1) % n; T.push(e ? [a, d, c, tg(e)] : [d, a, c, tg(0)]); } }
+    let vol = 0; for (const [a, d, e] of T) { const A = a * 3, B = d * 3, C = e * 3; vol += V[A] * (V[B + 1] * V[C + 2] - V[B + 2] * V[C + 1]) + V[A + 1] * (V[B + 2] * V[C] - V[B] * V[C + 2]) + V[A + 2] * (V[B] * V[C + 1] - V[B + 1] * V[C]); }
+    for (const [a, d, e, g] of T) { if (vol > 0) X.push(a, d, e); else X.push(a, e, d); G.push(g); }
+  };
+  const smooth = (P, x) => { let i = 0; while (i < P.length - 2 && x > P[i + 1][0]) i++; const a = P[i], b = P[i + 1], u = clamp((x - a[0]) / (b[0] - a[0]), 0, 1), p = P[i - 1] || a, q = P[i + 2] || b; return a.map((v, j) => { if (!j) return x; const h = b[0] - a[0], s0 = (b[j] - p[j]) / (b[0] - p[0]) * h, s1 = (q[j] - a[j]) / (q[0] - a[0]) * h, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * s0 + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * s1; }); };
+  const oval = (x, top, bot, w, e, n) => Array.from({ length: n || 28 }, (_, k) => { const a = k / (n || 28) * 6.283185, s = Math.sin(a), c = Math.cos(a), f = v => Math.sign(v) * Math.pow(Math.abs(v), e || 1), my = (top + bot) / 2; return [x, my + f(s) * (top - bot) / 2, f(c) * w]; });
+  const foil = [[1, 0], [0.8, 0.48], [0.6, 0.8], [0.4, 0.98], [0.25, 0.96], [0.12, 0.76], [0.04, 0.46], [0, 0], [0.04, -0.4], [0.12, -0.62], [0.25, -0.74], [0.4, -0.74], [0.6, -0.6], [0.8, -0.36]];
+  const wing = (S, tag, m, up) => loft(S.map(([z, le, ch, y, th]) => foil.map(([u, t]) => up ? [le - u * ch, z, t * th] : [le - u * ch, y + t * th, z])), tag, m);   // S: [가로 자리, 앞전 x, 폭, 높이, 두께 절반]
+  const tipOf = (P, z0, z1, k) => { const out = [], N = k || 6, r = Math.min(1.5, (z1 - z0) * 0.5); for (const q of P) if (q[0] <= z1 - r + 1e-6 && q[0] >= z0) out.push(q); for (let i = out.length && out[out.length - 1][0] > z1 - r - 0.05 ? 1 : 0; i <= N; i++) { const a = i / N * 1.45, z = z1 - r + Math.sin(a) * r / Math.sin(1.45), q = smooth(P, z), f = 0.3 + 0.7 * Math.pow(Math.cos(a), 0.75), g = Math.pow(Math.cos(a), 0.6); out.push([z, q[1] - q[2] * (1 - f) * 0.45, q[2] * f, q[3], q[4] * g]); } return out; };   // 끝을 둥글게 오므린다
+  const tube = (x0, x1, y, z, r, tag, r1) => loft([x0, x1].map((x, i) => Array.from({ length: 8 }, (_, k) => [x, y + Math.sin(k * 0.7854) * (i && r1 || r), z + Math.cos(k * 0.7854) * (i && r1 || r)])), tag);
+  // 동체: [x, 위, 아래, 폭]
+  const B = cor ? [[-10.35, 0.95, 0.35, 0.1], [-9.6, 1.12, 0.05, 0.3], [-8, 1.28, -0.35, 0.58], [-6, 1.46, -0.82, 0.92], [-4, 1.62, -1.2, 1.2], [-2, 1.68, -1.45, 1.38], [0, 1.62, -1.55, 1.46], [2.5, 1.56, -1.56, 1.5], [5.35, 1.5, -1.5, 1.5]]
+    : [[-9.1, 0.98, 0.35, 0.1], [-8.4, 1.12, 0.02, 0.28], [-7, 1.24, -0.42, 0.56], [-5, 1.42, -0.98, 0.95], [-3, 1.62, -1.42, 1.26], [-1, 1.8, -1.68, 1.46], [1, 1.86, -1.78, 1.55], [3, 1.78, -1.74, 1.6], [5.4, 1.62, -1.62, 1.6]];
+  const xs = []; for (let i = 0; i <= 26; i++) xs.push(lerp(B[0][0], B[B.length - 1][0], i / 26));
+  loft(xs.map(x => { const q = smooth(B, x); return oval(x, q[1], q[2], q[3], 0.92); }), 0);
+  // 엔진 덮개: 겉에서 입술을 돌아 안으로 들어가고, 안쪽에 엔진이 보인다
+  const r = cor ? 1.56 : 1.7, cw = [[5.3, r * 0.95], [5.42, r], [6.4, r * 1.015], [7.3, r * 0.99], [7.85, r * 0.93], [8.12, r * 0.84], [8.18, r * 0.77], [8.08, r * 0.71], [7.7, r * 0.7], [7.3, r * 0.7]];
+  loft(cw.map(([x, a]) => oval(x, a, -a, a, 1, 32)), i => i >= 7 ? 2 : !cor && i === 0 ? 8 : 7);
+  for (let k = 0; k < 9; k++) { const a = k * 0.698; loft([0.42, 0.98].map(d => Array.from({ length: 6 }, (_, j) => { const b = j * 1.0472; return [7.5 + Math.cos(b) * 0.2, Math.sin(a) * d + Math.cos(a) * Math.sin(b) * 0.2, Math.cos(a) * d - Math.sin(a) * Math.sin(b) * 0.2]; })), 5); }   // 실린더
+  loft([[7.3, 0.5], [7.8, 0.46], [8.3, 0.3], [8.5, 0.36], [8.95, 0.36], [9.25, 0.24], [9.42, 0.06]].map(([x, a]) => oval(x, a, -a, a, 1, 14)), 5);   // 기어 상자와 프로펠러 축
+  const nb = cor ? 3 : 4; for (let k = 0; k < nb; k++) { const a = Math.PI / 2 + k * 6.283185 / nb, S = [[0.2, 0.13, 0.12, 1.2], [0.8, 0.2, 0.12, 1.05], [1.5, 0.36, 0.09, 0.8], [2.5, 0.42, 0.06, 0.6], [K.pr - 0.5, 0.36, 0.045, 0.48], [K.pr - 0.15, 0.27, 0.035, 0.45], [K.pr, 0.1, 0.02, 0.45]];
+    loft(S.map(([d, w, t, tw]) => Array.from({ length: 8 }, (_, j) => { const b = j * 0.7854, u = Math.cos(b) * w, v = Math.sin(b) * t, s = u * Math.cos(tw) + v * Math.sin(tw), x = 8.72 + u * Math.sin(tw) - v * Math.cos(tw); return [x, Math.sin(a) * d + Math.cos(a) * s, Math.cos(a) * d - Math.sin(a) * s]; })), i => i >= 4 ? 36 : 35); }
+  // 날개: 콜세어는 아래로 꺾였다가 다시 올라가는 갈매기 날개
+  const W = cor ? [[0, 4.75, 5.2, -0.5, 0.5], [1.2, 4.72, 5.15, -0.72, 0.5], [2.2, 4.66, 5.1, -1.12, 0.48], [3, 4.6, 5.05, -1.46, 0.46], [3.7, 4.54, 5.0, -1.64, 0.45], [4.7, 4.42, 4.85, -1.58, 0.42], [7, 4.1, 4.35, -1.22, 0.33], [10, 3.62, 3.55, -0.76, 0.22], [12.1, 3.25, 2.95, -0.44, 0.15]]
+    : [[0, 4.4, 5.0, -1.02, 0.46], [1.5, 4.35, 4.9, -0.98, 0.45], [3.4, 4.2, 4.6, -0.87, 0.41], [6.3, 3.85, 3.95, -0.66, 0.31], [10.1, 3.35, 3.0, -0.36, 0.17]];
+  const zE = W[W.length - 1][0], inn = [], out = [smooth(W, K.hz)]; for (let i = 0; i <= 10; i++) inn.push(smooth(W, K.hz * i / 10)); for (let i = 1; i <= 5; i++) out.push(smooth(W, lerp(K.hz, zE - 1.6, i / 5)));
+  const oT = tipOf(out.concat([smooth(W, zE)]), K.hz, zE);
+  for (const m of [1, -1]) {
+    wing(inn, 0, m); wing(oT, 48, m);
+    const sT = cor ? [[0, -6.9, 2.75, 0.72, 0.13], [2.2, -7.2, 2.4, 0.76, 0.1], [4.9, -7.65, 1.75, 0.8, 0.06]] : [[0, -5.95, 2.75, 0.85, 0.13], [2.2, -6.3, 2.3, 0.87, 0.1], [4.5, -6.75, 1.65, 0.9, 0.06]]; wing(tipOf(sT, 0, sT[2][0], 5), 0, m);   // 수평 꼬리날개
+    const gz = cor ? [5.5, 6.05, 6.6] : [4.3, 5.1]; for (const z of gz) { if (z < K.hz) { const q = smooth(W, z); tube(q[1] - 0.3, q[1] + (cor ? 0.35 : 0.95), q[3], z * m, 0.09, 3); } else { const q = smooth(W, z); tube(q[1] - 0.3, q[1] + 0.35, q[3], z * m, 0.09, 51); } }   // 기관총 총구
+    if (cor) loft([[4.5, 0.2], [4.83, 0.2], [4.86, 0.16]].map(([x, h]) => Array.from({ length: 12 }, (_, k) => { const a = k * 0.5236, z = 1.95 + Math.cos(a) * 0.55; return [x, smooth(W, z)[3] + Math.sin(a) * h, z]; })), 2, m);   // 날개 뿌리 앞전의 기름 냉각기 흡입구
+    for (let k = 0; k < 3; k++) tube(4.55, 5.2, (cor ? -0.85 : -0.55) + k * 0.3, m * ((cor ? 1.28 : 1.52) - Math.abs(k - 1) * 0.02 + (cor ? k * 0.09 : 0)), 0.13, 2);   // 배기관
+  }
+  // 수직 꼬리날개
+  const f = cor ? [[0.7, -6.9, 3.3, 0, 0.17], [1.4, -7.35, 2.85, 0, 0.15], [2.6, -7.95, 2.2, 0, 0.11], [3.75, -8.4, 1.7, 0, 0.07]] : [[0.7, -5.0, 4.0, 0, 0.17], [1.25, -5.9, 3.12, 0, 0.16], [1.7, -6.35, 2.68, 0, 0.14], [2.9, -6.85, 2.15, 0, 0.1], [4.1, -7.25, 1.65, 0, 0.07]];
+  wing(tipOf(f, 0, f[f.length - 1][0], 5), i => !cor && i >= f.length + 1 ? 8 : 0, 1, true);
+  // 조종석 유리와 테
+  const C = cor ? [[-3.1, 1.5, 0.3], [-2.6, 2.02, 0.56], [-1.7, 2.44, 0.7], [-0.7, 2.5, 0.72], [0.1, 2.3, 0.66], [0.75, 1.62, 0.5]] : [[-2.5, 1.65, 0.16], [-1.8, 2.2, 0.5], [-0.8, 2.68, 0.72], [0.4, 2.86, 0.78], [1.3, 2.64, 0.7], [2.25, 1.8, 0.5]];
+  const dome = (x, g) => { const q = smooth(C, x), h = 1.2; return Array.from({ length: 18 }, (_, k) => { const a = k / 18 * 6.283185, s = Math.sin(a); return [x, h + (s > 0 ? s * (q[1] - h + g) : s * 0.4), Math.cos(a) * (q[2] + g)]; }); }, c0 = C[0][0], c1 = C[C.length - 1][0];
+  loft(Array.from({ length: 13 }, (_, i) => dome(lerp(c0, c1, i / 12), 0)), 1);
+  for (const x of cor ? [-2.55, -1.75, -0.95, -0.1] : [-2.1, 1.05]) loft([dome(x - 0.05, 0.03), dome(x + 0.05, 0.03)], 0);
+  { const s = cor ? [[-6.6, 1.36, 0.12], [-5, 1.62, 0.34], [-3.6, 1.98, 0.52], [-2.7, 2.06, 0.58], [-2.45, 2.02, 0.56]] : null; if (s) loft(Array.from({ length: 9 }, (_, i) => { const q = smooth(s, lerp(-6.6, -2.45, i / 8)); return Array.from({ length: 16 }, (_, k) => { const a = k / 16 * 6.283185, sn = Math.sin(a); return [q[0], 1 + (sn > 0 ? sn * (q[1] - 1) : sn * 0.3), Math.cos(a) * (q[2] + 0.12)]; }); }), 0); }   // 콜세어의 조종석 뒤 등
+  { const ax = cor ? 1.3 : -3.1, ay = cor ? 1.5 : 1.5; loft([[ay, 0.1], [ay + 0.95, 0.05]].map(([y, w]) => Array.from({ length: 6 }, (_, k) => [ax + Math.cos(k * 1.0472) * w - (y - ay) * 0.15, y, Math.sin(k * 1.0472) * w * 0.6])), 0); }   // 안테나 기둥
+  // 바퀴: 헬캣 모형의 다리와 바퀴를 가져와 날개 높이에 맞춘다
+  if (HCM) { const map = {}; for (let t = 0; t < HCM.n; t++) if (HCM.G[t] >> 4 === 1) { for (let k = 0; k < 3; k++) { const i = HCM.X[t * 3 + k]; if (map[i] === undefined) { map[i] = V.length / 3; let x = HCM.V[i * 3], y = HCM.V[i * 3 + 1]; if (x > 0 && y > -2.5) y = -2.5 + (y + 2.5) * (K.gy + 2.5) / 1.65; V.push(x, y, HCM.V[i * 3 + 2]); } X.push(map[i]); } G.push(HCM.G[t]); } }
+  const M = hcFinish(V, X, G); M.id = id; return M;
+}
+const HCMS = {};
+const hcM = pal => { const id = pal === PAL_F6F ? 'f6f' : pal && pal.m; if (!HCM || !id || !HCK[id]) return null; if (HCMS[id] === undefined) { try { HCMS[id] = id === 'f6f' ? HCM : hcBuild(id); } catch (e) { HCMS[id] = null; } } return HCMS[id]; };
 let hcZ = new Float32Array(0), hcTmp = null;
 const hcCache = new Map();
 const hcStar = (u, v, r) => {   // 미 해군 표지: 흰 별과 양옆 막대
@@ -6991,13 +7063,13 @@ const hcStar = (u, v, r) => {   // 미 해군 표지: 흰 별과 양옆 막대
   const d = Math.hypot(u, v); if (d > r) return false; const a = Math.abs(((Math.atan2(u, v) / 1.256637 + 10.5) % 1) - 0.5) * 1.256637; return d * (Math.cos(a) * 0.309 + Math.sin(a) * 0.951) < r * 0.309;
 };
 function hcRender(yaw, bank, o, S, cv) {   // 모형을 작은 화면에 그린다 (깊이 비교 방식). 돌려주는 것: { cv, x, y, w, h } (m)
-  const M = HCM, V = M.V, nv = V.length / 3, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), pc = Math.cos(o.pitch || 0), ps = Math.sin(o.pitch || 0), GK = +(o.gear || 0), EL = HC_EL * (1 - GK), ce = Math.cos(EL), se = Math.sin(EL);
+  const M = o.m || HCM, K = HCK[M.id || 'f6f'], V = M.V, nv = V.length / 3, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), pc = Math.cos(o.pitch || 0), ps = Math.sin(o.pitch || 0), GK = +(o.gear || 0), EL = HC_EL * (1 - GK), ce = Math.cos(EL), se = Math.sin(EL);
   const rot = (x, y, z, q, i) => { const a = x * pc - y * ps, b = x * ps + y * pc, y1 = b * cb - z * sb, z1 = b * sb + z * cb, X = a * cy + z1 * sn, Z = -a * sn + z1 * cy; q[i] = X; q[i + 1] = y1 * ce - Z * se; q[i + 2] = y1 * se + Z * ce; };
   const show = g => g === 0 || g === 3 || (g === 1 ? o.gear : o.blades), P = new Float32Array(nv * 3), PF = o.fold ? new Float32Array(nv * 3) : P, PG = GK > 0 && GK < 1 ? new Float32Array(nv * 3) : P;
   for (let i = 0; i < nv; i++) rot(V[i * 3], V[i * 3 + 1], V[i * 3 + 2], P, i * 3);
-  if (o.fold) for (let i = 0; i < nv; i++) { const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = Math.sign(z); if (Math.abs(z) >= HC_HZ - 0.01) rot(-0.3 - (Math.abs(z) - HC_HZ), -(x - 1.7) + 0.25, m * (HC_HZ - 0.7 + y + 0.9), PF, i * 3); }   // 헬캣식 접기: 앞전을 아래로 비틀어 뒤로 접는다
+  if (o.fold) for (let i = 0; i < nv; i++) { const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = Math.sign(z); if (K.up) { if (Math.abs(z) >= K.hz - 0.01) { const d = Math.abs(z) - K.hz, e = y - K.hy, fa = Math.cos(K.up), fb = Math.sin(K.up); rot(x, K.hy + d * fb + e * fa, m * (K.hz + d * fa - e * fb), PF, i * 3); } } else if (Math.abs(z) >= HC_HZ - 0.01) rot(-0.3 - (Math.abs(z) - HC_HZ), -(x - 1.7) + 0.25, m * (HC_HZ - 0.7 + y + 0.9), PF, i * 3); }   // 헬캣식 접기: 앞전을 아래로 비틀어 뒤로 접는다. 콜세어와 베어캣은 위로 접어 올린다
   const ga = (1 - GK) * Math.PI / 2, gc = Math.cos(ga), gs = Math.sin(ga), gv = (x, y, z, m) => m ? [(x * gc - z * m * gs) * gc + y * gs, y * gc - (x * gc - z * m * gs) * gs, z * gc + x * m * gs] : [x * gc - y * gs, y * gc + x * gs, z];   // 주바퀴: 다리를 90도 비틀며 뒤로 접어 날개 속에 납작하게 넣는다. 꼬리바퀴(m = 0): 앞으로 접어 올린다
-  if (PG !== P) { const gd = new Uint8Array(nv); for (let t = 0; t < M.n; t++) if (M.G[t] >> 4 === 1) for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k]; if (gd[i]) continue; gd[i] = 1; const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = x > 0 ? Math.sign(z) : 0, hx = m ? 3.75 : -7.9, hy = m ? -0.85 : -0.1, q = gv(x - hx, y - hy, z - m * 3.45, m); rot(q[0] + hx, q[1] + hy, q[2] + m * 3.45, PG, i * 3); } }
+  if (PG !== P) { const gd = new Uint8Array(nv); for (let t = 0; t < M.n; t++) if (M.G[t] >> 4 === 1) for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k]; if (gd[i]) continue; gd[i] = 1; const x = V[i * 3], y = V[i * 3 + 1], z = V[i * 3 + 2], m = x > 0 ? Math.sign(z) : 0, hx = m ? 3.75 : -7.9, hy = m ? K.gy : -0.1, q = gv(x - hx, y - hy, z - m * 3.45, m); rot(q[0] + hx, q[1] + hy, q[2] + m * 3.45, PG, i * 3); } }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (let t = 0; t < M.n; t++) { const g = M.G[t] >> 4; if (!show(g)) continue; const Q = g === 3 ? PF : g === 1 ? PG : P; for (let k = 0; k < 3; k++) { const i = M.X[t * 3 + k] * 3; if (Q[i] < x0) x0 = Q[i]; if (Q[i] > x1) x1 = Q[i]; if (Q[i + 1] < y0) y0 = Q[i + 1]; if (Q[i + 1] > y1) y1 = Q[i + 1]; } }
   x0 -= 2 / S; y0 -= 2 / S; const w = Math.ceil((x1 - x0) * S) + 3, h = Math.ceil((y1 - y0) * S) + 3;
@@ -7008,16 +7080,17 @@ function hcRender(yaw, bank, o, S, cv) {   // 모형을 작은 화면에 그린�
     const g = M.G[t] >> 4, mt = M.G[t] & 15; if (!show(g)) continue; const Q = g === 3 ? PF : g === 1 ? PG : P, a = M.X[t * 3] * 3, b = M.X[t * 3 + 1] * 3, d = M.X[t * 3 + 2] * 3;
     const ax = (Q[a] - x0) * S, ay = (Q[a + 1] - y0) * S, bx = (Q[b] - x0) * S - ax, by = (Q[b + 1] - y0) * S - ay, dx = (Q[d] - x0) * S - ax, dy = (Q[d + 1] - y0) * S - ay, A = bx * dy - dx * by; if (o.fold ? Math.abs(A) < 1e-4 : A < 1e-4) continue;   // 뒤를 보는 면은 건너뛴다
     const r0 = Math.max(0, Math.ceil(ay + Math.min(0, by, dy))), r1 = Math.min(h - 1, Math.floor(ay + Math.max(0, by, dy))), c0 = Math.max(0, Math.ceil(ax + Math.min(0, bx, dx))), c1 = Math.min(w - 1, Math.floor(ax + Math.max(0, bx, dx))); if (r0 > r1 || c0 > c1) continue;
-    for (let k = 0; k < 3; k++) { let nx = M.N[t * 9 + k * 3], ny = M.N[t * 9 + k * 3 + 1], nz = M.N[t * 9 + k * 3 + 2]; if (g === 3 && o.fold) { const m = Math.sign(V[a + 2]), q = nx; nx = -nz * m; nz = ny * m; ny = -q; } else if (g === 1 && PG !== P) [nx, ny, nz] = gv(nx, ny, nz, V[a] > 0 ? Math.sign(V[a + 2]) : 0); rn(nx, ny, nz, k * 3); }
-    const B = mt === 0 && S <= 16 ? HC_FAR : HC_COL[mt], gl = mt === 1 ? 0.75 : mt === 0 ? 0.38 : mt === 5 ? 0.4 : 0.08, sg = mt !== 0 ? 0 : g === 3 ? 2 : 1, za = Q[a + 2], zb = Q[b + 2] - za, zd = Q[d + 2] - za;
+    for (let k = 0; k < 3; k++) { let nx = M.N[t * 9 + k * 3], ny = M.N[t * 9 + k * 3 + 1], nz = M.N[t * 9 + k * 3 + 2]; if (g === 3 && o.fold && K.up) { const m = Math.sign(V[a + 2]), fa = Math.cos(K.up), fb = Math.sin(K.up), nd = nz * m, q = ny; ny = nd * fb + q * fa; nz = m * (nd * fa - q * fb); } else if (g === 3 && o.fold) { const m = Math.sign(V[a + 2]), q = nx; nx = -nz * m; nz = ny * m; ny = -q; } else if (g === 1 && PG !== P) [nx, ny, nz] = gv(nx, ny, nz, V[a] > 0 ? Math.sign(V[a + 2]) : 0); rn(nx, ny, nz, k * 3); }
+    const B = mt === 0 && K.c0 ? (S <= 16 ? K.f0 : K.c0) : mt === 7 ? K.c7 : mt === 8 ? K.c8 : mt === 0 && S <= 16 ? HC_FAR : HC_COL[mt], gl = mt === 1 ? 0.75 : mt === 0 || mt > 6 ? 0.38 : mt === 5 ? 0.4 : 0.08, sg = mt !== 0 ? 0 : g === 3 ? 2 : 1, za = Q[a + 2], zb = Q[b + 2] - za, zd = Q[d + 2] - za;
     for (let r = r0; r <= r1; r++) for (let q = c0; q <= c1; q++) {
       const ex = q - ax, ey = r - ay, u = (ex * dy - dx * ey) / A, v = (bx * ey - ex * by) / A; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
       const z = za + u * zb + v * zd, i = r * w + q; if (z <= hcZ[i]) continue; hcZ[i] = z;
       const s = 1 - u - v; let nx = s * NR[0] + u * NR[3] + v * NR[6], ny = s * NR[1] + u * NR[4] + v * NR[7], nz = s * NR[2] + u * NR[5] + v * NR[8]; const l = (nz < 0 ? -1 : 1) / (Math.hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l;
       let R = B[0], Gc = B[1], Bc = B[2];
       if (sg) { const mx = s * V[a] + u * V[b] + v * V[d], my = s * V[a + 1] + u * V[b + 1] + v * V[d + 1], mz = s * V[a + 2] + u * V[b + 2] + v * V[d + 2], up = M.N[t * 9 + 1];
-        if (sg === 1 ? Math.abs(mz) < 1.4 && mx < -2 && hcStar(mx + 4.1, my - 0.5, 0.82) : (mz < 0 ? up > 0.2 : up < -0.2) && hcStar(mz + (mz < 0 ? 8.4 : -8.4), mx - 2.1, 1.15)) { R = 244; Gc = 245; Bc = 240; }   // 날개 별은 왼쪽 윗면과 오른쪽 아랫면
-        else { const az = Math.abs(mz), k = sg === 2 ? (mx < 0.62 && mx > 0.5 && az > 7 || az > 7 && az < 7.12 && mx < 0.6 || az < HC_HZ + 0.1) : mx > 5.95 && mx < 6.12 && az < 1.6 || mx < -8.75 && mx > -8.87 && my > 1.1; if (k) { R *= 0.55; Gc *= 0.55; Bc *= 0.55; } } }   // 보조날개·접는 자리·엔진 덮개·방향타의 이음선
+        if (K.belly) { const am = Math.abs(mz), wg = am > 1.6 || mx < -6.5 && my > 0.5, q = wg ? (up < -0.15 ? K.belly : null) : up > 0.12 && my < -0.3 || mx > 4 && M.N[t * 9] > 0.4 ? null : my < K.bl(mx) ? K.belly : my < K.bl(mx) + 0.5 && mx < 5.3 ? K.mid : null, su = am - K.ws[0], sv = mx - K.ws[1], sr = K.ws[2]; if (q) { R = q[0]; Gc = q[1]; Bc = q[2]; } if (sg === 2 && mz > 0 && up < -0.2 && (Math.hypot(su, sv) < sr * 1.12 || Math.abs(su) < sr * 2.07 && Math.abs(sv - sr * 0.06) < sr * 0.39)) { R = 34; Gc = 58; Bc = 98; } }   // 콜세어의 3색 위장: 배와 날개 밑은 밝게
+        if (sg === 1 ? Math.abs(mz) < 1.4 && mx < -2 && hcStar(mx - K.star[0], my - K.star[1], K.star[2]) : (mz < 0 ? up > 0.2 : up < -0.2) && hcStar(mz + (mz < 0 ? K.ws[0] : -K.ws[0]), mx - K.ws[1], K.ws[2])) { R = 244; Gc = 245; Bc = 240; }   // 날개 별은 왼쪽 윗면과 오른쪽 아랫면
+        else { const az = Math.abs(mz), k = sg === 2 ? (mx < K.ail[0] + 0.12 && mx > K.ail[0] && az > K.ail[1] || az > K.ail[1] && az < K.ail[1] + 0.12 && mx < K.ail[0] + 0.1 || az < K.hz + 0.1) : mx > K.cow && mx < K.cow + 0.17 && az < 1.6 || mx < K.rud[0] + 0.12 && mx > K.rud[0] && my > K.rud[1]; if (k) { R *= 0.55; Gc *= 0.55; Bc *= 0.55; } } }   // 보조날개·접는 자리·엔진 덮개·방향타의 이음선
       const df = Math.max(0, 0.86 * ny + 0.42 * nz + 0.22 * nx), lt = 0.5 + 0.72 * df + 0.1 * Math.max(0, -ny), sp = Math.pow(Math.max(0, 0.72 * ny + 0.68 * nz + 0.12 * nx), 22) * gl * 200, j = i * 4;
       D[j] = R * lt + sp; D[j + 1] = Gc * lt + sp; D[j + 2] = Bc * lt + sp; D[j + 3] = 255;
     } }
@@ -7028,30 +7101,30 @@ const hcBlit = (c, q) => { c.imageSmoothingEnabled = true; c.drawImage(q.cv, 0, 
 let hcTmp2 = null;
 function hcStill(yaw, o, px) {   // 자세가 정해진 그림은 한 번만 그려 두고 다시 쓴다
   if (o.gear > 0 && o.gear < 1) return hcRender(yaw, 0, o, clamp(px * 1.5, 10, 40), hcTmp2 = hcTmp2 || document.createElement('canvas'));   // 바퀴가 움직이는 동안만 매번 새로 그린다
-  const S = [16, 26, 40, 60].find(s => s >= px * 1.5) || 60, k = [yaw.toFixed(3), +!!o.gear, +!!o.blades, +!!o.fold, S].join(); let q = hcCache.get(k);
+  const S = [16, 26, 40, 60].find(s => s >= px * 1.5) || 60, k = [(o.m && o.m.id) || '', yaw.toFixed(3), +!!o.gear, +!!o.blades, +!!o.fold, S].join(); let q = hcCache.get(k);
   if (!q) { const cv = document.createElement('canvas'); cv.fit = true; q = hcRender(yaw, 0, o, S, cv); if (hcCache.size > 11) hcCache.delete(hcCache.keys().next().value); hcCache.set(k, q); } return q;
 }
 const GEAR_T = 1.7;   // 바퀴를 접거나 펴는 데 걸리는 시간(초)
 function gearStep(o, down, fly, dt) { const g = down ? 1 : 0; o.gk = o.gk === undefined || !fly ? g : clamp(o.gk + Math.sign(g - o.gk) * Math.min(Math.abs(g - o.gk), dt / GEAR_T), 0, 1); }   // 그림에만 쓴다: 비행 성능은 p.gear 로 계산한다
 const gearK = o => { const k = o.gk === undefined ? +!!o.gear : o.gk; return k * k * (3 - 2 * k); };   // 0 다 접힘 ~ 1 다 펴짐
-function hcSide(o) {   // 옆모습
-  const c = ctx, thr = o.thr || 0, spin = thr > 0.02;
+function hcSide(o, m) {   // 옆모습
+  const K = HCK[m.id || 'f6f'], c = ctx, thr = o.thr || 0, spin = thr > 0.02;
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-6, -0.7); c.lineTo(-8.2, -2.35); c.lineTo(-7.7, -2.5); c.stroke(); }
-  hcBlit(c, hcStill(0, { gear: o.gear, blades: !spin }, hcPx(c)));
-  if (o.flaps) { c.fillStyle = '#1d3a66'; c.save(); c.translate(-0.7, -1.2); c.rotate(0.6 * o.flaps); c.fillRect(-1.6, -0.2, 1.8, 0.34); c.restore(); }
-  if (spin) { c.fillStyle = 'rgba(230,235,240,' + (0.16 + 0.18 * thr) + ')'; c.beginPath(); c.ellipse(8.75, 0, 0.4, 3.7, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,' + (0.25 + 0.2 * thr) + ')'; c.lineWidth = 0.18; c.stroke(); }
+  hcBlit(c, hcStill(0, { m, gear: o.gear, blades: !spin }, hcPx(c)));
+  if (o.flaps) { c.fillStyle = K.fc; c.save(); c.translate(K.fl[0], K.fl[1]); c.rotate(0.6 * o.flaps); c.fillRect(-1.6, -0.2, 1.8, 0.34); c.restore(); }
+  if (spin) { c.fillStyle = 'rgba(230,235,240,' + (0.16 + 0.18 * thr) + ')'; c.beginPath(); c.ellipse(K.px, 0, 0.4, K.pr, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,' + (0.25 + 0.2 * thr) + ')'; c.lineWidth = 0.18; c.stroke(); }
 }
-function hcTurn(yaw, bank, gear, opt) {   // 돌거나 기울 때, 갑판에 접어 세워 둘 때
-  const c = ctx, px = hcPx(c), parked = opt && opt.parked, o = { gear, blades: parked, fold: opt && opt.fold, pitch: opt && opt.pitch ? 0.2 : parked ? 0.2 : 0 };
+function hcTurn(yaw, bank, gear, opt, m) {   // 돌거나 기울 때, 갑판에 접어 세워 둘 때
+  const c = ctx, px = hcPx(c), parked = opt && opt.parked, K = HCK[m.id || 'f6f'], o = { m, gear, blades: parked, fold: opt && opt.fold, pitch: opt && opt.pitch ? 0.2 : parked ? 0.2 : 0 };
   if (parked) { hcBlit(c, hcStill(yaw, o, px)); return; }
-  const fx = Math.cos(yaw) * Math.cos(o.pitch), fy = Math.sin(o.pitch) * Math.cos(bank), fz = -Math.sin(yaw), disc = () => { c.save(); c.translate(fx * 8.75, fy * 8.75 * Math.cos(HC_EL * (1 - (gear || 0))) - fz * 8.75 * Math.sin(HC_EL * (1 - (gear || 0)))); c.fillStyle = 'rgba(230,235,240,0.32)'; c.beginPath(); c.ellipse(0, 0, Math.max(0.35, Math.abs(fz) * 3.7), 3.7, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,0.4)'; c.lineWidth = 0.18; c.stroke(); c.restore(); };
+  const fx = Math.cos(yaw) * Math.cos(o.pitch), fy = Math.sin(o.pitch) * Math.cos(bank), fz = -Math.sin(yaw), disc = () => { c.save(); c.translate(fx * 8.75, fy * 8.75 * Math.cos(HC_EL * (1 - (gear || 0))) - fz * 8.75 * Math.sin(HC_EL * (1 - (gear || 0)))); c.fillStyle = 'rgba(230,235,240,0.32)'; c.beginPath(); c.ellipse(0, 0, Math.max(0.35, Math.abs(fz) * K.pr), K.pr, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(244,205,90,0.4)'; c.lineWidth = 0.18; c.stroke(); c.restore(); };
   if (fz < 0) disc();
   hcTmp = hcTmp || document.createElement('canvas'); hcBlit(c, hcRender(yaw, bank, o, clamp(px * 1.4, 10, 30), hcTmp));
   if (fz >= 0) disc();
 }
 function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 m
   const c = ctx, P = o.pal || PAL_F6F;
-  if (HCM && P === PAL_F6F) { hcSide(o); return; }   // 헬캣은 입체 모형으로 그린다 (다른 기체는 예전 그림)
+  { const m = hcM(P); if (m) { hcSide(o, m); return; } }   // 내 기체 세 가지는 입체 모형으로 그린다
   if (o.hook) { c.strokeStyle = '#333'; c.lineWidth = 0.28; c.beginPath(); c.moveTo(-5.5, -0.8); c.lineTo(-7.5, -2.95); c.lineTo(-7.0, -3.05); c.stroke(); }
   if (o.gear) {
     const u = 1 - o.gear, a = u * Math.PI / 2, wx = 1.8 + 0.5 * Math.cos(a) - 0.85 * Math.sin(a), wy = -1.6 + u * 0.9 - 0.85 * Math.cos(a) - 0.5 * Math.sin(a);   // 뒤로 접히며 바퀴가 납작하게 눕는다
@@ -7090,7 +7163,7 @@ function drawPlane(o) {   // 원점: 기체 중심, 오른쪽이 기수, 단위 
 // 선회 중에는 기체를 간단한 입체 모형으로 그린다 (yaw: 수직축 회전, bank: 왼쪽 기울기)
 const PAL_F6F = { body: '#3f72b8', belly: '#e9edf0', cowl: '#2a4d84', top: '#3b68ab', topE: '#2e5896', bot: '#dfe5ea', botE: '#b9c2cb', tail: '#33649f', mid: '#86b0e2', far: '#27497e', flap: '#24457a', mark: null };
 function drawPlane3D(yaw, bank, gear, pal, opt) {   // opt: { fold: 접은 각도(라디안), hz: 경첩 위치, parked: 프로펠러를 그리지 않는다 }
-  pal = pal || PAL_F6F; if (HCM && pal === PAL_F6F) { hcTurn(yaw, bank, gear, opt); return; }
+  pal = pal || PAL_F6F; { const m = hcM(pal); if (m) { hcTurn(yaw, bank, gear, opt, m); return; } }
   const c = ctx, cy = Math.cos(yaw), sn = Math.sin(yaw), cb = Math.cos(-bank), sb = Math.sin(-bank), FD = opt && opt.fold || 0, HZ = opt && opt.hz || 4.6, HY = -0.1 - 0.08 * HZ / 10.8, PT = opt && opt.pitch || 0, pc = Math.cos(PT), ps = Math.sin(PT);   // PT: 앞바퀴 접지점을 축으로 기수를 든 각도 (갑판에서 꼬리바퀴까지 닿게).  HZ: 날개 접는 경첩의 위치(동체 중심에서), HY: 경첩 높이(그 자리 날개 윗면)
   const T = (x, y, z, dir) => { if (FD && Math.abs(z) > HZ && x > -5) { const m = Math.sign(z), d = Math.abs(z) - HZ, e = y - HY, nx = -0.6 - d, ny = -(x - 0.55), nz = m * (HZ + 0.35 + e); x = nx; y = ny; z = nz; }
     if (PT && !dir) { const dx = x - 2.3, dy = y + 3.3; x = 2.3 + dx * pc - dy * ps; y = -3.3 + dx * ps + dy * pc; }   // 앞바퀴가 갑판에 닿는 자리를 축으로 기수를 든다   // 헬캣식 날개 접기: 바깥 날개를 세로로 비틀어 세우고(앞전이 아래) 뒤로 접어 동체 옆에 붙인다. 윗면(별 마크)이 바깥을 본다

@@ -2317,7 +2317,8 @@ function drawCheat(m) {
     if (!G.askQuit) pb(PAUTO_BTN, G.auto ? (ko ? '자동 비행: 켬' : 'Autopilot: ON') : (ko ? '자동 비행: 끔' : 'Autopilot: OFF'), G.auto ? 'rgba(176,126,20,0.95)' : 'rgba(26,90,150,0.92)', G.auto ? '#ffe0a0' : 'rgba(160,210,255,0.8)');
   }
   if (G.paused && !G.askQuit && !G.quiet && !hangarOpen()) {
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 13px system-ui,sans-serif'; 
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    [[G.cur && G.cur.gen ? (ko ? '미션 ' : 'Mission ') + (G.cur.lvl || 1) : '', '#fff', 280], [fmt$(money()), '#ffe27a', 490]].forEach(([t, col, x]) => { if (!t) return; c.fillStyle = 'rgba(10,18,32,0.8)'; c.beginPath(); c.roundRect(x, 132, 190, 38, 12); c.fill(); c.strokeStyle = 'rgba(170,205,255,0.35)'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = col; c.font = '900 18px system-ui,sans-serif'; c.fillText(t, x + 95, 152); });   // 지금 미션과 가진 돈
     { const b = VIEW_BTN, vi = VIEW_STEPS.indexOf(VIEWK); c.fillStyle = 'rgba(26,90,150,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = 'rgba(160,210,255,0.8)'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '화면 크기: ' : 'View: ') + VIEW_NAME[vi < 0 ? 1 : vi][ko ? 1 : 0], b.x + b.w / 2, b.y + b.h / 2); }
     for (const [b, on, nm] of [[PMUS_BTN, !sound.musOff, ko ? '🎵 배경음악' : '🎵 Music'], [PSFX_BTN, !sound.muted, ko ? '🔊 효과음' : '🔊 Effects']]) { c.fillStyle = on ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText(nm + ': ' + (on ? (ko ? '켬' : 'ON') : (ko ? '끔' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
     if (IS_TOUCH) { const b = VIB_BTN; c.fillStyle = VIBE ? 'rgba(52,120,84,0.92)' : 'rgba(70,82,98,0.92)'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fill(); c.fillStyle = '#fff'; c.font = '800 15px system-ui,sans-serif'; c.fillText((ko ? '진동: ' : 'Vibration: ') + (VIBE ? (ko ? '켜짐' : 'ON') : (ko ? '꺼짐' : 'OFF')), b.x + b.w / 2, b.y + b.h / 2); }
@@ -7741,7 +7742,7 @@ function drawFwdView(m) {   // 정면 화면: 비행기가 향한 쪽 멀리(기
   const wv = G.camWing && WG && G.scene === 'play'; let x, y, dir, ang;
   if (wv) { if (!wingAir()) return; x = WG.x; y = WG.y; ang = WG.turn > 0 ? (WG.s > 0 ? 0 : Math.PI) : WG.h; dir = Math.cos(ang) >= 0 ? 1 : -1; }
   else { if (p.mode !== 'air' || G.paused) return; x = p.x; y = p.y; dir = p.vx >= 0 ? 1 : -1; ang = p.turn > 0 ? (dir > 0 ? 0 : Math.PI) : p.ammo.rk > 0 ? rkAng() : p.th; }
-  const PW = 224, PH = 126, X = dir > 0 ? 732 : 100, Y = wv && dir > 0 ? 160 : dir > 0 ? 126 : 92;   // 오른쪽으로 날면 오른쪽에(속도·고도·연료 계기판 아래), 왼쪽으로 날면 왼쪽에 둔다
+  const PW = 224, PH = 126, X = dir > 0 ? W + OX - PW - 4 : 4 - OX, Y = wv && dir > 0 ? 160 : dir > 0 ? 38 : has('shield') ? 52 : 32;   // 오른쪽으로 날면 오른쪽 위 구석(계기판 바로 아래), 왼쪽으로 날면 왼쪽 위 구석(일시정지 단추 바로 아래)에 붙인다
   if (!pipCv) { pipCv = document.createElement('canvas'); pipCv.width = 448; pipCv.height = 252; pipCx = koWrap(pipCv.getContext('2d')); }
   if (G.t - pipT > 0.04 || G.t < pipT) {   // 매 프레임이 아니라 몇 프레임에 한 번만 새로 그린다
     const gap = G.t - pipT; pipT = G.t; if (gap > 1) pipS = null; const sv = { x: cam.x, y: cam.y, z: cam.z }, sc = ctx;
@@ -7780,16 +7781,9 @@ function drawHUD() {
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 20px system-ui,sans-serif';
   const stall = p.mode === 'air' && (p.stalled || kt < stallKt() * 1.04);
   if (!wv && stall && Math.sin(G.t * 12) > 0) { c.fillStyle = '#ff5a3c'; c.font = '800 22px system-ui,sans-serif'; c.fillText('STALL!', 480, 84); }
-  // 연료
-  if (!wv && p.mode === 'air') { const fX = focusX(); if (fX !== null) { const dI = fX - p.x, nL = G.cur && G.cur.goal === 'capture' ? TARGETS.filter(t => (t.alive || t.inside > 0 || t.exitQ > 0) && !t.boss && t.isl >= 0 && t.type !== 'runway' && ISLANDS[t.isl] && !ISLANDS[t.isl].cleared && !(t.type === 'camo' && !t.open)).length + SOLD.filter(o => o.alive).length : 0, tt = (dI < 0 ? '◀ Target ' : 'Target ▶ ') + (Math.abs(dI) / 1000).toFixed(1) + 'km' + (nL ? (LANG === 'ko' ? ' · 남은 ' + nL : ' · ' + nL + ' left') : ''); c.textAlign = 'center'; const tw = fitFont(c, tt, 14, '700', 200); panel(480 - tw / 2 - 12, 10, tw + 24, 30, 0.6); c.fillStyle = '#fff'; c.fillText(tt, 480, 30); } }
   if (!wv && G.scene === 'play' && G.cur && G.m && !G.m.obj) { const M = G.cur, m = G.m, ko = LANG === 'ko', pg = M.goal === 'convoy' ? (ko ? '트럭 ' : 'Trucks ') + Math.min((m.cv && m.cv.kill) || 0, M.cvN) + '/' + M.cvN + (ko ? ' · 놓침 ' : ' · Got through ') + ((m.cv && m.cv.esc) || 0) + '/' + M.cvMax : M.goal === 'air' ? (ko ? '격추 ' : 'Kills ') + Math.min(m.zeros, M.zeroN || 12) + '/' + (M.zeroN || 12) + (ko ? ' · 지상기 ' : ' · Parked ') + parkedLeft() : M.goal === 'recon' && m.ph ? (ko ? '사진 ' : 'Photos ') + m.ph.filter(q => q.done).length + '/' + m.ph.length + (ko ? ' · 150m 아래로 지나가기' : ' · pass below 150 m') : '';
     if (pg) { c.textAlign = 'center'; const pw = fitFont(c, pg, 13, '700', 200); panel(480 - pw / 2 - 10, 44, pw + 20, 24, 0.55); c.fillStyle = M.goal === 'convoy' && m.cv && m.cv.esc >= M.cvMax - 1 ? '#ffb4a2' : '#ffe27a'; c.fillText(pg, 480, 61); } }
-  if (!wv && G.scene === 'play') {   // 가진 돈과 아이템 효과 남은 시간
-    const mt = fmt$(money()); c.font = '800 14px system-ui,sans-serif'; const tw = c.measureText(mt).width; panel(690 - tw - 14, 10, tw + 24, 30, 0.6); c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.fillText(mt, 690 - tw / 2 - 2, 30);
-    if (G.cur && G.cur.gen) {   // 지금 미션 번호, 그 옆에 작게 남은 비행기 대수(타고 있는 것 포함), 아래에 특명
-      const ko = LANG === 'ko', ms = (ko ? '미션 ' : 'Mission ') + (G.cur.lvl || 1), lt = '✈ ' + Math.max(0, G.lives) + (ko ? '대' : ''), F1 = '900 15px system-ui,sans-serif', F2 = '800 12px system-ui,sans-serif';
-      c.font = F2; const lw = c.measureText(lt).width; c.font = F1; const mw = c.measureText(ms).width, w = mw + 9 + lw, x0 = 166 - w / 2; panel(x0 - 11, 10, w + 22, 30, 0.6);
-      c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(ms, x0, 31); c.font = F2; c.fillStyle = G.lives <= 1 ? '#ff9a7a' : '#a9d4ff'; c.fillText(lt, x0 + mw + 9, 30.5); c.textAlign = 'center'; }   // 지금 미션 번호와 특명
+  if (!wv && G.scene === 'play') {   // 아이템 효과 남은 시간 (미션 번호와 가진 돈은 일시정지 화면에 있다)
     const bs = [G.t < (G.bufDmg || 0) ? '⚔ ' + Math.ceil(G.bufDmg - G.t) : '', G.t < (G.bufThr || 0) ? '⚙ ' + Math.ceil(G.bufThr - G.t) : '', G.t < (G.bufArm || 0) ? '🛡 ' + Math.ceil(G.bufArm - G.t) : ''].filter(Boolean).join('  ');
     if (has('shield')) { const ab = BTN.find(b => b.id === 'pause'), bx = ab.x, by = ab.y + ab.h + 6 - 24, bw = ab.w; c.fillStyle = 'rgba(6,16,30,0.75)'; c.beginPath(); c.roundRect(bx, by, bw, 14, 6); c.fill(); c.fillStyle = '#c8b46a'; c.fillRect(bx + 4, by + 3, (bw - 8) * clamp((G.shield || 0) / 30, 0, 1), 8); }
     if (bs) { c.font = '800 13px system-ui,sans-serif'; const bw = c.measureText(bs).width; panel(690 - bw - 14, 44, bw + 24, 26, 0.6); c.fillStyle = '#d8a8ff'; c.fillText(bs, 690 - bw / 2 - 2, 62); }
@@ -7810,11 +7804,9 @@ function drawHUD() {
     const fr = clamp(p.fuel / (p.fuelMax || 100), 0, 1), low = fr < 0.25, bl = fr < 0.12 && Math.sin(performance.now() / 120) < 0;   // 남은 연료 막대 (4분의 1 아래는 주황, 아주 적으면 깜빡임)
     c.fillStyle = 'rgba(8,12,20,0.6)'; c.beginPath(); c.roundRect(gx + 5, gy + 26, gw - 10, 4, 2); c.fill(); if (!bl && fr > 0) { c.fillStyle = low ? '#ff9a3c' : '#4fb4ff'; c.beginPath(); c.roundRect(gx + 5, gy + 26, Math.max(4, (gw - 10) * fr), 4, 2); c.fill(); }
   }
-  // 항모 방향
+  // 보스 방향
   if (!wv && p.mode === 'air') {
-    const d = (ship.x + DECK_L / 2) - p.x, far = Math.abs(d) > VW / cam.z * 0.6;
-    if (far) { panel(250, 10, 100, 36); c.fillStyle = '#fff'; c.textAlign = 'center'; { const ct = (d < 0 ? '◀ ' : '') + 'Carrier ' + Math.round(Math.abs(d)) + 'm' + (d > 0 ? ' ▶' : ''); fitFont(c, ct, 14, '700', 92); c.fillText(ct, 300, 33); } }
-    const bx = bossGoalX(); if (bx !== null) { const bd = bx - p.x; if (Math.abs(bd) > VW / cam.z * 0.5) { const y0 = far ? 50 : 10, pu = 0.55 + 0.45 * Math.sin(G.t * 5); c.fillStyle = '#ff9a86'; c.textAlign = 'center'; const ad = Math.abs(bd), bo = G.cur && BOSS_OP[G.cur.lvl], bn = bo ? (LANG === 'ko' ? bo.s : bo.sn) : 'BOSS', bt = (bd < 0 ? '◀ ' : '') + bn + ' ' + (ad >= 1000 ? (ad / 1000).toFixed(1) + 'km' : Math.round(ad) + 'm') + (bd > 0 ? ' ▶' : ''); c.font = '800 13px system-ui,sans-serif'; const pw = Math.max(100, Math.min(170, c.measureText(bt).width * (IS_TOUCH ? 1.25 : 1) + 18)), px = 300 - pw / 2; panel(px, y0, pw, 30); c.strokeStyle = 'rgba(255,80,60,' + pu + ')'; c.lineWidth = 2; c.beginPath(); c.roundRect(px, y0, pw, 30, 9); c.stroke(); c.fillStyle = '#ff9a86'; c.textAlign = 'center'; fitFont(c, bt, 13, '800', pw - 10); c.fillText(bt, 300, y0 + 20); } }   // 보스 방향
+        const bx = bossGoalX(); if (bx !== null) { const bd = bx - p.x; if (Math.abs(bd) > VW / cam.z * 0.5) { const y0 = 10, pu = 0.55 + 0.45 * Math.sin(G.t * 5); c.fillStyle = '#ff9a86'; c.textAlign = 'center'; const ad = Math.abs(bd), bo = G.cur && BOSS_OP[G.cur.lvl], bn = bo ? (LANG === 'ko' ? bo.s : bo.sn) : 'BOSS', bt = (bd < 0 ? '◀ ' : '') + bn + ' ' + (ad >= 1000 ? (ad / 1000).toFixed(1) + 'km' : Math.round(ad) + 'm') + (bd > 0 ? ' ▶' : ''); c.font = '800 13px system-ui,sans-serif'; const pw = Math.max(100, Math.min(170, c.measureText(bt).width * (IS_TOUCH ? 1.25 : 1) + 18)), px = 300 - pw / 2; panel(px, y0, pw, 30); c.strokeStyle = 'rgba(255,80,60,' + pu + ')'; c.lineWidth = 2; c.beginPath(); c.roundRect(px, y0, pw, 30, 9); c.stroke(); c.fillStyle = '#ff9a86'; c.textAlign = 'center'; fitFont(c, bt, 13, '800', pw - 10); c.fillText(bt, 300, y0 + 20); } }   // 보스 방향
   }
   c.restore();
   // 방향 버튼
